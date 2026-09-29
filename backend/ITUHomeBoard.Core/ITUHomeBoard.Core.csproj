@@ -4,6 +4,10 @@
       <ProjectReference Include="..\ITUHomeBoard.Models\ITUHomeBoard.Models.csproj" />
       <ProjectReference Include="..\ITUHomeBoard.Utils\ITUHomeBoard.Utils.csproj" />
     </ItemGroup>
+    
+    <ItemGroup>
+      <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    </ItemGroup>
 
     <ItemGroup>
       <Folder Include="Exception\" />

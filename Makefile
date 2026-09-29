@@ -1,0 +1,37 @@
+#!/usr/bin/make -f
+
+ENV_FILE := .env
+API_PROJECT = ITUHomeBoard.Api
+DATA_PROJECT = ITUHomeBoard.Models
+
+include $(ENV_FILE)
+export
+
+install:
+	cp .env.example .env
+	cd ./backend && dotnet restore && dotnet workload restore
+	cd ./frontend && pnpm install
+
+run-db:
+	docker compose --env-file .env -f docker/compose.yaml up -d postgres
+
+stop-db:
+	docker compose --env-file .env -f docker/compose.yaml down
+
+clean-db:
+	docker compose --env-file .env -f docker/compose.yaml down -v
+
+migrate:
+	cd backend && dotnet ef migrations add $(NAME) --project $(DATA_PROJECT) --startup-project $(DATA_PROJECT)
+
+db-update:
+	cd backend && dotnet ef database update --project $(DATA_PROJECT) --startup-project $(DATA_PROJECT)
+	
+run-backend:
+	dotnet run --project backend/$(API_PROJECT)/$(API_PROJECT).csproj
+
+run-frontend:
+	cd frontend && pnpm run start
+
+run: run-db
+	@trap '$(MAKE) stop-db' 0; $(MAKE) -j2 run-backend run-frontend

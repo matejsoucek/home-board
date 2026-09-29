@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+      <ProjectReference Include="..\ITUHomeBoard.Models\ITUHomeBoard.Models.csproj" />
+      <ProjectReference Include="..\ITUHomeBoard.Utils\ITUHomeBoard.Utils.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Exception\" />
+      <Folder Include="Services\" />
+    </ItemGroup>
+
+</Project>

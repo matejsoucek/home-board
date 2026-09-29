@@ -4,7 +4,7 @@ ENV_FILE := .env
 API_PROJECT = ITUHomeBoard.Api
 DATA_PROJECT = ITUHomeBoard.Models
 
-include $(ENV_FILE)
+-include $(ENV_FILE)
 export
 
 install:

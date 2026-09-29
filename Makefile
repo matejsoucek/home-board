@@ -11,6 +11,7 @@ install:
 	cp .env.example .env
 	cd ./backend && dotnet restore && dotnet workload restore
 	cd ./frontend && pnpm install
+	docker compose --env-file .env -f docker/docker-compose.yaml pull
 
 run-db:
 	docker compose --env-file .env -f docker/docker-compose.yaml up -d postgres

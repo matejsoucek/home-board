@@ -13,13 +13,13 @@ install:
 	cd ./frontend && pnpm install
 
 run-db:
-	docker compose --env-file .env -f docker/compose.yaml up -d postgres
+	docker compose --env-file .env -f docker/docker-compose.yaml up -d postgres
 
 stop-db:
-	docker compose --env-file .env -f docker/compose.yaml down
+	docker compose --env-file .env -f docker/docker-compose.yaml down
 
 clean-db:
-	docker compose --env-file .env -f docker/compose.yaml down -v
+	docker compose --env-file .env -f docker/docker-compose.yaml down -v
 
 migrate:
 	cd backend && dotnet ef migrations add $(NAME) --project $(DATA_PROJECT) --startup-project $(DATA_PROJECT)
@@ -35,3 +35,6 @@ run-frontend:
 
 run: run-db
 	@trap '$(MAKE) stop-db' 0; $(MAKE) -j2 run-backend run-frontend
+	
+run-dev:
+	$(MAKE) -j2 run-backend run-frontend

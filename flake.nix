@@ -32,6 +32,9 @@
               # Frontend
               pkgs.nodejs
               pkgs.pnpm
+              
+              # Utilities
+              pkgs.fish
             ];
 
             shellHook = ''

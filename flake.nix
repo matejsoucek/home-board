@@ -3,9 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    dotnet-nixpkgs.url = "github:NixOS/nixpkgs/f665af0cdb70ed27e1bd8f9fdfecaf451260fc55";
   };
 
-  outputs = { self, nixpkgs, ... }:
+  outputs = { self, nixpkgs, dotnet-nixpkgs, ... }:
     let
       supportedSystems = [
         "aarch64-darwin"
@@ -17,8 +18,9 @@
     in {
       devShells = forAllSystems (system: let
         pkgs = import nixpkgs { inherit system; };
+        dotnet-pkgs = import dotnet-nixpkgs { inherit system; };
 
-        dotnet = pkgs.dotnet-sdk_10;
+        dotnet = dotnet-pkgs.dotnet-sdk_10;
 
         in {
           default = pkgs.mkShell {
@@ -27,7 +29,7 @@
             packages = [
               # Backend
               dotnet
-              pkgs.mono
+              dotnet-pkgs.mono
 
               # Frontend
               pkgs.nodejs

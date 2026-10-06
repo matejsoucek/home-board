@@ -1,4 +1,7 @@
 .idea
+bin
+obj
+frontend/obj\\Debug/
 .artifacts
 /.direnv/
 .env

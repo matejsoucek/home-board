@@ -4,6 +4,9 @@
     <TypeScriptToolsVersion>Latest</TypeScriptToolsVersion>
     <ShouldRunBuildScript>false</ShouldRunBuildScript>
     <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
+    <BaseIntermediateOutputPath>obj/</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>obj/$(Configuration)/</IntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;obj\\Debug/*;bin/**;node_modules/**</DefaultItemExcludes>
     <BuildOutputFolder>$(MSBuildProjectDirectory)/dist</BuildOutputFolder>
   </PropertyGroup>
 </Project>

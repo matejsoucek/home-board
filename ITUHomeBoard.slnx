@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/0_ProjectFiles/">
+    <File Path="README.md"/>
+    <File Path=".gitignore"/>
+    <File Path="flake.nix"/>
+    <File Path="dotnet-tools.json"/>
+    <File Path=".env"/>
+    <File Path=".env.example"/>
+    <File Path=".envrc"/>
+    <File Path="Makefile"/>
+    <File Path="TODO.md"/>
+    <File Path="global.json"/>
+    <File Path="ITUHomeBoard.slnx"/>
+    <File Path="./frontend/frontend.esproj"/>
+    <File Path="Directory.Build.props"/>
+    <File Path="Directory.Packages.props"/>
+  </Folder>
+  <Folder Name="/1_Backend/">
+    <Project Path="./backend/ITUHomeBoard.Api/ITUHomeBoard.Api.csproj" />
+    <Project Path="./backend/ITUHomeBoard.Core\ITUHomeBoard.Core.csproj" />
+    <Project Path="./backend/ITUHomeBoard.Models\ITUHomeBoard.Models.csproj" />
+    <Project Path="./backend/ITUHomeBoard.Utils/ITUHomeBoard.Utils.csproj" />
+  </Folder>
+  <Project DisplayName="2_Frontend" Path="./frontend/frontend.esproj" />
+</Solution>

@@ -1,4 +1,6 @@
 .idea
+bin
+obj
 .artifacts
 /.direnv/
 .env

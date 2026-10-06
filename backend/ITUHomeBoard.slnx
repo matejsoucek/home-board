@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ITUHomeBoard.Api/ITUHomeBoard.Api.csproj" />
+  <Project Path="ITUHomeBoard.Core\ITUHomeBoard.Core.csproj" />
+  <Project Path="ITUHomeBoard.Models\ITUHomeBoard.Models.csproj" />
+  <Project Path="ITUHomeBoard.Utils/ITUHomeBoard.Utils.csproj" />
+</Solution>

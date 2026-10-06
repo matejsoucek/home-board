@@ -9,7 +9,7 @@ export
 
 install:
 	cp .env.example .env
-	dotnet restore && dotnet workload restore
+	cd ./backend && dotnet restore && dotnet workload restore
 	cd ./frontend && pnpm install
 	docker compose --env-file .env -f docker/docker-compose.yaml pull
 
@@ -22,19 +22,19 @@ stop-db:
 clean-db:
 	docker compose --env-file .env -f docker/docker-compose.yaml down -v
 
-create-migration:
+migrate:
 	cd backend && dotnet ef migrations add $(NAME) --project $(DATA_PROJECT) --startup-project $(DATA_PROJECT)
 
 db-update:
 	cd backend && dotnet ef database update --project $(DATA_PROJECT) --startup-project $(DATA_PROJECT)
 	
-run-backend: run-db db-update
+run-backend:
 	dotnet run --project backend/$(API_PROJECT)/$(API_PROJECT).csproj
 
 run-frontend:
 	cd frontend && pnpm run start
 
-run: run-db db-update
+run: run-db
 	@trap '$(MAKE) stop-db' 0; $(MAKE) -j2 run-backend run-frontend
 	
 run-dev:

@@ -9,4 +9,9 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;obj\\Debug/*;bin/**;node_modules/**</DefaultItemExcludes>
     <BuildOutputFolder>$(MSBuildProjectDirectory)/dist</BuildOutputFolder>
   </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="src\app\components\" />
+    <Folder Include="src\app\pages\" />
+    <Folder Include="src\app\services\" />
+  </ItemGroup>
 </Project>

@@ -13,6 +13,9 @@ install:
 	cd ./frontend && pnpm install
 	docker compose --env-file .env -f docker/docker-compose.yaml pull
 
+add-spartan-component:
+	cd frontend && ng g @spartan-ng/cli:ui
+
 run-db:
 	docker compose --env-file .env -f docker/docker-compose.yaml up -d postgres
 

@@ -8,8 +8,8 @@ DATA_PROJECT = ITUHomeBoard.Models
 export
 
 install:
-	cp .env.example .env
-	dotnet restore && dotnet workload restore
+	test -f .env || cp .env.example .env
+	dotnet restore && dotnet workload restore && dotnet tool restore
 	cd ./frontend && pnpm install
 	docker compose --env-file .env -f docker/docker-compose.yaml pull
 

@@ -17,7 +17,7 @@ public class ItuHomeBoardDbContextDesignTimeFactory : IDesignTimeDbContextFactor
         var optionsBuilder = new DbContextOptionsBuilder<ItuHomeBoardDbContext>();
         optionsBuilder.UseNpgsql(
             connectionString: $"Host={host};Port={port};Database={db};Username={user};Password={password}",
-            npgsqlOptionsAction: o => o.ConfigureEnums()
+            npgsqlOptionsAction: o => o.ConfigureOptions()
         );
         return new ItuHomeBoardDbContext(optionsBuilder.Options);
     }

@@ -1,3 +1,4 @@
+using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,14 +20,16 @@ public static class ModelsInstaller
 
             options.UseNpgsql(
                 connectionString: $"Host={host};Port={port};Database={db};Username={user};Password={password}",
-                npgsqlOptionsAction: o => o.ConfigureEnums()
+                npgsqlOptionsAction: o => o.ConfigureOptions()
             );
         });
         return services;
     }
 
-    public static NpgsqlDbContextOptionsBuilder ConfigureEnums(this NpgsqlDbContextOptionsBuilder options)
+    public static NpgsqlDbContextOptionsBuilder ConfigureOptions(this NpgsqlDbContextOptionsBuilder options)
     {
+        options
+            .MapEnum<UserGender>();
         return options;
     }
 }

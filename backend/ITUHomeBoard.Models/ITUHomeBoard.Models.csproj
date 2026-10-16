@@ -16,9 +16,7 @@
 
     <ItemGroup>
       <Folder Include="Enums\" />
-      <Folder Include="Exceptions\" />
       <Folder Include="Migrations\" />
-      <Folder Include="Repositories\Interfaces\" />
     </ItemGroup>
 
 </Project>

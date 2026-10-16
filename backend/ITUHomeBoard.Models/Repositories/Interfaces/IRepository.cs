@@ -9,7 +9,7 @@ public interface IRepository<TEntity>
         bool trackChanges = false,
         CancellationToken cancellationToken = default);
 
-    Task<TEntity> GetByIdAsync(
+    Task<TEntity?> GetByIdAsync(
         Guid id,
         bool trackChanges = false,
         CancellationToken cancellationToken = default);

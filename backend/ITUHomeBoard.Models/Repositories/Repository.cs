@@ -1,4 +1,3 @@
-﻿using ITUHomeBoard.Models.Exceptions;
 using ITUHomeBoard.Models.Models.Interfaces;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 
@@ -41,11 +40,17 @@ public abstract class Repository<TEntity>(ItuHomeBoardDbContext dbContext) :
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        TEntity entity = await GetByIdAsync(id, true, cancellationToken);
+        TEntity? entity = await GetByIdAsync(id, true, cancellationToken);
+
+        if (entity is null)
+        {
+            return;
+        }
+
         DbSet.Remove(entity);
     }
 
-    public async Task<TEntity> GetByIdAsync(
+    public async Task<TEntity?> GetByIdAsync(
         Guid id,
         bool trackChanges = false,
         CancellationToken cancellationToken = default)
@@ -53,7 +58,6 @@ public abstract class Repository<TEntity>(ItuHomeBoardDbContext dbContext) :
         IQueryable<TEntity> query =
             trackChanges ? DbSet : DbSet.AsNoTracking();
 
-        return await query.FirstOrDefaultAsync(entity => entity.Id == id, cancellationToken)
-               ?? throw new EntityNotFoundException(typeof(TEntity).Name, id);
+        return await query.FirstOrDefaultAsync(entity => entity.Id == id, cancellationToken);
     }
 }

@@ -1,5 +1,7 @@
 using ITUHomeBoard.Core.Configuration;
+using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Configuration;
+using ITUHomeBoard.Utils.LoggerMessages;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +27,27 @@ builder.Services.AddCors(options =>
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
+#if DEBUG
+builder.Services.AddScoped<DatabaseSeeder>();
+#endif
+
 var app = builder.Build();
+
+#if DEBUG
+if (args.Contains("--seed"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+    
+    logger.LogSeedingStarted();
+    
+    await seeder.SeedAsync();
+    
+    logger.LogSeedingCompleted();
+    return;
+}
+#endif
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

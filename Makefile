@@ -16,6 +16,9 @@ install:
 add-spartan-component:
 	cd frontend && ng g @spartan-ng/cli:ui
 
+seed-db: db-update
+	cd backend && dotnet run --project $(API_PROJECT) --seed
+
 run-db:
 	docker compose --env-file .env -f docker/docker-compose.yaml up -d postgres
 

@@ -39,11 +39,11 @@ if (args.Contains("--seed"))
     await using var scope = app.Services.CreateAsyncScope();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-    
+
     logger.LogSeedingStarted();
-    
+
     await seeder.SeedAsync();
-    
+
     logger.LogSeedingCompleted();
     return;
 }

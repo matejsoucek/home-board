@@ -1,5 +1,6 @@
 using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Models.Models;
+
 using Mapster;
 
 namespace ITUHomeBoard.Core.Mappings;

@@ -1,6 +1,8 @@
 using ITUHomeBoard.Core.Mappings;
 using ITUHomeBoard.Core.Services.Users;
+
 using Mapster;
+
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ITUHomeBoard.Core.Configuration;
@@ -12,10 +14,10 @@ public static class CoreInstaller
         services.AddMapster();
         MappingsConfig.Configure();
         TypeAdapterConfig.GlobalSettings.Compile();
-        
+
         // facades
         services.AddScoped<UsersFacade>();
-        
+
         return services;
     }
 }

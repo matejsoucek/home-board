@@ -2,8 +2,10 @@ using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Repositories;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 using ITUHomeBoard.Utils;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace ITUHomeBoard.Models.Configuration;
@@ -25,9 +27,9 @@ public static class ModelsInstaller
                 npgsqlOptionsAction: o => o.ConfigureOptions()
             );
         });
-        
+
         services.AddScoped<IUserRepository, UserRepository>();
-        
+
         return services;
     }
 
@@ -35,7 +37,7 @@ public static class ModelsInstaller
     {
         options
             .MapEnum<UserGender>();
-        
+
         return options;
     }
 }

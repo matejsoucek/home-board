@@ -1,4 +1,5 @@
 using ITUHomeBoard.Core.Services.Users;
+
 using Microsoft.AspNetCore.Mvc;
 
 namespace ITUHomeBoard.Api.Controllers;
@@ -13,15 +14,15 @@ public sealed class UsersController(UsersFacade facade) : ControllerBase
         var users = await facade.GetUsers();
         return Ok(users);
     }
-    
+
     [HttpGet("{userId:guid}")]
     public async Task<IActionResult> GetUser(Guid userId)
     {
         var user = await facade.GetUser(userId);
         if (user is null) return NotFound($"User with id {userId} not found");
         return Ok(user);
-    }    
-    
+    }
+
     [HttpGet("{username}")]
     public async Task<IActionResult> GetUser(string username)
     {

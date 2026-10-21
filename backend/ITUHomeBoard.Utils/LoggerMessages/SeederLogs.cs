@@ -5,8 +5,8 @@ namespace ITUHomeBoard.Utils.LoggerMessages;
 public static partial class SeederLogs
 {
     [LoggerMessage(Level = LogLevel.Information, Message = "Seeding database...")]
-    public static partial void LogSeedingStarted(this ILogger logger);    
-    
+    public static partial void LogSeedingStarted(this ILogger logger);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Database Seeding completed!")]
     public static partial void LogSeedingCompleted(this ILogger logger);
 

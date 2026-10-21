@@ -1,5 +1,6 @@
 using ITUHomeBoard.Models.Configuration;
 using ITUHomeBoard.Utils;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -21,5 +22,5 @@ public class ItuHomeBoardDbContextDesignTimeFactory : IDesignTimeDbContextFactor
         );
         return new ItuHomeBoardDbContext(optionsBuilder.Options);
     }
-    
+
 }

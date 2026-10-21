@@ -1,18 +1,19 @@
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Utils.LoggerMessages;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace ITUHomeBoard.Models;
 
 public sealed class DatabaseSeeder(
-    ILogger<DatabaseSeeder> logger, 
+    ILogger<DatabaseSeeder> logger,
     ItuHomeBoardDbContext context)
 {
     public async Task SeedAsync()
     {
         await SeedUsersAsync();
-        
+
         await context.SaveChangesAsync();
     }
 
@@ -30,7 +31,7 @@ public sealed class DatabaseSeeder(
             Surname = "Doe",
             Username = "Admin",
         };
-        
+
         await context.Users.AddAsync(user);
     }
 }

@@ -1,8 +1,8 @@
-﻿using ITUHomeBoard.Models.Models.Interfaces;
+using ITUHomeBoard.Models.Models.Interfaces;
 
 namespace ITUHomeBoard.Models.Repositories.Interfaces;
 
-public interface IRepository<TEntity> 
+public interface IRepository<TEntity>
     where TEntity : class, IEntity
 {
     Task<List<TEntity>> GetAllAsync(

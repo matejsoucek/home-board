@@ -11,7 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="src\app\components\" />
+    <Folder Include="src\app\guards\" />
     <Folder Include="src\app\pages\" />
     <Folder Include="src\app\services\" />
+    <Folder Include="src\environments\" />
   </ItemGroup>
 </Project>

@@ -11,9 +11,4 @@
       <PackageReference Include="Microsoft.EntityFrameworkCore" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Exception\" />
-      <Folder Include="Services\" />
-    </ItemGroup>
-
 </Project>

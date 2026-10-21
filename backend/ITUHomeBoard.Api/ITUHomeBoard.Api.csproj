@@ -4,10 +4,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Controllers\" />
-    </ItemGroup>
-
-    <ItemGroup>
       <ProjectReference Include="..\ITUHomeBoard.Core\ITUHomeBoard.Core.csproj" />
       <ProjectReference Include="..\ITUHomeBoard.Models\ITUHomeBoard.Models.csproj" />
       <ProjectReference Include="..\ITUHomeBoard.Utils\ITUHomeBoard.Utils.csproj" />

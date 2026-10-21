@@ -28,6 +28,7 @@ public sealed class DatabaseSeeder(
             DisplayName = "Administrator",
             Name = "John",
             Surname = "Doe",
+            Username = "Admin",
         };
         
         await context.Users.AddAsync(user);

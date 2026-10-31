@@ -54,4 +54,41 @@ public sealed class ShoppingItemsFacade(
 
         return item.Adapt<ShoppingItemResponse>();
     }
+    public async Task<ShoppingItemResponse?> UpdateShoppingItem(
+        Guid shoppingListId,
+        Guid itemId,
+        UpdateShoppingItemRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var item = await shoppingItemRepository.GetByIdAsync(
+            itemId, trackChanges: true, cancellationToken: cancellationToken);
+        if (item is null || item.ShoppingListId != shoppingListId) return null;
+
+        var category = await shoppingCategoryRepository.GetByIdAsync(
+            request.ShoppingCategoryId, cancellationToken: cancellationToken);
+        if (category is null) return null;
+
+        item.ShoppingCategoryId = request.ShoppingCategoryId;
+        item.Name = request.Name.Trim();
+        item.Quantity = request.Quantity;
+        item.Unit = request.Unit;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return item.Adapt<ShoppingItemResponse>();
+    }
+
+    public async Task<bool> DeleteShoppingItem(
+        Guid shoppingListId,
+        Guid itemId,
+        CancellationToken cancellationToken = default)
+    {
+        var item = await shoppingItemRepository.GetByIdAsync(itemId, cancellationToken: cancellationToken);
+        if (item is null || item.ShoppingListId != shoppingListId) return false;
+
+        await shoppingItemRepository.DeleteAsync(itemId, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
 }

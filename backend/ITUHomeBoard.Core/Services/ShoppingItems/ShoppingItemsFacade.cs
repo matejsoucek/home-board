@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using ITUHomeBoard.Core.Models.Requests.ShoppingItems;
 using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Models;
@@ -87,6 +89,23 @@ public sealed class ShoppingItemsFacade(
         if (item is null || item.ShoppingListId != shoppingListId) return false;
 
         await shoppingItemRepository.DeleteAsync(itemId, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    public async Task<bool> CompletePurchase(
+        Guid shoppingListId,
+        CompleteShoppingPurchaseRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var itemIds = request.ItemIds.Distinct().ToList();
+
+        var items = await shoppingItemRepository.GetByIdsAsync(
+            shoppingListId, itemIds, trackChanges: true, cancellationToken: cancellationToken);
+        if (items.Count != itemIds.Count) return false;
+
+        await shoppingItemRepository.DeleteRangeAsync(items, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return true;

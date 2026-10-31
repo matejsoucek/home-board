@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using System.ComponentModel.DataAnnotations;
 
 namespace ITUHomeBoard.Core.Models.Requests.ShoppingLists;

@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 

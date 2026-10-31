@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using ITUHomeBoard.Core.Models.Requests.ShoppingCategories;
 using ITUHomeBoard.Core.Services.ShoppingCategories;
 

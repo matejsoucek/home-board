@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using ITUHomeBoard.Core.Models.Requests.ShoppingItems;
 using ITUHomeBoard.Core.Services.ShoppingItems;
 
@@ -50,6 +52,17 @@ public sealed class ShoppingItemsController(ShoppingItemsFacade facade) : Contro
     {
         var deleted = await facade.DeleteShoppingItem(shoppingListId, itemId, cancellationToken);
         if (!deleted) return NotFound("Shopping item not found");
+        return NoContent();
+    }
+
+    [HttpPost("purchase")]
+    public async Task<IActionResult> CompletePurchase(
+        Guid shoppingListId,
+        [FromBody] CompleteShoppingPurchaseRequest request,
+        CancellationToken cancellationToken)
+    {
+        var completed = await facade.CompletePurchase(shoppingListId, request, cancellationToken);
+        if (!completed) return NotFound("Shopping list or some of the items not found");
         return NoContent();
     }
 }

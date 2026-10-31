@@ -1,3 +1,5 @@
+// Author: Matěj Souček (xsoucem00)
+
 using ITUHomeBoard.Models.Enums;
 
 namespace ITUHomeBoard.Core.Models.Responses.Generic;

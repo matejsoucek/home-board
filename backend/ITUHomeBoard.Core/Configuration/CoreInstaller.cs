@@ -1,4 +1,7 @@
 using ITUHomeBoard.Core.Mappings;
+using ITUHomeBoard.Core.Services.ShoppingCategories;
+using ITUHomeBoard.Core.Services.ShoppingItems;
+using ITUHomeBoard.Core.Services.ShoppingLists;
 using ITUHomeBoard.Core.Services.Users;
 
 using Mapster;
@@ -17,6 +20,9 @@ public static class CoreInstaller
 
         // facades
         services.AddScoped<UsersFacade>();
+        services.AddScoped<ShoppingCategoriesFacade>();
+        services.AddScoped<ShoppingListsFacade>();
+        services.AddScoped<ShoppingItemsFacade>();
 
         return services;
     }

@@ -5,5 +5,8 @@ public static class MappingsConfig
     public static void Configure()
     {
         UserToUserResponseMapping.Configure();
+        ShoppingCategoryToShoppingCategoryResponseMapping.Configure();
+        ShoppingListToShoppingListResponseMapping.Configure();
+        ShoppingItemToShoppingItemResponseMapping.Configure();
     }
 }

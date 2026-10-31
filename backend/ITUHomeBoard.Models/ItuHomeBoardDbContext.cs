@@ -8,15 +8,33 @@ namespace ITUHomeBoard.Models;
 
 public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext> options) : DbContext(options)
 {
+    public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
+    public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
+    public DbSet<ShoppingCategory> ShoppingCategories => Set<ShoppingCategory>();
+
     public DbSet<UserEntity> Users => Set<UserEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresEnum<UserGender>();
+        modelBuilder.HasPostgresEnum<ShoppingUnit>();
 
         modelBuilder.Entity<UserEntity>(entity =>
         {
             entity.HasKey(e => e.Id);
+        });
+
+        modelBuilder.Entity<ShoppingItem>(entity =>
+        {
+            entity.HasOne<ShoppingList>()
+                .WithMany()
+                .HasForeignKey(item => item.ShoppingListId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<ShoppingCategory>()
+                .WithMany()
+                .HasForeignKey(item => item.ShoppingCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         base.OnModelCreating(modelBuilder);

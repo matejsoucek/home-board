@@ -30,13 +30,18 @@ public static class ModelsInstaller
 
         services.AddScoped<IUserRepository, UserRepository>();
 
+        services.AddScoped<IShoppingCategoryRepository, ShoppingCategoryRepository>();
+        services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
+        services.AddScoped<IShoppingItemRepository, ShoppingItemRepository>();
+
         return services;
     }
 
     public static NpgsqlDbContextOptionsBuilder ConfigureOptions(this NpgsqlDbContextOptionsBuilder options)
     {
         options
-            .MapEnum<UserGender>();
+            .MapEnum<UserGender>()
+            .MapEnum<ShoppingUnit>();
 
         return options;
     }

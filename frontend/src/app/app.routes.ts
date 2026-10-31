@@ -5,6 +5,7 @@ import {Layout} from './components/layout/layout';
 import {FinancesPage} from './pages/finances-page/finances-page';
 import {AuthGuard} from './guards/auth-guard';
 import {LoginPage} from './pages/login-page/login-page';
+import {ListPage} from './pages/list-page/list-page';
 
 export const routes: Routes = [
   {
@@ -23,6 +24,10 @@ export const routes: Routes = [
       {
         path: "finances",
         component: FinancesPage,
+      },
+      {
+        path: "list",
+        component: ListPage,
       }
     ]
   },

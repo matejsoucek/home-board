@@ -8,5 +8,7 @@ public static class MappingsConfig
         ShoppingCategoryToShoppingCategoryResponseMapping.Configure();
         ShoppingListToShoppingListResponseMapping.Configure();
         ShoppingItemToShoppingItemResponseMapping.Configure();
+        
+        CalendarEventToCalendarEventResponseMapping.Configure();
     }
 }

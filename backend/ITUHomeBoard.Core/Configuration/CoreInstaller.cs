@@ -3,6 +3,7 @@ using ITUHomeBoard.Core.Services.ShoppingCategories;
 using ITUHomeBoard.Core.Services.ShoppingItems;
 using ITUHomeBoard.Core.Services.ShoppingLists;
 using ITUHomeBoard.Core.Services.Users;
+using ITUHomeBoard.Core.Services.CalendarEvents;
 
 using Mapster;
 
@@ -23,6 +24,7 @@ public static class CoreInstaller
         services.AddScoped<ShoppingCategoriesFacade>();
         services.AddScoped<ShoppingListsFacade>();
         services.AddScoped<ShoppingItemsFacade>();
+        services.AddScoped<CalendarEventsFacade>();
 
         return services;
     }

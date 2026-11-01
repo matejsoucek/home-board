@@ -12,4 +12,7 @@ public static partial class SeederLogs
 
     [LoggerMessage(LogLevel.Information, "Seeding users...")]
     public static partial void LogSeedingUsers(this ILogger logger);
+
+    [LoggerMessage(LogLevel.Information, "Seeding shopping list...")]
+    public static partial void LogSeedingShopping(this ILogger logger);
 }

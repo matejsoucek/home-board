@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using System.ComponentModel.DataAnnotations.Schema;
 
 using ITUHomeBoard.Models.Enums;
@@ -23,9 +25,9 @@ public class UserEntity : IEntity
 
     public UserGender Gender { get; set; }
 
-    public DateTime? DeactivationDate { get; set; }
+    public DateTime CreatedAt { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime? RemovedAtDate { get; set; }
 
-    [NotMapped] public bool IsDeactivated => DeactivationDate.HasValue;
+    public List<PaymentShareEntity> PaymentShares { get; set; } = [];
 }

@@ -1,4 +1,6 @@
-﻿using ITUHomeBoard.Models.Enums;
+﻿// Author: Filip Vondrák (xvondr00)
+
+using ITUHomeBoard.Models.Enums;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable

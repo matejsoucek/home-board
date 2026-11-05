@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 import {Component, inject, signal} from '@angular/core';
 import {form, FormField, FormRoot, required} from '@angular/forms/signals';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
@@ -42,7 +44,7 @@ export class LoginPage {
       next: async () => {
         console.log('Login successful');
         const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
-        await this.router.navigateByUrl(returnUrl);
+        await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
       },
       error: (err) => {
         console.error('Login failed', err);

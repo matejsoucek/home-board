@@ -16,11 +16,8 @@ install:
 add-spartan-component:
 	cd frontend && ng g @spartan-ng/cli:ui
 
-seed-db: db-update
-	cd backend && dotnet run --project $(API_PROJECT) --seed
-
 run-db:
-	docker compose --env-file .env -f docker/docker-compose.yaml up -d postgres
+	docker compose --env-file .env -f docker/docker-compose.yaml up -d --wait postgres
 
 stop-db:
 	docker compose --env-file .env -f docker/docker-compose.yaml down
@@ -40,8 +37,15 @@ run-backend: run-db db-update
 run-frontend:
 	cd frontend && pnpm run start
 
+run-frontend-host:
+	cd frontend && ng serve --host ${HOST}
+
 run: run-db db-update
 	@trap '$(MAKE) stop-db' 0; $(MAKE) -j2 run-backend run-frontend
 	
 run-dev:
 	$(MAKE) -j2 run-backend run-frontend
+
+seed-db: clean-db run-db db-update
+	cd backend && dotnet run --project $(API_PROJECT) --seed
+	make stop-db

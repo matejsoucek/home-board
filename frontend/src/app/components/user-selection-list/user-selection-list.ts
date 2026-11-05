@@ -1,0 +1,63 @@
+// Author: Filip Vondrák (xvondr00)
+
+import {
+  Component,
+  inject,
+  input,
+  InputSignal,
+  model,
+  ModelSignal,
+} from '@angular/core';
+import { UserBalanceResponse } from '../../models/finances.model';
+import { AuthService } from '../../services/auth-service';
+
+@Component({
+  selector: 'app-user-selection-list',
+  templateUrl: './user-selection-list.html',
+  styleUrl: './user-selection-list.scss',
+})
+export class UserSelectionList {
+  /* Inputs & Model */
+  readonly users: InputSignal<UserBalanceResponse[]> = input.required<UserBalanceResponse[]>();
+  readonly selectedUserIds: ModelSignal<string[]> = model<string[]>([]);
+  readonly label: InputSignal<string> = input<string>('Rozdělit mezi uživatele');
+  readonly showSelectAll: InputSignal<boolean> = input<boolean>(true);
+  readonly disabled: InputSignal<boolean> = input<boolean>(false);
+
+  /* DI imports */
+  protected readonly authService: AuthService = inject(AuthService);
+
+  protected isUserSelected(userId: string): boolean {
+    return this.selectedUserIds().includes(userId);
+  }
+
+  protected toggleUserSelection(userId: string): void {
+    if (this.disabled()) return;
+
+    const current: string[] = this.selectedUserIds();
+    const exists: boolean = current.includes(userId);
+    const next: string[] = exists
+      ? current.filter((id: string): boolean => id !== userId)
+      : [...current, userId];
+
+    this.selectedUserIds.set(next);
+  }
+
+  protected isAllSelected(): boolean {
+    const usersList: UserBalanceResponse[] = this.users();
+    return usersList.length > 0 && this.selectedUserIds().length === usersList.length;
+  }
+
+  protected toggleSelectAllUsers(): void {
+    if (this.disabled()) return;
+
+    const usersList: UserBalanceResponse[] = this.users();
+    const currentCount: number = this.selectedUserIds().length;
+    const next: string[] =
+      currentCount === usersList.length
+        ? []
+        : usersList.map((u: UserBalanceResponse): string => u.id);
+
+    this.selectedUserIds.set(next);
+  }
+}

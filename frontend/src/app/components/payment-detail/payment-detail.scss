@@ -1,0 +1,27 @@
+// Author: Filip Vondrák (xvondr00)
+
+@reference "../../../styles.scss";
+
+.payment-detail {
+  @apply border-t border-dashed border-border/70 bg-muted/20 px-4 py-4 text-sm text-muted-foreground;
+
+  &__loading {
+    @apply flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground;
+  }
+
+  &__error {
+    @apply flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive;
+  }
+
+  &__info-card {
+    @apply flex flex-col justify-between rounded-lg border border-border/50 bg-background/50 p-2.5 min-h-[58px];
+  }
+
+  &__info-label {
+    @apply text-[11px] font-medium text-muted-foreground uppercase tracking-wide;
+  }
+
+  &__info-value {
+    @apply mt-0.5 truncate text-sm font-semibold text-foreground;
+  }
+}

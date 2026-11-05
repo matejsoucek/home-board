@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 namespace ITUHomeBoard.Utils;
 
 public static class EnvReader

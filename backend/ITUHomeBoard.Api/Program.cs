@@ -15,13 +15,15 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddCors(options =>
 {
+#if DEBUG
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:4200")
+            .AllowAnyOrigin()
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
+#endif
 });
 
 builder.Logging.ClearProviders();

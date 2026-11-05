@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 

@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using ITUHomeBoard.Models.Configuration;
 using ITUHomeBoard.Utils;
 

@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Models.Interfaces;
@@ -13,6 +15,8 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
     public DbSet<ShoppingCategory> ShoppingCategories => Set<ShoppingCategory>();
 
     public DbSet<UserEntity> Users => Set<UserEntity>();
+    public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
+    public DbSet<PaymentShareEntity> PaymentShares => Set<PaymentShareEntity>();
     
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
 
@@ -20,10 +24,36 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
     {
         modelBuilder.HasPostgresEnum<UserGender>();
         modelBuilder.HasPostgresEnum<ShoppingUnit>();
+        modelBuilder.HasPostgresEnum<PaymentCategory>();
 
         modelBuilder.Entity<UserEntity>(entity =>
         {
             entity.HasKey(e => e.Id);
+        });
+
+        modelBuilder.Entity<PaymentEntity>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.PaidBy)
+                .WithMany()
+                .HasForeignKey(e => e.PaidById)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PaymentShareEntity>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Payment)
+                .WithMany(p => p.Shares)
+                .HasForeignKey(e => e.PaymentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany(u => u.PaymentShares)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ShoppingItem>(entity =>
@@ -58,6 +88,7 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
 
         foreach (var entry in entriesToAddDate)
         {
+            if (entry.Entity.CreatedAt != default) break;
             entry.Entity.CreatedAt = DateTime.UtcNow;
         }
 

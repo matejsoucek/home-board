@@ -1,0 +1,168 @@
+// Author: Filip Vondrák (xvondr00)
+
+@reference "../../../styles.scss";
+
+/* Global layout */
+.finances-container {
+  @apply mx-auto flex min-h-dvh max-w-4xl flex-col p-4 sm:p-6;
+}
+
+.finances-header {
+  @apply flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between;
+
+  &__title {
+    @apply text-3xl font-bold;
+  }
+
+  &__subtitle {
+    @apply text-muted-foreground;
+  }
+}
+
+/* Shared balance status modifiers */
+.balance-positive {
+  @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.balance-negative {
+  @apply text-red-600 dark:text-red-400;
+}
+
+/* Reusable user balance row (used in debts detail & roommates overview) */
+.user-row {
+  @apply flex items-center justify-between gap-3 px-4 py-2.5;
+
+  &__profile {
+    @apply flex min-w-0 items-center gap-2.5;
+  }
+
+  &__avatar {
+    @apply size-8 shrink-0 rounded-full border border-border/80 object-cover;
+
+    &--placeholder {
+      @apply flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary;
+    }
+  }
+
+  &__name {
+    @apply truncate text-sm font-medium text-foreground;
+  }
+
+  &__value {
+    @apply shrink-0 text-right text-sm font-semibold;
+  }
+
+  &__sublabel {
+    @apply block text-[10px] font-medium;
+  }
+}
+
+/* Current user detailed balance accordion */
+.my-balance {
+  @apply mt-4 sm:mt-6 w-full shrink-0 gap-0 overflow-hidden bg-card py-0 shadow-xs;
+
+  &__trigger {
+    @apply flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40;
+  }
+
+  &__profile {
+    @apply flex min-w-0 items-center gap-3;
+  }
+
+  &__avatar {
+    @apply size-9 shrink-0 rounded-full border border-border/80 object-cover;
+
+    &--placeholder {
+      @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary;
+    }
+  }
+
+  &__title {
+    @apply truncate text-sm font-semibold text-foreground;
+  }
+
+  &__subtitle {
+    @apply truncate text-xs text-muted-foreground;
+  }
+
+  &__amount {
+    @apply shrink-0 text-right text-sm font-bold;
+  }
+
+  &__content {
+    @apply border-t border-dashed border-border/70 bg-muted/20;
+  }
+
+  &__empty {
+    @apply px-4 py-3 text-center text-xs text-muted-foreground;
+  }
+}
+
+/* Payments list container */
+.payments-list {
+  @apply rounded-2xl border border-border/60 bg-muted/40 p-4 shadow-2xs dark:bg-black/20 sm:p-5;
+}
+
+.payments-groups {
+  @apply flex flex-col gap-6;
+}
+
+.payments-group {
+  @apply flex flex-col gap-2;
+
+  &__date {
+    @apply px-1 text-sm font-semibold text-muted-foreground;
+  }
+
+  &__accordion {
+    @apply gap-0 overflow-hidden divide-y divide-border/60 bg-card py-0 shadow-xs;
+  }
+}
+
+.loading-state {
+  @apply flex items-center justify-center p-8 text-sm text-muted-foreground;
+}
+
+.error-state {
+  @apply flex items-center justify-between rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-destructive text-sm;
+}
+
+.empty-state {
+  @apply rounded-xl border border-dashed border-border/80 bg-background/50 p-8 text-center text-sm text-muted-foreground;
+}
+
+.payment-item {
+  @apply flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-muted/40;
+
+  &__icon-wrapper {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500;
+  }
+
+  &__icon {
+    @apply size-5;
+  }
+
+  &__details {
+    @apply ml-3.5 flex min-w-0 flex-1 flex-col;
+  }
+
+  &__name {
+    @apply truncate text-base font-medium text-foreground;
+  }
+
+  &__meta {
+    @apply truncate text-sm text-muted-foreground;
+  }
+
+  &__balance {
+    @apply ml-4 shrink-0 text-right;
+
+    &-label {
+      @apply block text-xs font-medium;
+    }
+
+    &-value {
+      @apply block text-base font-semibold;
+    }
+  }
+}

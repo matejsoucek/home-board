@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 

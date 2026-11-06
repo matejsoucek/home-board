@@ -21,9 +21,72 @@ namespace ITUHomeBoard.Models.Migrations
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "payment_category", new[] { "food", "housing", "utilities", "entertainment", "transport", "health", "services", "other" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "shopping_unit", new[] { "piece", "gram", "kilogram", "milliliter", "liter", "package", "roll" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_gender", new[] { "male", "female", "other" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<PaymentCategory>("Category")
+                        .HasColumnType("payment_category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PaidById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaidById");
+
+                    b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentShareEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PaymentShares");
+                });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
                 {
@@ -65,13 +128,16 @@ namespace ITUHomeBoard.Models.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("CreatedAt")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -84,7 +150,7 @@ namespace ITUHomeBoard.Models.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("CreatedAt")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
@@ -95,6 +161,9 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Property<decimal>("Quantity")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("ShoppingCategoryId")
                         .HasColumnType("uuid");
@@ -120,13 +189,16 @@ namespace ITUHomeBoard.Models.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("CreatedAt")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -139,10 +211,7 @@ namespace ITUHomeBoard.Models.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("DeactivationDate")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("DisplayName")
@@ -163,6 +232,9 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Property<string>("ProfilePictureUrl")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Surname")
                         .IsRequired()
                         .HasColumnType("text");
@@ -174,6 +246,36 @@ namespace ITUHomeBoard.Models.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
+                {
+                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "PaidBy")
+                        .WithMany()
+                        .HasForeignKey("PaidById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PaidBy");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentShareEntity", b =>
+                {
+                    b.HasOne("ITUHomeBoard.Models.Models.PaymentEntity", "Payment")
+                        .WithMany("Shares")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "User")
+                        .WithMany("PaymentShares")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Payment");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
@@ -198,6 +300,16 @@ namespace ITUHomeBoard.Models.Migrations
                         .HasForeignKey("ShoppingListId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
+                {
+                    b.Navigation("Shares");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.UserEntity", b =>
+                {
+                    b.Navigation("PaymentShares");
                 });
 #pragma warning restore 612, 618
         }

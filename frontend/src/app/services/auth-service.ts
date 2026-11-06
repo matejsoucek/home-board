@@ -1,46 +1,56 @@
-import {inject, Service, signal } from '@angular/core';
-import { User } from "../models/user.model";
-import {HttpClient} from '@angular/common/http';
-import {catchError, of, tap} from 'rxjs';
-import {API_URL} from '../tokens/api-url.token';
+// Author: Filip Vondrák (xvondr00)
+
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Service, Signal, signal, WritableSignal } from '@angular/core';
+import { catchError, Observable, of, tap } from 'rxjs';
+import { User } from '../models/user.model';
+import { API_URL } from '../tokens/api-url.token';
 
 @Service()
 export class AuthService {
-  private http = inject(HttpClient);
-  private apiUrl = inject(API_URL);
+  private readonly http: HttpClient = inject(HttpClient);
+  private readonly apiUrl: string = inject(API_URL);
 
-  currentUser = signal<User | null>(null);
+  private readonly _currentUser: WritableSignal<User | null> = signal<User | null>(null);
 
-  loadUserFromStorage() {
-    const userId = localStorage.getItem('ITU-UserId');
+  public readonly isUserLoggedIn: Signal<boolean> = computed(() => this._currentUser() !== null);
+
+  public readonly user: Signal<User> = computed<User>(() => {
+    const user: User | null = this._currentUser();
+    if (!user) {
+      throw new Error('User is not authenticated');
+    }
+    return user;
+  });
+
+  public loadUserFromStorage(): Observable<User | null> {
+    const userId: string | null = localStorage.getItem('ITU-UserId');
 
     if (!userId) {
       return of(null);
     }
 
-    return this.http.get<User>(`${this.apiUrl}/users/${userId}`)
-      .pipe(
-        tap(user => this.currentUser.set(user)),
-        catchError((err) => {
-          console.error('Failed to load user data', err);
-          localStorage.removeItem('ITU-UserId');
-          return of(null);
-        })
-      );
+    return this.http.get<User>(`${this.apiUrl}/users/${userId}`).pipe(
+      tap((user: User) => this._currentUser.set(user)),
+      catchError((err: unknown) => {
+        console.error('Failed to load user data', err);
+        localStorage.removeItem('ITU-UserId');
+        return of(null);
+      }),
+    );
   }
 
-  login(username: string) {
-    return this.http.get<User>(`${this.apiUrl}/users/${username}`, { })
-      .pipe(
-        tap(user => {
-          localStorage.setItem('ITU-UserId', user.id);
-          this.currentUser.set(user);
-        })
-      );
+  public login(username: string): Observable<User> {
+    return this.http.get<User>(`${this.apiUrl}/users/${username}`, {}).pipe(
+      tap((user: User) => {
+        localStorage.setItem('ITU-UserId', user.id);
+        this._currentUser.set(user);
+      }),
+    );
   }
 
-  logout() {
+  public logout(): void {
     localStorage.removeItem('ITU-UserId');
-    this.currentUser.set(null);
+    this._currentUser.set(null);
   }
 }

@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using Microsoft.Extensions.Logging;
 
 namespace ITUHomeBoard.Utils.LoggerMessages;
@@ -12,4 +14,10 @@ public static partial class SeederLogs
 
     [LoggerMessage(LogLevel.Information, "Seeding users...")]
     public static partial void LogSeedingUsers(this ILogger logger);
+
+    [LoggerMessage(LogLevel.Information, "Seeding shopping list...")]
+    public static partial void LogSeedingShopping(this ILogger logger);
+
+    [LoggerMessage(LogLevel.Information, "Seeding payments...")]
+    public static partial void LogSeedingPayments(this ILogger logger);
 }

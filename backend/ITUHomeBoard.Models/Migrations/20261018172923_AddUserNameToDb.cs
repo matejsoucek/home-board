@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿// Author: Filip Vondrák (xvondr00)
+
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 

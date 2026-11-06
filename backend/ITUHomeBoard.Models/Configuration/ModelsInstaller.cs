@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Repositories;
 using ITUHomeBoard.Models.Repositories.Interfaces;
@@ -29,6 +31,8 @@ public static class ModelsInstaller
         });
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IPaymentShareRepository, PaymentShareRepository>();
 
         services.AddScoped<IShoppingCategoryRepository, ShoppingCategoryRepository>();
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
@@ -43,7 +47,8 @@ public static class ModelsInstaller
     {
         options
             .MapEnum<UserGender>()
-            .MapEnum<ShoppingUnit>();
+            .MapEnum<ShoppingUnit>()
+            .MapEnum<PaymentCategory>();
 
         return options;
     }

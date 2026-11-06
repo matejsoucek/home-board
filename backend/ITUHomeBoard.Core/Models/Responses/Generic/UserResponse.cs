@@ -1,3 +1,5 @@
+// Author: Filip Vondrák (xvondr00)
+
 namespace ITUHomeBoard.Core.Models.Responses.Generic;
 
 public sealed record UserResponse

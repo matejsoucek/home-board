@@ -10,7 +10,9 @@ public sealed class ShoppingCategory : IEntity
 {
     [Key] public Guid Id { get; set; }
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime? RemovedAtDate { get; set; }
 
     [StringLength(100)]
     [Required] public required string Name { get; set; }

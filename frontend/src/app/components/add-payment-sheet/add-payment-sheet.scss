@@ -1,0 +1,15 @@
+// Author: Filip Vondrák (xvondr00)
+
+@reference "../../../styles.scss";
+
+.add-payment-btn {
+  @apply mt-3 w-full gap-2 shadow-xs;
+}
+
+.payment-sheet {
+  @apply mx-auto max-w-lg rounded-t-3xl border-t border-border p-6 shadow-2xl max-h-[85vh] overflow-y-auto;
+
+  &__handle {
+    @apply mx-auto -mt-2 mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/20;
+  }
+}

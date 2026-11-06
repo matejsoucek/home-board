@@ -1,3 +1,6 @@
+// Author: Filip Vondrák (xvondr00)
+
+using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Core.Services.Users;
 
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +12,7 @@ namespace ITUHomeBoard.Api.Controllers;
 public sealed class UsersController(UsersFacade facade) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType<List<UserResponse>>(statusCode: StatusCodes.Status200OK)]
     public async Task<IActionResult> GetUsers()
     {
         var users = await facade.GetUsers();
@@ -16,6 +20,8 @@ public sealed class UsersController(UsersFacade facade) : ControllerBase
     }
 
     [HttpGet("{userId:guid}")]
+    [ProducesResponseType<UserResponse>(statusCode: StatusCodes.Status200OK)]
+    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUser(Guid userId)
     {
         var user = await facade.GetUser(userId);
@@ -24,6 +30,8 @@ public sealed class UsersController(UsersFacade facade) : ControllerBase
     }
 
     [HttpGet("{username}")]
+    [ProducesResponseType<UserResponse>(statusCode: StatusCodes.Status200OK)]
+    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUser(string username)
     {
         var user = await facade.GetUser(username);

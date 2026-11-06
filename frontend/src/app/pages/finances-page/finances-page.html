@@ -1,1 +1,266 @@
-<p>finances-page works!</p>
+<!-- Author: Filip Vondrák (xvondr00) -->
+
+<section class="finances-container">
+  <div class="finances-header">
+    <div>
+      <h1 class="finances-header__title">Finance a platby</h1>
+      <p class="finances-header__subtitle">Přehled plateb a vyrovnání v domácnosti</p>
+    </div>
+  </div>
+
+  <!-- Current user detailed balance accordion -->
+  @if (currentUserBalance(); as myBalance) {
+    <hlm-accordion class="my-balance">
+      <hlm-accordion-item>
+        <hlm-accordion-trigger>
+          <div class="my-balance__trigger">
+            <!-- Left: Profile picture + "Váš balanc" -->
+            <div class="my-balance__profile">
+              @if (myBalance.profilePictureUrl) {
+                <img
+                  [src]="myBalance.profilePictureUrl"
+                  [alt]="myBalance.username"
+                  class="my-balance__avatar"
+                />
+              } @else {
+                <div class="my-balance__avatar--placeholder">
+                  {{ myBalance.username.slice(0, 2).toUpperCase() }}
+                </div>
+              }
+              <div class="flex min-w-0 flex-col">
+                <span class="my-balance__title">Váš balanc</span>
+                <span class="my-balance__subtitle">{{ myBalance.username }}</span>
+              </div>
+            </div>
+
+            <!-- Right: Summary balance -->
+            <div class="my-balance__amount">
+              @if (myBalance.balance > 0) {
+                <span class="balance-positive">+{{ myBalance.balance | czk }}</span>
+              } @else if (myBalance.balance < 0) {
+                <span class="balance-negative">{{ myBalance.balance | czk }}</span>
+              } @else {
+                <span class="text-muted-foreground">{{ 0 | czk }}</span>
+              }
+            </div>
+          </div>
+        </hlm-accordion-trigger>
+
+        <hlm-accordion-content>
+          <div class="my-balance__content">
+            @if (myBalance.relatedDebts.length === 0) {
+              <div class="my-balance__empty">
+                Se všemi spolubydlícími jste vyrovnaní.
+              </div>
+            } @else {
+              <div class="divide-y divide-border/50">
+                @for (debt of myBalance.relatedDebts; track debt.userId) {
+                  <div class="user-row">
+                    <div class="user-row__profile">
+                      @if (debt.profilePictureUrl) {
+                        <img
+                          [src]="debt.profilePictureUrl"
+                          [alt]="debt.username"
+                          class="user-row__avatar"
+                        />
+                      } @else {
+                        <div class="user-row__avatar--placeholder">
+                          {{ debt.username.slice(0, 2).toUpperCase() }}
+                        </div>
+                      }
+                      <span class="user-row__name">{{ debt.username }}</span>
+                    </div>
+
+                    <div class="user-row__value">
+                      @if (debt.amount > 0) {
+                        <span class="user-row__sublabel balance-positive">Dluží vám</span>
+                        <span class="balance-positive">+{{ debt.amount | czk }}</span>
+                      } @else if (debt.amount < 0) {
+                        <span class="user-row__sublabel balance-negative">Dlužíte</span>
+                        <span class="balance-negative">{{ debt.amount | czk }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </hlm-accordion-content>
+      </hlm-accordion-item>
+    </hlm-accordion>
+  }
+
+  <!-- Users balances compact overview card -->
+  <hlm-card class="mt-3 w-full shrink-0 shadow-xs py-0 gap-0" size="sm">
+    <div hlmCardContent class="p-0">
+      @switch (usersBalancesState()) {
+        @case (DataState.Loading) {
+          <div class="flex items-center justify-center p-4 text-xs text-muted-foreground">
+            Načítám bilance uživatelů…
+          </div>
+        }
+
+        @case (DataState.Error) {
+          <div class="m-3 rounded-lg border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
+            Nepodařilo se načíst bilance uživatelů.
+          </div>
+        }
+
+        @case (DataState.Empty) {
+          <div class="p-4 text-center text-xs text-muted-foreground">
+            Zatím nebyli nalezeni žádní uživatelé.
+          </div>
+        }
+
+        @case (DataState.Success) {
+          <div class="divide-y divide-border/60">
+            @for (user of usersBalances(); track user.id) {
+              @if (user.id !== this.authService.user().id) {
+                <div class="user-row">
+                  <!-- Left: Profile picture + username -->
+                  <div class="user-row__profile">
+                    @if (user.profilePictureUrl) {
+                      <img
+                        [src]="user.profilePictureUrl"
+                        [alt]="user.username"
+                        class="user-row__avatar"
+                      />
+                    } @else {
+                      <div class="user-row__avatar--placeholder">
+                        {{ user.username.slice(0, 2).toUpperCase() }}
+                      </div>
+                    }
+                    <span class="user-row__name">{{ user.username }}</span>
+                  </div>
+
+                  <!-- Right: Balance -->
+                  <div class="user-row__value">
+                    @if (user.balance > 0) {
+                      <span class="balance-positive">+{{ user.balance | czk }}</span>
+                    } @else if (user.balance < 0) {
+                      <span class="balance-negative">{{ user.balance | czk }}</span>
+                    } @else {
+                      <span class="text-muted-foreground">{{ 0 | czk }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+  </hlm-card>
+
+  <!-- Button for adding payment with bottom sheet component -->
+  <app-add-payment-sheet [usersBalances]="usersBalances()" (paymentAdded)="onPaymentAdded($event)" />
+
+  <!-- Separator between top summary and payments list -->
+  <hlm-separator class="my-6 shrink-0" />
+
+  <!-- Payments list container with subtle darker background -->
+  <div id="payments-list" class="payments-list">
+    @switch (paymentsState()) {
+      @case (DataState.Loading) {
+        <div class="loading-state">
+          <p>Načítám platby…</p>
+        </div>
+      }
+
+      @case (DataState.Error) {
+        <div class="error-state">
+          <p>Nepodařilo se načíst seznam plateb.</p>
+          <button hlmBtn variant="outline" size="sm" (click)="reloadPayments()">Zkusit znovu</button>
+        </div>
+      }
+
+      @case (DataState.Empty) {
+        <div class="empty-state">
+          <p>Zatím nebyly zaznamenány žádné platby.</p>
+        </div>
+      }
+
+      @case (DataState.Success) {
+        <div class="payments-groups">
+          @for (group of groupedPayments(); track group.dateLabel) {
+            <div class="payments-group">
+
+              <!-- date label -->
+              <h2 class="payments-group__date">
+                {{ group.dateLabel | date }}
+              </h2>
+
+              <!-- Group of daily payments -->
+              <hlm-accordion class="payments-group__accordion">
+                @for (payment of group.payments; track payment.id) {
+                  <hlm-accordion-item>
+
+                    <!-- Payment item header-->
+                    <hlm-accordion-trigger>
+                      <div class="payment-item">
+                        <!-- Payment icon -->
+                        <div class="payment-item__icon-wrapper">
+                          <svg class="payment-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                               stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+                            <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
+                            <path d="M12 6v12"/>
+                          </svg>
+                        </div>
+
+                        <!-- Details -->
+                        <div class="payment-item__details">
+                          <span class="payment-item__name">{{ payment.name }}</span>
+                          <span class="payment-item__meta">{{ payment.paidBy.username }} zaplatil(a) {{ payment.totalAmount | czk }}</span>
+                        </div>
+
+                        <!-- User share -->
+                        @if (payment.userBalance !== null) {
+                          @if (payment.paidBy.id !== this.authService.user().id) {
+                            @if (payment.userBalance) {
+                              <div class="payment-item__balance balance-negative">
+                                <span class="payment-item__balance-label">
+                                  Dlužíte
+                                </span>
+                                <span class="payment-item__balance-value">
+                                  {{ payment.userBalance | czk }}
+                                </span>
+                              </div>
+                            } @else {
+                              <span class="payment-item__balance-label">
+                                Platba se vás netýká
+                              </span>
+                            }
+                          } @else {
+                            <div class="payment-item__balance balance-positive">
+                              <span class="payment-item__balance-label">
+                                Dostanete
+                              </span>
+                              <span class="payment-item__balance-value">
+                                {{ payment.userBalance | czk }}
+                              </span>
+                            </div>
+                          }
+                        }
+                      </div>
+                    </hlm-accordion-trigger>
+
+                    <!-- Payment item detail -->
+                    <hlm-accordion-content>
+                      <app-payment-detail
+                        [paymentId]="payment.id"
+                        [initialPayment]="payment"
+                        [usersBalances]="usersBalances()"
+                        (paymentUpdated)="onPaymentUpdated($event)"
+                      />
+                    </hlm-accordion-content>
+                  </hlm-accordion-item>
+                }
+              </hlm-accordion>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

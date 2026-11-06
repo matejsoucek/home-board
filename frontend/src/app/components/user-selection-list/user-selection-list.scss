@@ -1,0 +1,59 @@
+// Author: Filip Vondrák (xvondr00)
+
+@reference "../../../styles.scss";
+
+.user-selection-list {
+  @apply flex flex-col gap-1.5;
+
+  &__header {
+    @apply flex items-center justify-between;
+  }
+
+  &__label {
+    @apply text-xs font-semibold uppercase tracking-wider text-muted-foreground;
+  }
+
+  &__toggle-all {
+    @apply text-xs font-medium text-primary transition-colors hover:underline cursor-pointer;
+  }
+
+  &__scroll {
+    @apply flex gap-4 overflow-x-auto py-2 px-1 focus:outline-none;
+  }
+
+  &__user-btn {
+    @apply flex flex-col items-center gap-1.5 shrink-0 focus:outline-none cursor-pointer;
+
+    &:disabled {
+      @apply cursor-not-allowed opacity-60;
+    }
+  }
+
+  &__user-avatar {
+    @apply size-14 rounded-full object-cover transition-all;
+
+    &--selected {
+      @apply ring-2 ring-primary ring-offset-2;
+    }
+
+    &--unselected {
+      @apply opacity-40;
+    }
+  }
+
+  &__user-placeholder {
+    @apply flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm transition-all;
+
+    &--selected {
+      @apply ring-2 ring-primary ring-offset-2;
+    }
+
+    &--unselected {
+      @apply opacity-40;
+    }
+  }
+
+  &__check-badge {
+    @apply absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs;
+  }
+}

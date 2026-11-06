@@ -1,0 +1,68 @@
+<!-- Author: Filip Vondrák (xvondr00) -->
+
+<div class="user-selection-list">
+  @if (label()) {
+    <div class="user-selection-list__header">
+      <span class="user-selection-list__label">
+        {{ label() }}
+      </span>
+      @if (showSelectAll() && !disabled()) {
+        <button
+          type="button"
+          (click)="toggleSelectAllUsers()"
+          class="user-selection-list__toggle-all"
+        >
+          {{ isAllSelected() ? 'Zrušit výběr' : 'Vybrat všechny' }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="user-selection-list__scroll">
+    @for (user of users(); track user.id) {
+      <button
+        type="button"
+        [disabled]="disabled()"
+        (click)="toggleUserSelection(user.id)"
+        class="user-selection-list__user-btn"
+      >
+        <div class="relative">
+          @if (user.profilePictureUrl) {
+            <img
+              [src]="user.profilePictureUrl"
+              [alt]="user.username"
+              class="user-selection-list__user-avatar"
+              [class.user-selection-list__user-avatar--selected]="isUserSelected(user.id)"
+              [class.user-selection-list__user-avatar--unselected]="!isUserSelected(user.id)"
+            />
+          } @else {
+            <div
+              class="user-selection-list__user-placeholder"
+              [class.user-selection-list__user-placeholder--selected]="isUserSelected(user.id)"
+              [class.user-selection-list__user-placeholder--unselected]="!isUserSelected(user.id)"
+            >
+              {{ user.username.slice(0, 2).toUpperCase() }}
+            </div>
+          }
+
+          <!-- Selected check indicator -->
+          @if (isUserSelected(user.id)) {
+            <div class="user-selection-list__check-badge">
+              <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+          }
+        </div>
+
+        <span
+          class="max-w-[70px] truncate text-xs font-medium"
+          [class.text-foreground]="isUserSelected(user.id)"
+          [class.text-muted-foreground]="!isUserSelected(user.id)"
+        >
+          {{ user.id === authService.user()?.id ? 'Vy' : user.username }}
+        </span>
+      </button>
+    }
+  </div>
+</div>

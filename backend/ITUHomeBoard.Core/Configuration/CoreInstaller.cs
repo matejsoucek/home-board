@@ -1,4 +1,7 @@
+// Author: Filip Vondrák (xvondr00)
+
 using ITUHomeBoard.Core.Mappings;
+using ITUHomeBoard.Core.Services.Finances;
 using ITUHomeBoard.Core.Services.ShoppingCategories;
 using ITUHomeBoard.Core.Services.ShoppingItems;
 using ITUHomeBoard.Core.Services.ShoppingLists;
@@ -24,6 +27,7 @@ public static class CoreInstaller
         services.AddScoped<ShoppingCategoriesFacade>();
         services.AddScoped<ShoppingListsFacade>();
         services.AddScoped<ShoppingItemsFacade>();
+        services.AddScoped<FinancesFacade>();
         services.AddScoped<CalendarEventsFacade>();
 
         return services;

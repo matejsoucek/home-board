@@ -30,4 +30,6 @@ public class UserEntity : IEntity
     public DateTime? RemovedAtDate { get; set; }
 
     public List<PaymentShareEntity> PaymentShares { get; set; } = [];
+    
+    public ICollection<CalendarEvent> CalendarEvents { get; set; }
 }

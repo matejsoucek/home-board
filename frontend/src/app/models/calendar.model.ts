@@ -17,7 +17,13 @@ export interface CreateCalendarEventRequest {
   endTime?: string | null;
 }
 
-export type UpdateCalendarEventRequest = CreateCalendarEventRequest;
+export interface UpdateCalendarEventRequest {
+  createById: string;
+  title: string;
+  description?: string | null;
+  startTime: string;
+  endTime?: string | null;
+}
 
 export interface CalendarEventFormModel {
   title: string;

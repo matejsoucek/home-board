@@ -72,7 +72,7 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
         modelBuilder.Entity<CalendarEvent>(entity =>
         {
             entity.HasOne<UserEntity>()
-                .WithMany()
+                .WithMany(u => u.CalendarEvents)
                 .HasForeignKey(e => e.CreatedById)
                 .OnDelete(DeleteBehavior.Cascade);
         });

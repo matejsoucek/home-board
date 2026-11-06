@@ -1,0 +1,35 @@
+<!-- Author: xbondao00 -->
+<div
+  class="kanban-weight__bar"
+  [style.--fill]="(shown() / levels.length) * 100 + '%'"
+  [attr.role]="interactive() ? 'radiogroup' : 'img'"
+  [attr.aria-label]="
+    interactive() ? 'Náročnost' : 'Náročnost ' + value() + ' z 5 – ' + labels[value()]
+  "
+  (pointerleave)="hovered.set(0)"
+>
+  <span class="kanban-weight__fill"></span>
+  @for (level of levels; track level) {
+    @if (interactive()) {
+      <button
+        type="button"
+        role="radio"
+        class="kanban-weight__step"
+        [class.is-filled]="level <= shown()"
+        [attr.aria-checked]="level === value()"
+        [attr.aria-label]="level + ' – ' + labels[level]"
+        [attr.tabindex]="level === value() ? 0 : -1"
+        (pointerenter)="hovered.set(level)"
+        (click)="select(level)"
+        (keydown)="onKeydown($event)"
+      >
+        {{ level }}
+      </button>
+    } @else {
+      <span class="kanban-weight__step"></span>
+    }
+  }
+</div>
+@if (showLabel()) {
+  <span class="kanban-weight__label">{{ labels[shown()] }}</span>
+}

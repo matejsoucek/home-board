@@ -1,5 +1,4 @@
-// Author: Filip Vondrák (xvondr00)
-// Author: Matěj Souček (xsoucem00)
+// Author: team
 
 using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Models;
@@ -23,6 +22,7 @@ public sealed class DatabaseSeeder(
         await SeedUsersAsync();
         await SeedPaymentsAsync();
         await SeedShoppingAsync();
+        await SeedKanbanAsync();
     }
 
     private async Task SeedUsersAsync()
@@ -290,6 +290,83 @@ public sealed class DatabaseSeeder(
             Item(drugstore, "Toaletní papír", 8, ShoppingUnit.Roll),
             Item(drugstore, "Prostředek na nádobí", 1, ShoppingUnit.Piece),
             Item(other, "Baterie AA", 1, ShoppingUnit.Package));
+
+        await context.SaveChangesAsync();
+    }
+
+    private async Task SeedKanbanAsync()
+    {
+        if (await context.KanbanColumns.AnyAsync()) return;
+        logger.LogSeedingKanban();
+
+        var users = await userRepository.GetAllAsync();
+        DateTime today = DateTime.UtcNow.Date;
+
+        KanbanColumn todo = new() { Id = Guid.NewGuid(), Name = "K udělání", Position = 0 };
+        KanbanColumn inProgress = new() { Id = Guid.NewGuid(), Name = "Probíhá", Position = 1 };
+        KanbanColumn done = new() { Id = Guid.NewGuid(), Name = "Hotovo", Position = 2, IsDone = true };
+
+        await context.KanbanColumns.AddRangeAsync(todo, inProgress, done);
+
+        (KanbanColumn Column, string Title, string? Description, int CreatedBy, int[] Assignees, DateTime? Deadline, int Weight, decimal? Price)[] taskDefinitions =
+        [
+            (todo, "Vynést tříděný odpad", "Plasty a papír, kontejnery jsou za domem.", 0, [2], today.AddHours(18), 1, null),
+            (todo, "Vymalovat koupelnu", "Koupit barvu a váleček, zakrýt podlahu fólií.", 1, [0, 2], today.AddDays(6).AddHours(10), 5, 1450.00m),
+            (todo, "Objednat servis kotle", "Pravidelná roční prohlídka.", 3, [3], today.AddDays(10).AddHours(9), 2, 1800.00m),
+            (todo, "Uklidit sklep", null, 0, [], null, 3, null),
+            (inProgress, "Velký úklid kuchyně", "Trouba, lednice a digestoř.", 1, [1, 3], today.AddDays(1).AddHours(17), 4, 250.00m),
+            (inProgress, "Opravit kapající kohoutek", "Vyměnit těsnění v kuchyni.", 2, [0], today.AddDays(-1).AddHours(12), 2, 120.00m),
+            (done, "Zaplatit internet", null, 3, [3], today.AddDays(-2).AddHours(9), 1, 480.00m),
+            (done, "Vyměnit žárovku v předsíni", null, 1, [2], today.AddDays(-3).AddHours(19), 1, 89.00m),
+        ];
+
+        Dictionary<Guid, int> positions = new()
+        {
+            [todo.Id] = 0,
+            [inProgress.Id] = 0,
+            [done.Id] = 0,
+        };
+
+        foreach (var def in taskDefinitions)
+        {
+            KanbanTask task = new()
+            {
+                Id = Guid.NewGuid(),
+                ColumnId = def.Column.Id,
+                Title = def.Title,
+                Description = def.Description,
+                CreatedById = users[def.CreatedBy].Id,
+                Deadline = def.Deadline,
+                Weight = def.Weight,
+                Price = def.Price,
+                Position = positions[def.Column.Id]++,
+                CompletedAt = def.Column.IsDone ? DateTime.UtcNow.AddHours(-3) : null,
+            };
+
+            foreach (var assigneeIndex in def.Assignees)
+            {
+                task.Assignees.Add(new KanbanTaskAssignee
+                {
+                    Id = Guid.NewGuid(),
+                    TaskId = task.Id,
+                    UserId = users[assigneeIndex].Id,
+                });
+            }
+
+            await context.KanbanTasks.AddAsync(task);
+        }
+
+        await context.KanbanTasks.AddAsync(new KanbanTask
+        {
+            Id = Guid.NewGuid(),
+            ColumnId = done.Id,
+            Title = "Umýt okna",
+            CreatedById = users[0].Id,
+            Weight = 3,
+            CompletedAt = today.AddDays(-7),
+            IsArchived = true,
+            ArchivedAt = today.AddDays(-6),
+        });
 
         await context.SaveChangesAsync();
     }

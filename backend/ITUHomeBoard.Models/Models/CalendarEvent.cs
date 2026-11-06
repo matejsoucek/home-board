@@ -24,5 +24,5 @@ public sealed class CalendarEvent : IEntity
 
     [Required] public required DateTime StartTime { get; set; }
 
-    [Required] public required DateTime EndTime { get; set; }
+    public required DateTime? EndTime { get; set; }
 }

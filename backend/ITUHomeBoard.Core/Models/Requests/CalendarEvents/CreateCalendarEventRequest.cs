@@ -12,9 +12,9 @@ public sealed record CreateCalendarEventRequest
     [Required] public required string Title { get; init; }
 
     [StringLength(500)]
-    [Required] public string? Description { get; init; }
+    public string? Description { get; init; }
 
     [Required] public required DateTime StartTime { get; init; }
 
-    [Required] public required DateTime EndTime { get; init; }
+    public DateTime? EndTime { get; init; }
 }

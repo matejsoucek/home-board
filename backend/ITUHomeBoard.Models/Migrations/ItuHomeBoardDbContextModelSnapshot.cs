@@ -42,7 +42,7 @@ namespace ITUHomeBoard.Models.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<DateTime>("EndTime")
+                    b.Property<DateTime?>("EndTime")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("RemovedAtDate")

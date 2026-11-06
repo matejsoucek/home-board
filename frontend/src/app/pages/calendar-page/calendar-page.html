@@ -1,1 +1,119 @@
-<p>calendar-page works!</p>
+<!-- Author: Mykola Bondar (xbondam00) -->
+
+<section class="calendar-container">
+  <div class="calendar-header">
+    <div>
+      <h1 class="calendar-header__title">Kalendář a rezervace</h1>
+      <p class="calendar-header__subtitle">Přehled sdílených událostí a rezervací v domácnosti</p>
+    </div>
+    <button hlmBtn type="button" (click)="isAddEventPanelOpen.set(true)">
+      + Nová událost
+    </button>
+  </div>
+
+  <hlm-separator class="my-6 shrink-0" />
+
+  <div id="events-list" class="events-list">
+    @switch (eventsState()) {
+      @case (DataState.Loading) {
+        <div class="loading-state">
+          <p>Načítám události…</p>
+        </div>
+      }
+      @case (DataState.Error) {
+        <div class="error-state">
+          <p>Nepodařilo se načíst seznam událostí.</p>
+          <button hlmBtn variant="outline" size="sm" (click)="reloadEvents()">Zkusit znovu</button>
+        </div>
+      }
+      @case (DataState.Empty) {
+        <div class="empty-state">
+          <p>Zatím nebyly zaznamenány žádné události.</p>
+        </div>
+      }
+      @case (DataState.Success) {
+        <div class="events-groups">
+          @for (group of groupedEvents(); track group.dateLabel) {
+            <div class="events-group">
+              <h2 class="events-group__date">
+                {{ group.dateLabel | date }}
+              </h2>
+              <ul class="events-group__list">
+                @for (event of group.events; track event.id) {
+                  <li>
+                    <div class="flex items-center justify-between">
+                      <span class="block font-medium">{{ event.title }}</span>
+                      <span class="text-sm font-semibold text-primary">
+    {{ event.startTime | date:'shortTime' }}
+                        @if (event.endTime) {
+                          - {{ event.endTime | date:'shortTime' }}
+                        }
+  </span>
+                    </div>
+                    @if (event.description) {
+                      <span class="block mt-1 text-sm text-muted-foreground">{{ event.description }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+<!-- Pravý výsuvný panel pro formulář -->
+@if (isAddEventPanelOpen()) {
+  <button
+    type="button"
+    class="fixed inset-0 z-40 cursor-default bg-black/20"
+    aria-label="Zavřít panel"
+    (click)="isAddEventPanelOpen.set(false)"
+  ></button>
+
+  <aside class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 bg-background p-6 shadow-xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-2xl font-bold">Přidat událost</h2>
+      <button hlmBtn variant="ghost" type="button" aria-label="Zavřít" (click)="isAddEventPanelOpen.set(false)">
+        ✕
+      </button>
+    </div>
+
+    <!-- Samotný formulář -->
+    <form class="flex flex-col gap-4 mt-2 h-full" [formGroup]="eventForm" (ngSubmit)="onSubmitEvent()">
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="event-title">Název události</label>
+        <input hlmInput id="event-title" type="text" formControlName="title" placeholder="Např. Rezervace pračky, Návštěva..." />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="event-desc">Popis (nepovinné)</label>
+        <input hlmInput id="event-desc" type="text" formControlName="description" placeholder="Další detaily k události..." />
+      </div>
+
+      <div class="flex gap-4">
+        <div class="flex flex-col gap-1.5 flex-1">
+          <label hlmLabel for="event-start">Začátek</label>
+          <input hlmInput id="event-start" type="datetime-local" formControlName="startTime" />
+        </div>
+        <div class="flex flex-col gap-1.5 flex-1">
+          <label hlmLabel for="event-end">Konec</label>
+          <input hlmInput id="event-end" type="datetime-local" formControlName="endTime" />
+        </div>
+      </div>
+
+      <!-- Tlačítka naspod panelu -->
+      <div class="mt-auto flex gap-3 pt-6 border-t border-border/50">
+        <button hlmBtn variant="outline" type="button" class="flex-1" (click)="isAddEventPanelOpen.set(false)">
+          Zpět
+        </button>
+        <!-- Tlačítko se automaticky odemkne, až uživatel vyplní všechny 3 povinné údaje -->
+        <button hlmBtn type="submit" class="flex-1" [disabled]="eventForm.invalid">
+          Vytvořit
+        </button>
+      </div>
+    </form>
+  </aside>
+}

@@ -10,7 +10,7 @@ public static class MappingsConfig
         ShoppingItemToShoppingItemResponseMapping.Configure();
         PaymentToPaymentResponseMapping.Configure();
         UserToUserBalanceResponseMapping.Configure();
-        
+
         CalendarEventToCalendarEventResponseMapping.Configure();
     }
 }

@@ -38,7 +38,7 @@ public sealed class CalendarEventsController(CalendarEventsFacade facade) : Cont
     {
         var createdEvent = await facade.CreateCalendarEvent(request, cancellationToken);
         if (createdEvent is null) return NotFound("User specified as creator was not found");
-        
+
         return StatusCode(StatusCodes.Status201Created, createdEvent);
     }
 

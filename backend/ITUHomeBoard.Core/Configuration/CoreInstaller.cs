@@ -1,12 +1,12 @@
 // Author: Filip Vondrák (xvondr00)
 
 using ITUHomeBoard.Core.Mappings;
+using ITUHomeBoard.Core.Services.CalendarEvents;
 using ITUHomeBoard.Core.Services.Finances;
 using ITUHomeBoard.Core.Services.ShoppingCategories;
 using ITUHomeBoard.Core.Services.ShoppingItems;
 using ITUHomeBoard.Core.Services.ShoppingLists;
 using ITUHomeBoard.Core.Services.Users;
-using ITUHomeBoard.Core.Services.CalendarEvents;
 
 using Mapster;
 

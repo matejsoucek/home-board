@@ -37,7 +37,7 @@ public static class ModelsInstaller
         services.AddScoped<IShoppingCategoryRepository, ShoppingCategoryRepository>();
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
         services.AddScoped<IShoppingItemRepository, ShoppingItemRepository>();
-        
+
         services.AddScoped<ICalendarEventRepository, CalendarEventRepository>();
 
         return services;

@@ -9,6 +9,6 @@ public interface ICalendarEventRepository : IRepository<CalendarEvent>
     Task<List<CalendarEvent>> GetByDateRangeAsync(
         DateTime startDate,
         DateTime endDate,
-        bool trackChanges =  false,
+        bool trackChanges = false,
         CancellationToken cancellationToken = default);
 }

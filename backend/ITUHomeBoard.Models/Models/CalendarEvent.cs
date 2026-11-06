@@ -1,6 +1,7 @@
 // Author: Mykola Bondar (xbondam00)
 
 using System.ComponentModel.DataAnnotations;
+
 using ITUHomeBoard.Models.Models.Interfaces;
 
 namespace ITUHomeBoard.Models.Models;
@@ -10,7 +11,7 @@ public sealed class CalendarEvent : IEntity
     [Key] public Guid Id { get; set; }
 
     public DateTime CreatedAt { get; set; }
-    
+
     public DateTime? RemovedAtDate { get; set; }
 
     [Required] public required Guid CreatedById { get; set; }

@@ -75,5 +75,5 @@ export const KANBAN_WEIGHT_LABELS: Record<number, string> = {
   2: 'Lehký',
   3: 'Střední',
   4: 'Náročný',
-  5: 'Velký projekt',
+  5: 'Velice obtížné',
 };

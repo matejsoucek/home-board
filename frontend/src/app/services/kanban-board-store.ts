@@ -219,10 +219,6 @@ export class KanbanBoardStore {
     return 'later';
   }
 
-  columnWeight(column: KanbanColumn): number {
-    return column.tasks.reduce((sum, task) => sum + task.weight, 0);
-  }
-
   async createTask(columnId: string, draft: KanbanTaskDraft): Promise<boolean> {
     const createdById = this.currentUserId();
     if (!createdById) return false;

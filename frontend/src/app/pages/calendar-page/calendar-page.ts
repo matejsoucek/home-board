@@ -35,6 +35,7 @@ export interface CalendarGridDay {
     HlmInputImports,
     HlmLabelImports,
     ReactiveFormsModule,
+    DatePipe,
   ],
   selector: 'app-calendar-page',
   styleUrl: './calendar-page.scss',

@@ -1,3 +1,5 @@
+// Author: team
+
 namespace ITUHomeBoard.Core.Mappings;
 
 public static class MappingsConfig
@@ -10,5 +12,6 @@ public static class MappingsConfig
         ShoppingItemToShoppingItemResponseMapping.Configure();
         PaymentToPaymentResponseMapping.Configure();
         UserToUserBalanceResponseMapping.Configure();
+        KanbanToKanbanResponseMapping.Configure();
     }
 }

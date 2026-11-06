@@ -1,4 +1,4 @@
-// Author: Filip Vondrák (xvondr00)
+// Author: team
 
 using Microsoft.Extensions.Logging;
 
@@ -20,4 +20,7 @@ public static partial class SeederLogs
 
     [LoggerMessage(LogLevel.Information, "Seeding payments...")]
     public static partial void LogSeedingPayments(this ILogger logger);
+
+    [LoggerMessage(LogLevel.Information, "Seeding kanban board...")]
+    public static partial void LogSeedingKanban(this ILogger logger);
 }

@@ -1,0 +1,93 @@
+<!-- Author: xbondao00 -->
+<button type="button" class="task-card" (click)="opened.emit()">
+  @if (previewState() === 'new') {
+    <span class="task-card__badge">Nový · neuloženo</span>
+  } @else if (previewState() === 'dirty') {
+    <span class="task-card__badge">Neuložené změny</span>
+  }
+
+  <div class="task-card__top">
+    <app-kanban-weight [value]="task().weight" showLabel />
+
+    @if (!done() && !previewState()) {
+      <span
+        class="task-card__complete"
+        role="button"
+        tabindex="0"
+        title="Označit jako hotové"
+        aria-label="Označit jako hotové"
+        (click)="onComplete($event)"
+        (keydown.enter)="onComplete($event)"
+      >
+        <ng-icon name="lucideCheck" />
+      </span>
+    } @else if (done()) {
+      <div class="flex items-center gap-1.5">
+        @if (!previewState()) {
+          <span
+            class="task-card__archive"
+            role="button"
+            tabindex="0"
+            title="Archivovat"
+            aria-label="Archivovat"
+            (click)="onArchive($event)"
+            (keydown.enter)="onArchive($event)"
+          >
+            <ng-icon name="lucideArchive" />
+          </span>
+        }
+        <span class="task-card__done-mark" title="Hotovo">
+          <ng-icon name="lucideCheck" />
+        </span>
+      </div>
+    }
+  </div>
+
+  <h3 class="task-card__title">{{ task().title || 'Bez názvu' }}</h3>
+
+  @if (task().description) {
+    <p class="task-card__description">{{ task().description }}</p>
+  }
+
+  @if (task().deadline || task().price !== null || archiveLabel()) {
+    <div class="task-card__meta">
+      @if (archiveLabel(); as label) {
+        <span class="task-card__chip task-card__chip--archive" title="Automatická archivace">
+          <ng-icon name="lucideTimer" />
+          {{ label }}
+        </span>
+      }
+      @if (task().deadline) {
+        <span class="task-card__chip" [attr.data-state]="done() ? 'done' : deadlineState()">
+          <ng-icon name="lucideCalendarClock" />
+          {{ deadlineLabel() ?? (task().deadline | date: 'd. M. HH:mm') }}
+        </span>
+      }
+      @if (task().price !== null) {
+        <span class="task-card__chip">
+          <ng-icon name="lucideCoins" />
+          {{ task().price | czk: '1.0-2' }}
+        </span>
+      }
+    </div>
+  }
+
+  <div class="task-card__footer">
+    @if (task().assignees.length > 0) {
+      <div class="task-card__assignees">
+        @for (user of visibleAssignees(); track user.id) {
+          <app-kanban-avatar [user]="user" size="md" />
+        }
+        @if (hiddenAssigneeCount() > 0) {
+          <span class="task-card__more">+{{ hiddenAssigneeCount() }}</span>
+        }
+      </div>
+    } @else {
+      <span class="task-card__unassigned">
+        <ng-icon name="lucideUserX" />
+        Nikdo
+      </span>
+    }
+    <span class="task-card__creator">od {{ task().createdBy.displayName.split(' ')[0] }}</span>
+  </div>
+</button>

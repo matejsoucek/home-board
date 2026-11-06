@@ -1,0 +1,82 @@
+// Author: xbondao00
+
+@reference "../../../styles.scss";
+
+:host {
+  --weight-gradient: linear-gradient(
+    90deg,
+    #6ee7b7 0%,
+    #bef264 25%,
+    #fcd34d 50%,
+    #fdba74 75%,
+    #fda4af 100%
+  );
+
+  @apply inline-flex items-center gap-2;
+}
+
+.kanban-weight__bar {
+  @apply relative flex flex-1 overflow-hidden rounded-full bg-foreground/[0.07];
+}
+
+.kanban-weight__fill {
+  @apply pointer-events-none absolute inset-0;
+  background: var(--weight-gradient);
+  clip-path: inset(0 calc(100% - var(--fill)) 0 0);
+  transition:
+    clip-path 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease-out;
+}
+
+.kanban-weight__step {
+  @apply relative flex flex-1 items-center justify-center;
+
+  & + & {
+    @apply border-l-2 border-background/80;
+  }
+}
+
+.kanban-weight__label {
+  @apply text-xs font-medium whitespace-nowrap text-muted-foreground;
+}
+
+:host(.kanban-weight--sm) {
+  .kanban-weight__bar {
+    @apply h-2 w-20 flex-none;
+  }
+
+  .kanban-weight__step + .kanban-weight__step {
+    @apply border-l;
+  }
+}
+
+:host(.kanban-weight--lg) {
+  @apply flex w-full;
+
+  .kanban-weight__bar {
+    @apply h-12 rounded-xl;
+  }
+
+  .kanban-weight__step {
+    @apply cursor-pointer text-base font-semibold text-foreground/40 transition-colors;
+    @apply hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.06] focus-visible:outline-none;
+
+    &.is-filled {
+      @apply text-foreground/75;
+    }
+  }
+
+  .kanban-weight__label {
+    @apply w-28 text-right text-sm text-foreground;
+  }
+}
+
+:host(.is-previewing) {
+  .kanban-weight__fill {
+    opacity: 0.6;
+  }
+
+  .kanban-weight__label {
+    @apply text-muted-foreground;
+  }
+}

@@ -1,0 +1,538 @@
+<!-- Author: xbondao00 -->
+<section class="kanban" [class.is-compact]="compact()">
+  <header class="kanban__header">
+    <div class="min-w-0">
+      <h1 class="kanban__title">
+        {{ view() === 'archive' ? 'Archiv úkolů' : 'Úkoly domácnosti' }}
+      </h1>
+      <p class="kanban__subtitle">
+        {{ view() === 'archive' ? 'Hotové a odložené úkoly' : 'Kdo, co a do kdy má doma udělat' }}
+      </p>
+    </div>
+    <div class="kanban__header-actions">
+      <button
+        hlmBtn
+        variant="outline"
+        class="kanban__archive-toggle"
+        [class.is-active]="view() === 'archive'"
+        [attr.aria-pressed]="view() === 'archive'"
+        [title]="view() === 'archive' ? 'Zpět na nástěnku' : 'Zobrazit archiv'"
+        (click)="toggleView()"
+      >
+        <ng-icon [name]="view() === 'archive' ? 'lucideLayoutDashboard' : 'lucideArchive'" />
+        <span class="kanban__button-label">{{ view() === 'archive' ? 'Nástěnka' : 'Archiv' }}</span>
+        @if (view() === 'board' && store.archived().length > 0) {
+          <span class="kanban__badge">{{ store.archived().length }}</span>
+        }
+      </button>
+      <button
+        hlmBtn
+        class="h-11 gap-2 px-4 text-base sm:px-5"
+        title="Zkratka: klávesa N"
+        (click)="openNewTask()"
+      >
+        <ng-icon name="lucidePlus" />
+        <span class="kanban__button-label">Nový úkol</span>
+        <kbd class="kanban__kbd">N</kbd>
+      </button>
+    </div>
+  </header>
+
+  @if (store.loading() && store.columns().length === 0) {
+    <p class="mt-6 text-muted-foreground">Načítám…</p>
+  } @else if (store.error()) {
+    <div class="mt-6 flex items-center gap-3">
+      <p class="text-red-600">{{ store.error() }}</p>
+      <button hlmBtn variant="outline" size="sm" (click)="store.load()">Zkusit znovu</button>
+    </div>
+  } @else if (view() === 'archive') {
+    @if (store.actionError()) {
+      <p class="kanban__error">{{ store.actionError() }}</p>
+    }
+    <app-kanban-archive
+      class="mt-5"
+      animate.enter="view-enter"
+      [tasks]="store.archived()"
+      [columns]="store.columns()"
+      (restored)="store.restoreTask($event)"
+      (deleted)="store.deleteArchivedTask($event)"
+    />
+  } @else {
+    <div class="kanban__stats" role="toolbar" aria-label="Rychlé filtry">
+      <button
+        type="button"
+        class="stat"
+        [class.is-active]="store.assigneeFilter() === 'all'"
+        [attr.aria-pressed]="store.assigneeFilter() === 'all'"
+        (click)="store.assigneeFilter.set('all')"
+      >
+        <ng-icon name="lucideListTodo" class="stat__icon" />
+        <div>
+          <span class="stat__value">{{ store.stats().open }}</span>
+          <span class="stat__label">rozpracovaných úkolů</span>
+        </div>
+      </button>
+      <button
+        type="button"
+        class="stat"
+        [class.stat--alert]="store.stats().overdue > 0"
+        [class.is-active]="store.assigneeFilter() === 'overdue'"
+        [attr.aria-pressed]="store.assigneeFilter() === 'overdue'"
+        [title]="store.stats().overdue > 0 ? 'Zobrazit jen úkoly po termínu' : ''"
+        (click)="toggleFilter('overdue')"
+      >
+        <ng-icon name="lucideTriangleAlert" class="stat__icon" />
+        <div>
+          <span class="stat__value">{{ store.stats().overdue }}</span>
+          <span class="stat__label">po termínu</span>
+        </div>
+      </button>
+      <button
+        type="button"
+        class="stat"
+        [class.is-active]="store.assigneeFilter() === 'mine'"
+        [attr.aria-pressed]="store.assigneeFilter() === 'mine'"
+        title="Zobrazit jen moje úkoly"
+        (click)="toggleFilter('mine')"
+      >
+        <ng-icon name="lucideCircleCheck" class="stat__icon" />
+        <div>
+          <span class="stat__value">{{ store.stats().mine }}</span>
+          <span class="stat__label">čeká na mě</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="kanban__filters" role="toolbar" aria-label="Filtr podle řešitele">
+      <button
+        type="button"
+        class="filter-chip"
+        [class.is-active]="store.assigneeFilter() === 'all'"
+        (click)="store.assigneeFilter.set('all')"
+      >
+        <ng-icon name="lucideUsers" />
+        Všichni
+      </button>
+      <button
+        type="button"
+        class="filter-chip"
+        [class.is-active]="store.assigneeFilter() === 'mine'"
+        (click)="toggleFilter('mine')"
+      >
+        Moje
+      </button>
+      <span class="kanban__divider"></span>
+      @for (member of store.members(); track member.id) {
+        <button
+          type="button"
+          class="filter-avatar"
+          [class.is-active]="store.assigneeFilter() === member.id"
+          [attr.aria-pressed]="store.assigneeFilter() === member.id"
+          [attr.aria-label]="'Úkoly: ' + member.displayName"
+          (click)="toggleFilter(member.id)"
+        >
+          <app-kanban-avatar [user]="member" size="md" />
+        </button>
+      }
+      <button
+        type="button"
+        class="filter-chip"
+        [class.is-active]="store.assigneeFilter() === 'unassigned'"
+        (click)="toggleFilter('unassigned')"
+      >
+        Bez řešitele
+      </button>
+    </div>
+
+    @if (store.actionError()) {
+      <p class="kanban__error">{{ store.actionError() }}</p>
+    }
+
+    <div
+      #board
+      class="board"
+      cdkDropListGroup
+      [class.is-compact]="compact()"
+      animate.enter="view-enter"
+    >
+      @if (compact()) {
+        <nav #tabs class="column-tabs" aria-label="Sloupce">
+          <button
+            type="button"
+            class="column-tabs__tab column-tabs__tab--add"
+            title="Přidat sloupec"
+            aria-label="Přidat sloupec"
+            [class.is-active]="isAddingColumn()"
+            (click)="startAddColumn()"
+          >
+            <ng-icon name="lucidePlus" />
+          </button>
+          @for (column of boardColumns(); track column.id) {
+            <button
+              type="button"
+              class="column-tabs__tab"
+              cdkDropList
+              cdkDropListSortingDisabled
+              [cdkDropListData]="column.id"
+              [class.is-active]="!isAddingColumn() && activeColumn()?.id === column.id"
+              [class.is-done]="column.isDone"
+              [attr.aria-current]="!isAddingColumn() && activeColumn()?.id === column.id"
+              [attr.data-tab-id]="column.id"
+              (click)="selectColumn(column.id)"
+              (cdkDropListDropped)="onTabDrop($event)"
+            >
+              @if (column.isDone) {
+                <ng-icon name="lucideCircleCheck" />
+              }
+              <span class="truncate">{{ column.name }}</span>
+              <span class="column-tabs__count">{{
+                fullColumn(column.id)?.tasks?.length ?? 0
+              }}</span>
+            </button>
+          }
+        </nav>
+      }
+      <div
+        class="board__track"
+        [class.is-compact]="compact()"
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)"
+      >
+        @if (!compact() || isAddingColumn()) {
+          <div
+            class="column column--new"
+            [class.is-open]="isAddingColumn()"
+            [class.is-nudging]="newColumnNudging()"
+            (animationend)="newColumnNudging.set(false)"
+          >
+            @if (isAddingColumn()) {
+              <form
+                class="flex flex-col gap-3"
+                [formRoot]="newColumnForm"
+                (submit)="onAddColumn($event)"
+              >
+                <input
+                  hlmInput
+                  type="text"
+                  class="h-10 text-base"
+                  placeholder="Název sloupce, např. Čeká na díly"
+                  aria-label="Název nového sloupce"
+                  [formField]="newColumnForm.name"
+                  (keydown.escape)="cancelAddColumn()"
+                />
+                <fieldset class="new-column__positions">
+                  <legend class="new-column__legend">Kam zařadit</legend>
+                  @for (slot of newColumnSlots(); track slot.position) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="new-column__position"
+                      [class.is-selected]="newColumnPosition() === slot.position"
+                      [attr.aria-checked]="newColumnPosition() === slot.position"
+                      (click)="pickNewColumnPosition(slot.position)"
+                    >
+                      <ng-icon
+                        [name]="
+                          slot.position === 0 ? 'lucideArrowLeftToLine' : 'lucideCornerDownRight'
+                        "
+                      />
+                      <span class="truncate">{{ slot.label }}</span>
+                    </button>
+                  }
+                </fieldset>
+                <div class="flex justify-end gap-2">
+                  <button hlmBtn variant="ghost" type="button" (click)="isAddingColumn.set(false)">
+                    Zrušit
+                  </button>
+                  <button
+                    hlmBtn
+                    type="submit"
+                    class="column__confirm-btn"
+                    [class.is-highlighted]="!!newColumnModel().name.trim()"
+                    [disabled]="!newColumnModel().name.trim()"
+                  >
+                    Přidat
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="column__add-column"
+                title="Přidat sloupec"
+                (click)="startAddColumn()"
+              >
+                <ng-icon name="lucidePlus" class="text-xl" />
+                <span class="column__add-column-label">Přidat sloupec</span>
+              </button>
+            }
+          </div>
+        }
+        @for (column of displayedColumns(); track column.id; let index = $index) {
+          @if (!compact() && isAddingColumn() && index === newColumnPosition()) {
+            <ng-container *ngTemplateOutlet="newColumnGhost" />
+          }
+          <div
+            class="column"
+            (animate.enter)="onColumnEnter($event)"
+            (animate.leave)="onColumnLeave($event)"
+            [id]="'column-' + column.id"
+            [attr.data-flip-id]="column.id"
+            [class.column--done]="column.isDone"
+          >
+            <div class="column__header">
+              @if (renamingColumnId() === column.id) {
+                <form
+                  class="column__rename"
+                  [class.is-nudging]="renameNudging()"
+                  [formRoot]="renameForm"
+                  (submit)="onRename($event)"
+                  (animationend)="renameNudging.set(false)"
+                >
+                  <input
+                    hlmInput
+                    type="text"
+                    class="h-9 min-w-0 flex-1 text-base font-semibold"
+                    aria-label="Název sloupce"
+                    [formField]="renameForm.name"
+                    (keydown.escape)="cancelRename()"
+                  />
+                  <button
+                    hlmBtn
+                    size="icon-sm"
+                    type="submit"
+                    class="column__confirm-btn"
+                    title="Uložit název"
+                    aria-label="Uložit název"
+                    [class.is-highlighted]="renameDirty()"
+                    [disabled]="!renameModel().name.trim()"
+                  >
+                    <ng-icon name="lucideCheck" class="text-lg" />
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    title="Zahodit změny"
+                    aria-label="Zahodit změny"
+                    (click)="renamingColumnId.set(null)"
+                  >
+                    <ng-icon name="lucideX" class="text-lg" />
+                  </button>
+                </form>
+              } @else {
+                <button
+                  type="button"
+                  class="column__title"
+                  title="Klikni pro přejmenování"
+                  (click)="startRename(column)"
+                >
+                  <span class="truncate">{{ column.name }}</span>
+                  <ng-icon name="lucidePencil" class="column__title-icon" />
+                </button>
+                <span class="column__count">{{ fullColumn(column.id)?.tasks?.length ?? 0 }}</span>
+                <div class="column__actions">
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Posunout doleva"
+                    aria-label="Posunout doleva"
+                    [disabled]="columnIndex(column.id) === 0"
+                    (click)="shiftColumn(column.id, -1)"
+                  >
+                    <ng-icon name="lucideChevronLeft" class="text-lg" />
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Posunout doprava"
+                    aria-label="Posunout doprava"
+                    [disabled]="columnIndex(column.id) === store.columns().length - 1"
+                    (click)="shiftColumn(column.id, 1)"
+                  >
+                    <ng-icon name="lucideChevronRight" class="text-lg" />
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    class="column__done-toggle"
+                    [class.is-active]="column.isDone"
+                    [attr.aria-pressed]="column.isDone"
+                    [title]="
+                      column.isDone
+                        ? 'Zrušit označení hotových úkolů'
+                        : 'Označit jako sloupec hotových úkolů'
+                    "
+                    [attr.aria-label]="
+                      column.isDone
+                        ? 'Zrušit označení hotových úkolů'
+                        : 'Označit jako sloupec hotových úkolů'
+                    "
+                    (click)="store.markColumnDone(column.id, !column.isDone)"
+                  >
+                    <ng-icon name="lucideCircleCheck" class="text-lg" />
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    class="hover:text-red-600"
+                    title="Smazat sloupec"
+                    aria-label="Smazat sloupec"
+                    [disabled]="store.columns().length === 1"
+                    (click)="startDelete(column)"
+                  >
+                    <ng-icon name="lucideTrash2" class="text-lg" />
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (column.isDone) {
+              <p class="column__done-note">
+                <ng-icon name="lucideCircleCheck" />
+                Úkoly tady se počítají jako hotové
+              </p>
+              <div class="column__archive-bar">
+                <hlm-select
+                  class="column__archive-auto"
+                  [value]="autoArchiveKey(column.autoArchiveAfterMinutes)"
+                  [itemToString]="autoArchiveLabel"
+                  (valueChange)="onAutoArchiveChange(column.id, $event)"
+                >
+                  <hlm-select-trigger
+                    size="sm"
+                    class="w-full"
+                    aria-label="Automatická archivace hotových úkolů"
+                  >
+                    <ng-icon name="lucideTimer" />
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal>
+                    @for (option of autoArchiveOptions; track option.label) {
+                      <hlm-select-item [value]="autoArchiveKey(option.minutes)">
+                        {{ autoArchiveLabel(autoArchiveKey(option.minutes)) }}
+                      </hlm-select-item>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
+                @if ((fullColumn(column.id)?.tasks?.length ?? 0) > 0) {
+                  <button
+                    type="button"
+                    class="column__archive-all"
+                    title="Přesunout všechny hotové úkoly do archivu"
+                    (click)="store.archiveColumn(column.id)"
+                  >
+                    <ng-icon name="lucideArchive" />
+                    Vše do archivu
+                  </button>
+                }
+              </div>
+            }
+
+            @if (deletingColumnId() === column.id) {
+              <div class="column__confirm">
+                @if ((fullColumn(column.id)?.tasks?.length ?? 0) > 0) {
+                  <span class="text-sm font-medium">
+                    Úkoly ({{ fullColumn(column.id)?.tasks?.length }}) přesunout do:
+                  </span>
+                  <hlm-select
+                    class="w-full"
+                    [value]="deleteTargetId()"
+                    [itemToString]="columnNameOf"
+                    (valueChange)="deleteTargetId.set($event ?? '')"
+                  >
+                    <hlm-select-trigger class="w-full" aria-label="Kam přesunout úkoly">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (other of otherColumns(column.id); track other.id) {
+                        <hlm-select-item [value]="other.id">{{ other.name }}</hlm-select-item>
+                      }
+                    </hlm-select-content>
+                  </hlm-select>
+                } @else {
+                  <p class="text-sm">Opravdu smazat prázdný sloupec?</p>
+                }
+                <div class="flex justify-end gap-2">
+                  <button hlmBtn variant="ghost" (click)="deletingColumnId.set(null)">
+                    Zrušit
+                  </button>
+                  <button hlmBtn variant="destructive" (click)="confirmDelete(column)">
+                    Smazat
+                  </button>
+                </div>
+              </div>
+            }
+
+            <div
+              class="column__list"
+              cdkDropList
+              [cdkDropListData]="column.id"
+              (cdkDropListDropped)="onDrop($event)"
+            >
+              @for (task of column.tasks; track task.id) {
+                <app-kanban-task-card
+                  cdkDrag
+                  [attr.data-flip-id]="task.id"
+                  [cdkDragData]="task.id"
+                  [cdkDragDisabled]="isLocked(task.id)"
+                  [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
+                  [task]="task"
+                  [done]="store.isDone(task)"
+                  [deadlineState]="store.deadlineState(task)"
+                  [previewState]="previewStateOf(task.id)"
+                  [archiveAt]="store.autoArchiveAt(task)"
+                  [now]="store.now()"
+                  (opened)="openTask(task.id)"
+                  (completed)="store.completeTask(task.id)"
+                  (archived)="store.archiveTask(task.id)"
+                  (cdkDragStarted)="dragging.set(true)"
+                  (cdkDragEnded)="dragging.set(false)"
+                >
+                  <div *cdkDragPlaceholder class="column__placeholder"></div>
+                </app-kanban-task-card>
+              } @empty {
+                <div class="column__empty">
+                  {{ store.isFiltered() ? 'Nic pro tento filtr' : 'Sem přetáhni úkol' }}
+                </div>
+              }
+            </div>
+          </div>
+        }
+        @if (!compact() && isAddingColumn() && newColumnPosition() >= boardColumns().length) {
+          <ng-container *ngTemplateOutlet="newColumnGhost" />
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<ng-template #newColumnGhost>
+  <div
+    class="column column--ghost"
+    animate.enter="ghost-enter"
+    aria-hidden="true"
+    (animate.leave)="onGhostLeave($event)"
+  >
+    <span class="column--ghost__name">{{ newColumnModel().name.trim() || 'Nový sloupec' }}</span>
+    <span class="column--ghost__hint">Sem se přidá nový sloupec</span>
+  </div>
+</ng-template>
+
+<app-kanban-task-sheet
+  [open]="isSheetOpen()"
+  [saving]="savingTask()"
+  [task]="editingTask()"
+  [columns]="store.columns()"
+  [members]="store.members()"
+  [currentUserId]="store.currentUserId()"
+  (saved)="onTaskSaved($event)"
+  (deleted)="onTaskDeleted()"
+  (archived)="onTaskArchived()"
+  (closed)="closeSheet()"
+/>

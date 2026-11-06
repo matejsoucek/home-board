@@ -1,28 +1,72 @@
 <!-- Author: Filip Vondrák (xvondr00) -->
-<p>index-page works!</p>
-<ul>
-  <li>
-    <a routerLink="/user/list">
-      <button hlmBtn>Lists</button>
-    </a>
-  </li>
 
-  <li>
-    <a routerLink="/user/kanban">
-      <button hlmBtn>Kanban</button>
-    </a>
-  </li>
+<div class="index-layout">
+  <!-- Header -->
+  <header class="index-header">
+    <div class="index-header__inner">
+      <!-- Logo -->
+      <a routerLink="/" class="index-brand">
+        <div class="index-brand__logo">
+          <ng-icon name="lucideHouse" class="size-5" />
+        </div>
+        <div class="flex flex-col">
+          <span class="index-brand__title">ITU Home Board</span>
+        </div>
+      </a>
 
-  <li>
-    <a routerLink="/user/finances">
-      <button hlmBtn>finances</button>
-    </a>
-  </li>
+      <!-- User Controls -->
+      <div class="flex items-center gap-3">
+        @if (authService.isUserLoggedIn()) {
+          <div class="flex items-center gap-2.5">
+            <div class="user-badge">
+              <div class="user-badge__avatar">
+                {{ authService.user().username.slice(0, 1).toUpperCase() }}
+              </div>
+              <span class="user-badge__name">{{ authService.user().username }}</span>
+            </div>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="text-xs text-muted-foreground hover:text-foreground"
+              (click)="onLogout()"
+            >
+              <ng-icon name="lucideLogOut" class="size-3.5 me-1" />
+              Odhlásit se
+            </button>
+          </div>
+        } @else {
+          <a
+            routerLink="/login"
+            hlmBtn
+            variant="default"
+            size="sm"
+            class="text-xs font-medium shadow-xs"
+          >
+            <ng-icon name="lucideLogIn" class="size-3.5 me-1.5" />
+            Přihlásit se
+          </a>
+        }
+      </div>
+    </div>
+  </header>
 
-  <li>
-    <a routerLink="/user/calendar">
-      <button hlmBtn>calendar</button>
-    </a>
-  </li>
-</ul>
-
+  <main class="index-main">
+    <!-- Tabs -->
+    <section class="nav-list" aria-label="Navigační rozcestník">
+      @for (card of navigationCards; track card.route) {
+        <a [routerLink]="card.route" class="nav-card-link">
+          <div hlmCard class="nav-card">
+            <h2 class="nav-card__title">
+              {{ card.title }}
+            </h2>
+            <p class="nav-card__description">
+              {{ card.description }}
+            </p>
+          </div>
+        </a>
+      }
+    </section>
+  </main>
+</div>

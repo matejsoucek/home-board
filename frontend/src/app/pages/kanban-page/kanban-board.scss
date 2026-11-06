@@ -1,0 +1,203 @@
+// Author: xbondao00
+
+@reference "../../../styles.scss";
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes confirm-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(110 231 183 / 0.8);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(110 231 183 / 0);
+  }
+}
+
+@keyframes column-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+
+.board {
+  @apply mt-4 min-h-0 flex-1 overflow-x-auto overflow-y-hidden pb-3 sm:mt-5;
+  scroll-behavior: smooth;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: thin;
+
+  &__track {
+    @apply mx-auto flex h-full w-max items-start gap-4 px-1;
+  }
+
+  &.is-compact {
+    @apply flex flex-col gap-3 overflow-hidden pb-1;
+  }
+
+  &__track.is-compact {
+    @apply grid min-h-0 w-full flex-1 grid-cols-1 grid-rows-1 overflow-hidden px-0;
+
+    > * {
+      @apply col-start-1 row-start-1 w-full;
+    }
+
+    .column {
+      @apply max-h-full self-start;
+    }
+
+    .column--new {
+      @apply w-full bg-background;
+    }
+  }
+}
+
+.column-enter {
+  animation: column-enter 240ms ease-out;
+}
+
+.column {
+  @apply flex max-h-full min-h-48 w-80 shrink-0 flex-col rounded-2xl bg-muted/70 p-2.5 transition-colors;
+
+  &__header {
+    @apply flex min-h-10 items-center gap-1.5 px-1;
+  }
+
+  &__title {
+    @apply inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-base font-bold transition-colors hover:bg-background/70;
+  }
+
+  &__title-icon {
+    @apply shrink-0 text-sm text-muted-foreground opacity-0 transition-opacity;
+  }
+
+  &__title:hover &__title-icon,
+  &__title:focus-visible &__title-icon {
+    @apply opacity-100;
+  }
+
+  &__count {
+    @apply rounded-full bg-background px-2.5 py-0.5 text-sm font-semibold text-muted-foreground;
+  }
+
+  &__actions {
+    @apply ml-auto flex shrink-0 text-muted-foreground opacity-50 transition-opacity;
+  }
+
+  &:hover &__actions,
+  &:focus-within &__actions {
+    @apply opacity-100;
+  }
+
+  &__done-toggle.is-active {
+    @apply bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700;
+  }
+
+  &__rename {
+    @apply flex flex-1 items-center gap-1;
+
+    &.is-nudging {
+      animation: nudge 400ms ease-in-out;
+
+      input {
+        @apply border-rose-300 ring-[3px] ring-rose-200;
+      }
+    }
+  }
+
+  &__confirm-btn.is-highlighted {
+    animation: confirm-glow 1.8s ease-in-out infinite;
+  }
+
+  &__archive-bar {
+    @apply mx-1 mt-2 flex flex-wrap items-center gap-2;
+  }
+
+  &__archive-auto {
+    @apply min-w-0 basis-full;
+  }
+
+  &__archive-all {
+    @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-violet-700 transition-colors hover:bg-violet-50;
+  }
+
+  &__done-note {
+    @apply mx-1 mt-1 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-sm text-emerald-700 ring-1 ring-emerald-100;
+  }
+
+  &__confirm {
+    @apply mx-1 mb-2 flex flex-col gap-2 rounded-xl border border-rose-200 bg-background p-3;
+  }
+
+  &__list {
+    @apply mt-2.5 flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto rounded-xl px-1 pt-0.5 pb-1 outline-2 outline-transparent transition-colors;
+
+    &.cdk-drop-list-receiving {
+      @apply bg-background/40 outline-dashed outline-foreground/10;
+    }
+
+    &.cdk-drop-list-dragging {
+      @apply bg-sky-50/70 outline-dashed outline-sky-200;
+    }
+  }
+
+  &__empty {
+    @apply flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-border text-sm text-muted-foreground;
+  }
+
+  &__placeholder {
+    @apply h-24 rounded-xl border-2 border-dashed border-sky-200 bg-sky-50;
+  }
+
+  &--done {
+    @apply bg-emerald-50/50 ring-1 ring-emerald-100;
+  }
+
+  &--new {
+    @apply min-h-56 w-14 justify-center overflow-hidden border-2 border-dashed border-border bg-transparent p-0 transition-all duration-300;
+    @apply hover:border-foreground/25 hover:bg-background/60;
+
+    &.is-open {
+      @apply min-h-0 w-80 bg-background p-3 hover:bg-background;
+    }
+
+    &.is-nudging {
+      @apply border-rose-300 bg-rose-50;
+      animation: nudge 400ms ease-in-out;
+    }
+  }
+
+  &__add-column {
+    @apply flex h-full min-h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl text-base font-medium text-muted-foreground transition-colors hover:text-foreground;
+  }
+
+  &__add-column-label {
+    writing-mode: vertical-rl;
+    @apply rotate-180 tracking-wide whitespace-nowrap;
+  }
+}
+
+.cdk-drag-preview {
+  @apply rotate-2 shadow-xl;
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.column__list.cdk-drop-list-dragging app-kanban-task-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

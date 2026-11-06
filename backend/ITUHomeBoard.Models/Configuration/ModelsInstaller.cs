@@ -1,4 +1,4 @@
-// Author: Filip Vondrák (xvondr00)
+// Author: team
 
 using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Repositories;
@@ -37,6 +37,9 @@ public static class ModelsInstaller
         services.AddScoped<IShoppingCategoryRepository, ShoppingCategoryRepository>();
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
         services.AddScoped<IShoppingItemRepository, ShoppingItemRepository>();
+
+        services.AddScoped<IKanbanColumnRepository, KanbanColumnRepository>();
+        services.AddScoped<IKanbanTaskRepository, KanbanTaskRepository>();
 
         services.AddScoped<ICalendarEventRepository, CalendarEventRepository>();
 

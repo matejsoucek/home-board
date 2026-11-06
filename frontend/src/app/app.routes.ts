@@ -1,3 +1,5 @@
+// Author: team
+
 import { Routes } from '@angular/router';
 import {IndexPage} from './pages/index-page/index-page';
 import {NotFoundPage} from './pages/not-found/not-found';
@@ -29,6 +31,10 @@ export const routes: Routes = [
       {
         path: "list",
         component: ListPage,
+      },
+      {
+        path: "kanban",
+        loadComponent: () => import('./pages/kanban-page/kanban-page').then((m) => m.KanbanPage),
       },
       {
         path: 'calendar',

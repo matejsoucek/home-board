@@ -3,7 +3,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpResourceRef } from '@angular/common/http';
 import { ChangeDetectorRef, Component, computed, inject, signal, Signal } from '@angular/core';
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -104,7 +104,7 @@ export class CalendarPage {
     this.isAddEventPanelOpen.set(true);
   }
 
-  openDeleteConfirm(eventObj: any, id: string): void {
+  openDeleteConfirm(eventObj: Event, id: string): void {
     if (eventObj) {
       eventObj.stopPropagation();
       eventObj.preventDefault();

@@ -8,6 +8,7 @@ import {FinancesPage} from './pages/finances-page/finances-page';
 import {AuthGuard} from './guards/auth-guard';
 import {LoginPage} from './pages/login-page/login-page';
 import {ListPage} from './pages/list-page/list-page';
+import { CalendarPage } from './pages/calendar-page/calendar-page';
 
 export const routes: Routes = [
   {
@@ -34,6 +35,10 @@ export const routes: Routes = [
       {
         path: "kanban",
         loadComponent: () => import('./pages/kanban-page/kanban-page').then((m) => m.KanbanPage),
+      },
+      {
+        path: 'calendar',
+        component: CalendarPage,
       }
     ]
   },

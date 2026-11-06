@@ -22,6 +22,8 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
     public DbSet<KanbanTask> KanbanTasks => Set<KanbanTask>();
     public DbSet<KanbanTaskAssignee> KanbanTaskAssignees => Set<KanbanTaskAssignee>();
 
+    public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresEnum<UserGender>();
@@ -98,6 +100,14 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
                 .WithMany()
                 .HasForeignKey(assignee => assignee.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CalendarEvent>(entity =>
+        {
+            entity.HasOne<UserEntity>()
+                .WithMany(u => u.CalendarEvents)
+                .HasForeignKey(e => e.CreatedById)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         base.OnModelCreating(modelBuilder);

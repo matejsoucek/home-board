@@ -1,0 +1,161 @@
+<!-- Author: Mykola Bondar (xbondam00) -->
+
+<section class="calendar-container">
+  <div class="calendar-header">
+    <div>
+      <h1 class="calendar-header__title">Kalendář a rezervace</h1>
+      <p class="calendar-header__subtitle">Přehled sdílených událostí a rezervací v domácnosti</p>
+    </div>
+    <button hlmBtn type="button" (click)="openAddPanel()">
+      + Nová událost
+    </button>
+  </div>
+
+  <hlm-separator class="my-6 shrink-0" />
+
+  <div id="events-list" class="events-list">
+    @switch (eventsState()) {
+      @case (DataState.Loading) {
+        <div class="loading-state">
+          <p>Načítám události…</p>
+        </div>
+      }
+      @case (DataState.Error) {
+        <div class="error-state">
+          <p>Nepodařilo se načíst seznam událostí.</p>
+          <button hlmBtn variant="outline" size="sm" (click)="reloadEvents()">Zkusit znovu</button>
+        </div>
+      }
+      @case (DataState.Empty) {
+        <div class="empty-state">
+          <p>Zatím nebyly zaznamenány žádné události.</p>
+        </div>
+      }
+      @case (DataState.Success) {
+        <div class="events-groups">
+          @for (group of groupedEvents(); track group.dateLabel) {
+            <div class="events-group">
+              <h2 class="events-group__date">
+                {{ group.dateLabel | date }}
+              </h2>
+              <ul class="events-group__list">
+                @for (event of group.events; track event.id) {
+                  <li class="group flex w-full flex-col bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted/40 rounded-xl shadow-xs border border-border/60">
+                    <div class="flex items-center justify-between">
+                      <div class="flex flex-col min-w-0">
+                        <span class="block font-medium truncate">{{ event.title }}</span>
+                        <span class="text-sm font-semibold text-primary mt-0.5">
+          {{ event.startTime | date:'shortTime' }}
+                          @if (event.endTime) {
+                            - {{ event.endTime | date:'shortTime' }}
+                          }
+        </span>
+                      </div>
+
+                      <!-- Akční tlačítka přímo u události -->
+                      <div class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        <button hlmBtn variant="ghost" size="icon-sm" aria-label="Upravit" (click)="startEdit(event)">
+                          ✎
+                        </button>
+                        <button hlmBtn variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive hover:bg-destructive/10" aria-label="Smazat" (click)="openDeleteConfirm($event, event.id)">
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+
+                    @if (event.description) {
+                      <span class="block mt-1.5 text-sm text-muted-foreground">{{ event.description }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (isAddEventPanelOpen()) {
+  <button
+    type="button"
+    class="fixed inset-0 z-40 cursor-default bg-black/20"
+    aria-label="Zavřít panel"
+    (click)="isAddEventPanelOpen.set(false)"
+  ></button>
+
+  <aside class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 bg-background p-6 shadow-xl">
+    <div class="flex items-center justify-between">
+      <h2 class="text-2xl font-bold">Přidat událost</h2>
+      <button hlmBtn variant="ghost" type="button" aria-label="Zavřít" (click)="isAddEventPanelOpen.set(false)">
+        ✕
+      </button>
+    </div>
+
+    <form class="flex flex-col gap-4 mt-2 h-full" [formGroup]="eventForm" (ngSubmit)="onSubmitEvent()">
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="event-title">Název události</label>
+        <input hlmInput id="event-title" type="text" formControlName="title" placeholder="Např. Rezervace pračky, Návštěva..." />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="event-desc">Popis (nepovinné)</label>
+        <input hlmInput id="event-desc" type="text" formControlName="description" placeholder="Další detaily k události..." />
+      </div>
+
+      <div class="flex gap-4">
+        <div class="flex flex-col gap-1.5 flex-1">
+          <label hlmLabel for="event-start">Začátek</label>
+          <input hlmInput id="event-start" type="datetime-local" formControlName="startTime" />
+        </div>
+        <div class="flex flex-col gap-1.5 flex-1">
+          <label hlmLabel for="event-end">Konec (nepovinné)</label>
+          <input hlmInput id="event-end" type="datetime-local" formControlName="endTime" />
+        </div>
+      </div>
+      @if (eventForm.hasError('invalidRange')) {
+        <p class="text-sm text-destructive mt-1 font-medium">Datum konce nemůže být před začátkem.</p>
+      }
+
+      <div class="mt-auto flex gap-3 pt-6 border-t border-border/50">
+        <button hlmBtn variant="outline" type="button" class="flex-1" (click)="isAddEventPanelOpen.set(false)">
+          Zpět
+        </button>
+        <button hlmBtn type="submit" class="flex-1" [disabled]="eventForm.invalid">
+          {{ editingEventId() ? 'Uložit změny' : 'Vytvořit' }}
+        </button>
+      </div>
+    </form>
+  </aside>
+}
+
+  @if (eventToDeleteId()) {
+    <button
+      type="button"
+      class="fixed inset-0 z-[100] cursor-default bg-black/40 backdrop-blur-sm transition-opacity"
+      aria-label="Zavřít"
+      (click)="cancelDelete()"
+    ></button>
+
+    <div class="fixed left-[50%] top-[50%] z-[110] flex w-full max-w-sm translate-x-[-50%] translate-y-[-50%] flex-col gap-5 rounded-xl border border-border/80 bg-background p-6 pb-8 shadow-xl fade-in-90 zoom-in-95">
+
+      <div class="flex flex-col gap-2 text-center">
+        <h3 class="text-lg font-semibold tracking-tight">Smazat událost</h3>
+        <p class="text-sm text-muted-foreground">
+          Tato akce je nevratná. Opravdu chcete tuto událost trvale odstranit z kalendáře?
+        </p>
+      </div>
+
+      <!-- Upravené flex třídy pro tlačítka -->
+      <div class="mt-2 flex w-full gap-3 sm:justify-end">
+        <button hlmBtn variant="outline" type="button" class="flex-1" (click)="cancelDelete()">
+          Zrušit
+        </button>
+
+        <button hlmBtn variant="destructive" type="button" class="flex-1" [disabled]="isDeleteActionLoading()" (click)="confirmDelete()">
+          {{ isDeleteActionLoading() ? 'Mažu...' : 'Smazat' }}
+        </button>
+      </div>
+    </div>
+  }

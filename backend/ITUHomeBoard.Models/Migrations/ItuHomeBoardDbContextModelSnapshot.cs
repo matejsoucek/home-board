@@ -143,6 +143,43 @@ namespace ITUHomeBoard.Models.Migrations
                     b.ToTable("KanbanTaskAssignees");
                 });
 
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("CalendarEvents");
+                });
+
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -367,6 +404,15 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Navigation("Task");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
+                {
+                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>

@@ -41,6 +41,8 @@ public static class ModelsInstaller
         services.AddScoped<IKanbanColumnRepository, KanbanColumnRepository>();
         services.AddScoped<IKanbanTaskRepository, KanbanTaskRepository>();
 
+        services.AddScoped<ICalendarEventRepository, CalendarEventRepository>();
+
         return services;
     }
 

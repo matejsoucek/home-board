@@ -1,6 +1,7 @@
 // Author: team
 
 using ITUHomeBoard.Core.Mappings;
+using ITUHomeBoard.Core.Services.CalendarEvents;
 using ITUHomeBoard.Core.Services.Finances;
 using ITUHomeBoard.Core.Services.Kanban;
 using ITUHomeBoard.Core.Services.ShoppingCategories;
@@ -31,6 +32,7 @@ public static class CoreInstaller
         services.AddScoped<KanbanBoardFacade>();
         services.AddScoped<KanbanColumnsFacade>();
         services.AddScoped<KanbanTasksFacade>();
+        services.AddScoped<CalendarEventsFacade>();
 
         return services;
     }

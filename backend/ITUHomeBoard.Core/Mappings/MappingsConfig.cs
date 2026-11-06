@@ -13,5 +13,7 @@ public static class MappingsConfig
         PaymentToPaymentResponseMapping.Configure();
         UserToUserBalanceResponseMapping.Configure();
         KanbanToKanbanResponseMapping.Configure();
+
+        CalendarEventToCalendarEventResponseMapping.Configure();
     }
 }

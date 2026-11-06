@@ -13,6 +13,8 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 import { BrnDialogContext } from '@spartan-ng/brain/dialog';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -32,6 +34,12 @@ import { UserSelectionList } from '../user-selection-list/user-selection-list';
     FormField,
     FormRoot,
     UserSelectionList,
+    NgIcon,
+  ],
+  providers: [
+    provideIcons({
+      lucidePlus,
+    }),
   ],
   selector: 'app-add-payment-sheet',
   styleUrl: './add-payment-sheet.scss',

@@ -8,10 +8,18 @@ import {
   model,
   ModelSignal,
 } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
 import { UserBalanceResponse } from '../../models/finances.model';
 import { AuthService } from '../../services/auth-service';
 
 @Component({
+  imports: [NgIcon],
+  providers: [
+    provideIcons({
+      lucideCheck,
+    }),
+  ],
   selector: 'app-user-selection-list',
   templateUrl: './user-selection-list.html',
   styleUrl: './user-selection-list.scss',

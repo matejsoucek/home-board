@@ -17,6 +17,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FieldTree, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
@@ -44,6 +46,13 @@ import { UserSelectionList } from '../user-selection-list/user-selection-list';
     FormField,
     FormRoot,
     UserSelectionList,
+    NgIcon,
+  ],
+  providers: [
+    provideIcons({
+      lucideLoaderCircle,
+      lucideCheck,
+    }),
   ],
   templateUrl: './payment-detail.html',
   styleUrl: './payment-detail.scss',

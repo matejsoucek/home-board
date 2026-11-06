@@ -3,6 +3,8 @@
 import { DatePipe } from '@angular/common';
 import { HttpResourceRef } from '@angular/common/http';
 import { Component, computed, inject, Signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideReceipt } from '@ng-icons/lucide';
 import { HlmAccordionImports } from '@spartan-ng/helm/accordion';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -35,6 +37,12 @@ export interface PaymentDayGroup {
     HlmAccordionImports,
     AddPaymentSheet,
     PaymentDetail,
+    NgIcon,
+  ],
+  providers: [
+    provideIcons({
+      lucideReceipt,
+    }),
   ],
   selector: 'app-finances-page',
   styleUrl: './finances-page.scss',

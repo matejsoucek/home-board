@@ -6,6 +6,7 @@ import {FinancesPage} from './pages/finances-page/finances-page';
 import {AuthGuard} from './guards/auth-guard';
 import {LoginPage} from './pages/login-page/login-page';
 import {ListPage} from './pages/list-page/list-page';
+import { CalendarPage } from './pages/calendar-page/calendar-page';
 
 export const routes: Routes = [
   {
@@ -28,6 +29,10 @@ export const routes: Routes = [
       {
         path: "list",
         component: ListPage,
+      },
+      {
+        path: 'calendar',
+        component: CalendarPage,
       }
     ]
   },

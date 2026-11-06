@@ -44,11 +44,11 @@
                     <div class="flex items-center justify-between">
                       <span class="block font-medium">{{ event.title }}</span>
                       <span class="text-sm font-semibold text-primary">
-    {{ event.startTime | date:'shortTime' }}
+                        {{ event.startTime | date:'shortTime' }}
                         @if (event.endTime) {
                           - {{ event.endTime | date:'shortTime' }}
                         }
-  </span>
+                      </span>
                     </div>
                     @if (event.description) {
                       <span class="block mt-1 text-sm text-muted-foreground">{{ event.description }}</span>
@@ -64,7 +64,6 @@
   </div>
 </section>
 
-<!-- Pravý výsuvný panel pro formulář -->
 @if (isAddEventPanelOpen()) {
   <button
     type="button"
@@ -81,7 +80,6 @@
       </button>
     </div>
 
-    <!-- Samotný formulář -->
     <form class="flex flex-col gap-4 mt-2 h-full" [formGroup]="eventForm" (ngSubmit)="onSubmitEvent()">
       <div class="flex flex-col gap-1.5">
         <label hlmLabel for="event-title">Název události</label>
@@ -99,17 +97,18 @@
           <input hlmInput id="event-start" type="datetime-local" formControlName="startTime" />
         </div>
         <div class="flex flex-col gap-1.5 flex-1">
-          <label hlmLabel for="event-end">Konec</label>
+          <label hlmLabel for="event-end">Konec (nepovinné)</label>
           <input hlmInput id="event-end" type="datetime-local" formControlName="endTime" />
         </div>
       </div>
+      @if (eventForm.hasError('invalidRange')) {
+        <p class="text-sm text-destructive mt-1 font-medium">Datum konce nemůže být před začátkem.</p>
+      }
 
-      <!-- Tlačítka naspod panelu -->
       <div class="mt-auto flex gap-3 pt-6 border-t border-border/50">
         <button hlmBtn variant="outline" type="button" class="flex-1" (click)="isAddEventPanelOpen.set(false)">
           Zpět
         </button>
-        <!-- Tlačítko se automaticky odemkne, až uživatel vyplní všechny 3 povinné údaje -->
         <button hlmBtn type="submit" class="flex-1" [disabled]="eventForm.invalid">
           Vytvořit
         </button>

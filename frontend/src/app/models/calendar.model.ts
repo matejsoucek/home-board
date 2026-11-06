@@ -5,15 +5,16 @@ export interface CalendarEventResponse {
   title: string;
   description?: string | null;
   startTime: string;
-  endTime: string;
+  endTime?: string | null;
   createdById: string;
 }
 
 export interface CreateCalendarEventRequest {
+  createById: string;
   title: string;
   description?: string | null;
   startTime: string;
-  endTime: string;
+  endTime?: string | null;
 }
 
 export type UpdateCalendarEventRequest = CreateCalendarEventRequest;

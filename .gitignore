@@ -7,4 +7,5 @@ frontend/obj\\Debug/
 .env
 .pnpm-store
 /ITUHomeBoard.sln.DotSettings.user
+/docs/out/
 /deploy/

@@ -35,6 +35,12 @@
               pkgs.nodejs
               pkgs.pnpm
               
+              # LaTeX - Docs
+              (pkgs.texliveMedium.withPackages (ps: [
+                ps.collection-langczechslovak
+                ps.enumitem
+              ]))
+
               # Utilities
               pkgs.fish
             ];

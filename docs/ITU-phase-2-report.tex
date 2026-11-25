@@ -1,5 +1,4 @@
 % !TeX program = lualatex
-
 \documentclass[11pt, a4paper]{article}
 
 \usepackage[a4paper, margin=2.5cm]{geometry}
@@ -19,6 +18,7 @@
 \usepackage{graphicx}
 \graphicspath{{./images/}{./}{./xvondrf00/}{./xbondao00/}{./xsoucem00/}{./xbondam00/}}
 \usepackage[hidelinks]{hyperref}
+\usepackage{color}
 
 \definecolor{primary}{HTML}{1F4E79}
 \definecolor{bordercol}{HTML}{BFBFBF}
@@ -38,7 +38,7 @@
 \begin{document}
 
 % --- Úvodní strana: Nadpis a identifikace projektu ---
-\input{00-uvod}
+\input{ITU-phase-2-00-uvod}
 
 \newpage
 
@@ -48,10 +48,14 @@
 \newpage
 
 % --- Kapitoly ---
-\input{01-zmeny-a-pripominky}
-\input{02-testovani}
-\input{03-ui-navrh}
-\input{04-sw-architektura}
-\input{05-odevzdavane-soubory}
+\input{ITU-phase-2-01-zmeny-a-pripominky}
+\clearpage
+\input{ITU-phase-2-02-testovani}
+\clearpage
+\input{ITU-phase-2-03-ui-navrh}
+\clearpage
+\input{ITU-phase-2-04-sw-architektura}
+\clearpage
+\input{ITU-phase-2-05-odevzdavane-soubory}
 
 \end{document}

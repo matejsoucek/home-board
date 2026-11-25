@@ -4,112 +4,133 @@
 
 \usepackage[a4paper, margin=2.5cm]{geometry}
 \usepackage{fontspec}
-\usepackage[czech, english, bidi=basic, provide=*]{babel}
-\usepackage{xcolor}
-\usepackage{tabularx}
-\usepackage{array}
-\usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
-
-\babelprovide[import, onchar=ids fonts]{czech}
+\usepackage[czech, bidi=basic, provide=*]{babel}
 \babelprovide[import, onchar=ids fonts]{english}
 \babelfont{rm}{Noto Sans}
 
-\setlist[itemize]{label=\textbullet, leftmargin=1.5em, itemsep=0.35em, topsep=0.4em}
-\setlist[enumerate]{leftmargin=1.5em, itemsep=0.35em, topsep=0.4em}
+\usepackage{enumitem}
+\setlist[itemize]{label=\textbullet, leftmargin=1.5em, itemsep=4pt}
+\setlist[enumerate]{leftmargin=1.5em, itemsep=3pt}
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
+\usepackage[table]{xcolor}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
 
-\definecolor{boxbg}{HTML}{F8FAFC}
-\definecolor{rulecolor}{HTML}{CBD5E1}
+\definecolor{primary}{HTML}{1F4E79}
+\definecolor{bordercol}{HTML}{BFBFBF}
+\definecolor{boxbg}{HTML}{F2F4F8}
+\definecolor{headbg}{HTML}{E6EEF7}
+\definecolor{muted}{HTML}{475569}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% metadata
+\hypersetup{
+    pdftitle={ITU Project -- HomeBoard},
+}
 
 \begin{document}
 
-{\LARGE\textbf{ITU -- Report Fáze II (Finální report)}}
+% --- Úvodní strana: Nadpis, pokyny a identifikace projektu ---
+{\LARGE\bfseries\color{primary} ITU – Šablona reportu Fáze II (Finální report)\par}
+\vspace{4pt}
+{\color{primary}\rule{\linewidth}{1pt}}
+\vspace{10pt}
 
-\vspace{0.6em}
-{\color{rulecolor}\hrule height 1pt}
-\vspace{0.8em}
+\setlength{\fboxsep}{9pt}
+\noindent\fcolorbox{bordercol}{boxbg}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+    {\bfseries\color{primary} FORMÁTOVÁNÍ A STRUKTURA DOKUMENTU}\par
+    \vspace{4pt}
+    Autorům se ukládá povinnost pečlivě formátovat celý dokument a udržet přehlednou, logickou strukturu. Zpráva musí mít profesionální úpravu, konzistentní typografii, čitelné snímky obrazovek s popisky a jednoznačně nadepsané a číslované kapitoly. Každý člen týmu musí v příslušných podkapitolách jednoznačně zdokumentovat svůj autorský podíl.
+  }%
+}
 
-\fcolorbox{rulecolor}{boxbg}{%
-\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
-\vspace{0.3em}
-\textbf{FORMÁTOVÁNÍ A STRUKTURA DOKUMENTU}\\[0.3em]
-Autorům se ukládá povinnost pečlivě formátovat celý dokument a udržet přehlednou, logickou strukturu. Zpráva musí mít profesionální úpravu, konzistentní typografii, čitelné snímky obrazovek s popisky a jednoznačně nadepsané a číslované kapitoly. Každý člen týmu musí v příslušných podkapitolách jednoznačně zdokumentovat svůj autorský podíl.
+\vspace{8pt}
 
-\vspace{0.8em}
-\textbf{HUSTOTA A ROZSAH INFORMACÍ}\\[0.3em]
-Veškeré uváděné informace musí být maximálně stručné, informačně bohaté, věcně přínosné a přísně relevantní. Vyvarujte se balastních textů, vaty a obecných pouček -- dokumentujte výhradně konkrétní fakta, naměřená data, zjištěné potřeby a učiněná návrhová rozhodnutí.
-\vspace{0.3em}
-}}
+\noindent\fcolorbox{bordercol}{boxbg}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+    {\bfseries\color{primary} HUSTOTA A ROZSAH INFORMACÍ}\par
+    \vspace{4pt}
+    Veškeré uváděné informace musí být maximálně stručné, informačně bohaté, věcně přínosné a přísně relevantní. Vyvarujte se balastních textů, vaty a obecných pouček – dokumentujte výhradně konkrétní fakta, naměřená data, zjištěné potřeby a učiněná návrhová rozhodnutí.
+  }%
+}
 
-\vspace{0.8em}
+\vspace{12pt}
 
-Tento dokument představuje doporučenou šablonu pro odevzdání reportu Fáze II (\texttt{01\_login\_final.pdf}). Každá část obsahuje výčet požadovaných informací a výstupů, které musí tým a jeho jednotliví členové zdokumentovat.
+Tento dokument představuje doporučenou šablonu pro odevzdání reportu Fáze~II (\texttt{01\_login\_final.pdf}). Každá část obsahuje výčet požadovaných informací a výstupů, které musí tým a jeho jednotliví členové zdokumentovat.
 
-\vspace{0.8em}
-{\renewcommand{\arraystretch}{1.6}%
-\setlength{\tabcolsep}{10pt}%
-\begin{tabularx}{\textwidth}{|X|}
+\vspace{10pt}
+
+\renewcommand{\arraystretch}{1.45}
+\arrayrulecolor{bordercol}
+\noindent\begin{tabularx}{\textwidth}{|>{\columncolor{boxbg}\bfseries}p{4.2cm}|X|}
 \hline
-\textbf{\large Identifikace projektu} \\
+\multicolumn{2}{|>{\columncolor{headbg}}l|}{\bfseries\color{primary} Identifikace projektu} \\
 \hline
-\textbf{Název projektu:} [Doplňte název projektu] \\
+Název projektu: & [Doplňte název projektu] \\
 \hline
-\textbf{Kapitán týmu:} [Jméno Příjmení, Login] \\
+Kapitán týmu: & [Jméno Příjmení, Login] \\
 \hline
-\textbf{Termín cvičení:} [Doplňte den a čas cvičení] \\
+Termín cvičení: & [Doplňte den a čas cvičení] \\
 \hline
-\vspace{0.1em}\textbf{Seznam členů týmu (včetně kapitána) a rozdělení úloh:}
-\begin{enumerate}[topsep=0.3em, itemsep=0.25em, parsep=0pt, partopsep=0pt]
-    \item {[Jméno Příjmení, Login]} -- {[Název autorské části UI a SW modulu]}
-    \item {[Jméno Příjmení, Login]} -- {[Název autorské části UI a SW modulu]}
-    \item \dots
-\end{enumerate}\vspace{-0.4em} \\
+\multicolumn{2}{|p{\dimexpr\textwidth-2\tabcolsep-2\arrayrulewidth\relax}|}{%
+  \textbf{Seznam členů týmu (včetně kapitána) a rozdělení úloh:}\newline
+  \hspace*{1em}1. [Jméno Příjmení, Login] – [Název autorské části UI a SW modulu]\newline
+  \hspace*{1em}2. [Jméno Příjmení, Login] – [Název autorské části UI a SW modulu]\newline
+  \hspace*{1em}3.
+} \\
 \hline
-\end{tabularx}}
+\end{tabularx}
+\renewcommand{\arraystretch}{1.0}
 
 \newpage
 
+% --- Obsah ---
 \tableofcontents
 
 \newpage
 
+% --- Kapitola 1 ---
 \section{Přehled změn a zapracování připomínek}
 
 \subsection{Změny oproti návrhu z Fáze I a jejich zdůvodnění}
 \begin{itemize}
-    \item \textbf{Stručný přehled provedených změn:} Explicitní soupis všech úprav, odchylek a posunů v konceptu, rozvržení UI nebo architektuře oproti původnímu návrhu odevzdanému ve Fázi I.
-    \item \textbf{Věcné zdůvodnění:} Stručné a jasné odůvodnění, proč k jednotlivým změnám došlo (např. na základě uživatelského testování, technických překážek při implementaci nebo optimalizace toku dat).
+  \item \textbf{Stručný přehled provedených změn:} Explicitní soupis všech úprav, odchylek a posunů v konceptu, rozvržení UI nebo architektuře oproti původnímu návrhu odevzdanému ve Fázi~I.
+  \item \textbf{Věcné zdůvodnění:} Stručné a jasné odůvodnění, proč k jednotlivým změnám došlo (např. na základě uživatelského testování, technických překážek při implementaci nebo optimalizace toku dat).
 \end{itemize}
 
 \subsection{Zapracování připomínek z kontrolní prezentace}
 \begin{itemize}
-    \item \textbf{Soupis obdržených připomínek:} Explicitní výčet výtek, doporučení a dotazů vyučujícího/hodnotitelů z kontrolní prezentace Fáze I.
-    \item \textbf{Způsob reagování a řešení:} Stručný a přesný popis toho, jak konkrétně a na jakých místech v aplikaci nebo dokumentaci byly tyto připomínky zapracovány.
+  \item \textbf{Soupis obdržených připomínek:} Explicitní výčet výtek, doporučení a dotazů vyučujícího/hodnotitelů z kontrolní prezentace Fáze~I.
+  \item \textbf{Způsob reagování a řešení:} Stručný a přesný popis toho, jak konkrétně a na jakých místech v aplikaci nebo dokumentaci byly tyto připomínky zapracovány.
 \end{itemize}
 
+% --- Kapitola 2 ---
 \section{Testování uživatelského rozhraní a evaluace}
 
 \subsection{Metodika a průběh uživatelského testování}
 \begin{itemize}
-    \item \textbf{Charakteristika testovacího vzorku:} Počet a demografické/profesní parametry testovacích uživatelů.
-    \item \textbf{Testovací scénáře:} Zdokumentování konkrétních úkolů, které uživatelé v aplikaci plnili.
-    \item \textbf{Metoda sběru dat:} Popis použité metody evaluace (např. řízené rozhovory, metodika hlasitého myšlení, měření času plnění úkolů).
+  \item \textbf{Charakteristika testovacího vzorku:} Počet a demografické/profesní parametry testovacích uživatelů.
+  \item \textbf{Testovací scénáře:} Zdokumentování konkrétních úkolů, které uživatelé v aplikaci plnili.
+  \item \textbf{Metoda sběru dat:} Popis použité metody evaluace (např. řízené rozhovory, metodika hlasitého myšlení, měření času plnění úkolů).
 \end{itemize}
 
 \subsection{Zjištěné problémy a zapracování zpětné vazby}
 \begin{itemize}
-    \item \textbf{Identifikované chyby použitelnosti:} Soupis konkrétních problémů, nejasností či zádrhelů, na které uživatelé při testování narazili.
-    \item \textbf{Návrh úprav:} Popis konkrétních změn v UI, které by bylo vhodné provést na základě zjištění z testování. Změny již nerealizujte.
+  \item \textbf{Identifikované chyby použitelnosti:} Soupis konkrétních problémů, nejasností či zádrhelů, na které uživatelé při testování narazili.
+  \item \textbf{Návrh úprav:} Popis konkrétních změn v UI, které by bylo vhodné provést na základě zjištění z testování. Změny již nerealizujte.
 \end{itemize}
 
+% --- Kapitola 3 ---
 \section{Finální návrh uživatelského rozhraní (UI Design)}
 
 \subsection{Celková finální koncepce a architektura rozhraní}
 \begin{itemize}
-    \item \textbf{Popis finálního layoutu a navigace:} Celkové schéma propojení hlavních obrazovek a toku uživatele (User Flow).
+  \item \textbf{Popis finálního layoutu a navigace:} Celkové schéma propojení hlavních obrazovek a toku uživatele (User Flow).
 \end{itemize}
 
 \subsection{Autorské řešení UI (Samostatně za každého člena)}
@@ -117,23 +138,21 @@ Tento dokument představuje doporučenou šablonu pro odevzdání reportu Fáze 
 \subsubsection{Finální UI [Modul A]}
 \textbf{Autor:} [Jméno Příjmení, Login]
 \begin{itemize}
-    \item \textbf{Snímky obrazovek (Screenshots):} Vložené finální snímky reálné implementace autorské části UI s popisy.
-    \item \textbf{Detailní popis funkčních prvků:} Zdokumentování zobrazených dat, ovládacích prvků, stavů (empty state, loading, error) a reakcí rozhraní na akce uživatele.
-    \item \textbf{Zdůvodnění návrhu:} Vazba finální podoby rozhraní na konkrétní uživatelské potřeby z Fáze I.
+  \item \textbf{Snímky obrazovek (Screenshots):} Vložené finální snímky reálné implementace autorské části UI s popisy.
+  \item \textbf{Detailní popis funkčních prvků:} Zdokumentování zobrazených dat, ovládacích prvků, stavů (empty state, loading, error) a reakcí rozhraní na akce uživatele.
+  \item \textbf{Zdůvodnění návrhu:} Vazba finální podoby rozhraní na konkrétní uživatelské potřeby z Fáze~I.
 \end{itemize}
 
 \subsubsection{Finální UI [Modul B]}
 \textbf{Autor:} [Jméno Příjmení, Login]
-\begin{itemize}
-    \item \dots
-\end{itemize}
 
+% --- Kapitola 4 ---
 \section{Finální softwarová architektura a kódový základ}
 
 \subsection{Celková architektura software a správa stavu}
 \begin{itemize}
-    \item \textbf{Finální architektonický diagram:} Celkové schéma aplikace prokazující striktní oddělení prezentace (View) od aplikační logiky a datového modelu.
-    \item \textbf{Globální správa stavu:} Zdokumentování přenosu dat a komunikace mezi jednotlivými komponentami a moduly.
+  \item \textbf{Finální architektonický diagram:} Celkové schéma aplikace prokazující striktní oddělení prezentace (View) od aplikační logiky a datového modelu.
+  \item \textbf{Globální správa stavu:} Zdokumentování přenosu dat a komunikace mezi jednotlivými komponentami a moduly.
 \end{itemize}
 
 \subsection{Autorské řešení SW (Samostatně za každého člena)}
@@ -141,24 +160,22 @@ Tento dokument představuje doporučenou šablonu pro odevzdání reportu Fáze 
 \subsubsection{SW Architektura a implementace [Modul A]}
 \textbf{Autor:} [Jméno Příjmení, Login]
 \begin{itemize}
-    \item \textbf{Popis autorských tříd a modulů:} Specifikace vytvořených struktur, komponent a logických jednotek.
-    \item \textbf{Specifikace API / Rozhraní datového modelu:} Výčet a popis metod, datových typů a událostí vytvořených pro daný modul.
-    \item \textbf{Propojení GUI s logikou:} Popis způsobu navázání vizuálních prvků autorského UI na aplikační kód.
-    \item \textbf{Seznam autorských souborů:} Výčet konkrétních souborů se zdrojovým kódem odevzdaných v archivu.
+  \item \textbf{Popis autorských tříd a modulů:} Specifikace vytvořených struktur, komponent a logických jednotek.
+  \item \textbf{Specifikace API / Rozhraní datového modelu:} Výčet a popis metod, datových typů a událostí vytvořených pro daný modul.
+  \item \textbf{Propojení GUI s logikou:} Popis způsobu navázání vizuálních prvků autorského UI na aplikační kód.
+  \item \textbf{Seznam autorských souborů:} Výčet konkrétních souborů se zdrojovým kódem odevzdaných v archivu.
 \end{itemize}
 
 \subsubsection{SW Architektura a implementace [Modul B]}
 \textbf{Autor:} [Jméno Příjmení, Login]
-\begin{itemize}
-    \item \dots
-\end{itemize}
 
+% --- Kapitola 5 ---
 \section{Odevzdávané soubory a struktura projektu}
 \begin{itemize}
-    \item \textbf{Výsledná dokumentace:} PDF dokument odevzdaný ve formátu \texttt{01\_login\_final.pdf}.
-    \item \textbf{Archiv zdrojových kódů:} Soubor \texttt{01\_login\_source.zip} obsahující kompletní a sestavitelný projektový kód.
-    \item \textbf{Potvrzení hlaviček autorství:} Prohlášení o přítomnosti autorství v hlavičkách všech zdrojových souborů.
-    \item \textbf{Samostatné a originální video:} Každý autor odevzdává vlastní video \texttt{01\_login\_video.mp4/avi} (max. 90 s) s audiokomentářem demonstrující výhradně jeho autorskou část GUI.
+  \item \textbf{Výsledná dokumentace:} PDF dokument odevzdaný ve formátu \texttt{01\_login\_final.pdf}.
+  \item \textbf{Archiv zdrojových kódů:} Soubor \texttt{01\_login\_source.zip} obsahující kompletní a sestavitelný projektový kód.
+  \item \textbf{Potvrzení hlaviček autorství:} Prohlášení o přítomnosti autorství v hlavičkách všech zdrojových souborů.
+  \item \textbf{Samostatné a originální video:} Každý autor odevzdává vlastní video \texttt{01\_login\_video.mp4/avi} (max.~90~s) s audiokomentářem demonstrující výhradně jeho autorskou část GUI.
 \end{itemize}
 
 \end{document}

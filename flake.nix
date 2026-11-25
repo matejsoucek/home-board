@@ -39,6 +39,8 @@
               (pkgs.texliveMedium.withPackages (ps: [
                 ps.collection-langczechslovak
                 ps.enumitem
+                ps.minted
+                ps.upquote
               ]))
 
               # Utilities

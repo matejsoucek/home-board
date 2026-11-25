@@ -66,3 +66,7 @@ deploy:
 		-p:DebugType=None \
 		-p:DebugSymbols=false \
 		-o $(DEPLOY_DIR)
+
+build-docs:
+	cd docs && latexmk -lualatex -interaction=nonstopmode -outdir=out ITU-phase-2-report.tex
+	cp docs/out/ITU-phase-2-report.pdf docs/ITU-phase-2-report.pdf

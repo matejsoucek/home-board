@@ -1,10 +1,14 @@
 import { Component } from '@angular/core';
 import { FinancesStore } from '../../services/finances-store';
-import {RouterOutlet} from "@angular/router";
+import { RouterOutlet } from '@angular/router';
+import { BottomNav } from '../bottom-nav/bottom-nav';
+import { Header } from '../header/header';
 
 @Component({
   imports: [
-    RouterOutlet
+    RouterOutlet,
+    Header,
+    BottomNav
   ],
   providers: [
     FinancesStore

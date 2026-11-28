@@ -1,0 +1,51 @@
+<!-- Author: Filip Vondrák (xvondr00) -->
+
+<header class="app-header">
+  <div class="app-header__inner">
+    <!-- Logo -->
+    <a routerLink="/" class="app-brand">
+      <div class="app-brand__logo">
+        <ng-icon name="lucideHouse" class="size-5" />
+      </div>
+      <div class="flex flex-col">
+        <span class="app-brand__title">ITU Home Board</span>
+      </div>
+    </a>
+
+    <!-- User Controls -->
+    <div class="flex items-center gap-3">
+      @if (authService.isUserLoggedIn()) {
+        <div class="flex items-center gap-2.5">
+          <div class="user-badge">
+            <div class="user-badge__avatar">
+              {{ authService.user().username.slice(0, 1).toUpperCase() }}
+            </div>
+            <span class="user-badge__name">{{ authService.user().username }}</span>
+          </div>
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            class="text-xs text-muted-foreground hover:text-foreground"
+            (click)="onLogout()"
+          >
+            <ng-icon name="lucideLogOut" class="me-1 size-3.5" />
+            Odhlásit se
+          </button>
+        </div>
+      } @else {
+        <a
+          routerLink="/login"
+          hlmBtn
+          variant="default"
+          size="sm"
+          class="text-xs font-medium shadow-xs"
+        >
+          <ng-icon name="lucideLogIn" class="me-1.5 size-3.5" />
+          Přihlásit se
+        </a>
+      }
+    </div>
+  </div>
+</header>

@@ -1,12 +1,9 @@
 // Author: Filip Vondrák (xvondr00)
 
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideHouse, lucideLogIn, lucideLogOut } from '@ng-icons/lucide';
-import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { AuthService } from '../../services/auth-service';
+import { Header } from '../../components/header/header';
 
 interface NavigationCard {
   title: string;
@@ -15,26 +12,12 @@ interface NavigationCard {
 }
 
 @Component({
-  imports: [
-    RouterLink,
-    NgIcon,
-    HlmButtonImports,
-    HlmCardImports,
-  ],
-  providers: [
-    provideIcons({
-      lucideHouse,
-      lucideLogIn,
-      lucideLogOut,
-    }),
-  ],
+  imports: [RouterLink, HlmCardImports, Header],
   selector: 'app-index-page',
   styleUrl: './index-page.scss',
   templateUrl: './index-page.html',
 })
 export class IndexPage {
-  protected readonly authService = inject(AuthService);
-
   protected readonly navigationCards: NavigationCard[] = [
     {
       title: 'Nákupní seznam',
@@ -57,8 +40,4 @@ export class IndexPage {
       route: '/user/kanban',
     },
   ];
-
-  protected onLogout(): void {
-    this.authService.logout();
-  }
 }

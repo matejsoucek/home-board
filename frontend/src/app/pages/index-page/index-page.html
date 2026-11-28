@@ -1,56 +1,7 @@
 <!-- Author: Filip Vondrák (xvondr00) -->
 
 <div class="index-layout">
-  <!-- Header -->
-  <header class="index-header">
-    <div class="index-header__inner">
-      <!-- Logo -->
-      <a routerLink="/" class="index-brand">
-        <div class="index-brand__logo">
-          <ng-icon name="lucideHouse" class="size-5" />
-        </div>
-        <div class="flex flex-col">
-          <span class="index-brand__title">Home Board</span>
-        </div>
-      </a>
-
-      <!-- User Controls -->
-      <div class="flex items-center gap-3">
-        @if (authService.isUserLoggedIn()) {
-          <div class="flex items-center gap-2.5">
-            <div class="user-badge">
-              <div class="user-badge__avatar">
-                {{ authService.user().username.slice(0, 1).toUpperCase() }}
-              </div>
-              <span class="user-badge__name">{{ authService.user().username }}</span>
-            </div>
-            <button
-              hlmBtn
-              variant="ghost"
-              size="sm"
-              type="button"
-              class="text-xs text-muted-foreground hover:text-foreground"
-              (click)="onLogout()"
-            >
-              <ng-icon name="lucideLogOut" class="size-3.5 me-1" />
-              Odhlásit se
-            </button>
-          </div>
-        } @else {
-          <a
-            routerLink="/login"
-            hlmBtn
-            variant="default"
-            size="sm"
-            class="text-xs font-medium shadow-xs"
-          >
-            <ng-icon name="lucideLogIn" class="size-3.5 me-1.5" />
-            Přihlásit se
-          </a>
-        }
-      </div>
-    </div>
-  </header>
+  <app-header />
 
   <main class="index-main">
     <!-- Tabs -->

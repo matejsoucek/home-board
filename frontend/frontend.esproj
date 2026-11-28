@@ -10,7 +10,7 @@
     <BuildOutputFolder>$(MSBuildProjectDirectory)/dist</BuildOutputFolder>
   </PropertyGroup>
   <ItemGroup>
-    <Folder Include="src\app\components\" />
+    <Folder Include="src\app\components\header\" />
     <Folder Include="src\app\guards\" />
     <Folder Include="src\app\pages\" />
     <Folder Include="src\environments\" />

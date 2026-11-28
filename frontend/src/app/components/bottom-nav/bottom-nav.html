@@ -1,0 +1,134 @@
+<!-- Author: Filip Vondrák (xvondr00) -->
+
+<nav class="bottom-nav" aria-label="Mobilní navigace">
+  <div #navBar class="bottom-nav__bar">
+    <!-- Left: Home (index page) -->
+    <a
+      routerLink="/"
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      class="bottom-nav__home"
+      aria-label="Zpět na úvodní stránku"
+    >
+      <ng-icon name="lucideHouse" class="size-5" />
+    </a>
+
+    <!-- Center: Current page switcher (click for menu, swipe left/right to slide between pages) -->
+    <hlm-popover
+      class="flex shrink-0"
+      align="center"
+      sideOffset="12"
+      [attachTo]="navBar"
+      [state]="navPopoverState()"
+      (stateChanged)="onNavPopoverStateChange($event)"
+    >
+      <button
+        type="button"
+        class="bottom-nav__page-trigger"
+        [attr.aria-expanded]="navPopoverState() === 'open'"
+        aria-label="Přepnout stránku"
+        (click)="onNavTriggerClick()"
+        (pointerdown)="onNavPointerDown($event)"
+        (pointermove)="onNavPointerMove($event)"
+        (pointerup)="onNavPointerUp($event)"
+        (pointercancel)="onNavPointerCancel($event)"
+      >
+        <span class="bottom-nav__page-viewport">
+          <span
+            class="bottom-nav__page-track"
+            [class.is-animating]="isTrackAnimating()"
+            [style.transform]="trackTransform()">
+            @for (slide of visibleSlides(); track slide.slot) {
+              <span class="bottom-nav__page-slide" [attr.aria-hidden]="slide.slot !== 'current' ? 'true' : null">
+                <ng-icon [name]="slide.page.icon" class="size-4 shrink-0 text-primary" />
+                <span class="truncate">{{ slide.page.shortTitle }}</span>
+              </span>
+            }
+          </span>
+        </span>
+      </button>
+
+      <hlm-popover-content *hlmPopoverPortal="let ctx" class="bottom-nav__popover w-64 gap-1 p-2">
+        <div class="bottom-nav__popover-header">
+          <span class="bottom-nav__popover-title">Navigace</span>
+          <ng-icon name="lucideChevronsUpDown" class="size-3.5 text-muted-foreground" />
+        </div>
+
+        <ul class="bottom-nav__menu">
+          @for (page of pages; track page.route) {
+            <li>
+              <button
+                type="button"
+                class="bottom-nav__menu-item"
+                [class.is-active]="page.route === currentPage().route"
+                (click)="navigateToPage(page.route)"
+              >
+                <ng-icon [name]="page.icon" class="size-4 shrink-0" />
+                <span class="flex-1 truncate text-left">{{ page.title }}</span>
+                @if (page.route === currentPage().route) {
+                  <ng-icon name="lucideCheck" class="size-4 shrink-0 text-primary" />
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </hlm-popover-content>
+    </hlm-popover>
+
+    <!-- Right: User info pill with logout popover -->
+    @if (authService.isUserLoggedIn()) {
+      <hlm-popover
+        class="flex shrink-0"
+        align="center"
+        sideOffset="12"
+        [attachTo]="navBar"
+        [state]="userPopoverState()"
+        (stateChanged)="onUserPopoverStateChange($event)"
+      >
+        <button
+          hlmPopoverTrigger
+          type="button"
+          class="bottom-nav__user"
+          [attr.aria-expanded]="userPopoverState() === 'open'"
+          aria-label="Uživatelský profil a odhlášení"
+        >
+          <span class="bottom-nav__user-avatar">
+            {{ authService.user().username.slice(0, 1).toUpperCase() }}
+          </span>
+          <span class="bottom-nav__user-name">{{ authService.user().username }}</span>
+        </button>
+
+        <hlm-popover-content *hlmPopoverPortal="let ctx" class="bottom-nav__user-popover w-64 gap-0 p-2.5">
+          <div class="bottom-nav__user-info">
+            <div class="bottom-nav__user-avatar bottom-nav__user-avatar--lg">
+              {{ authService.user().username.slice(0, 1).toUpperCase() }}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-foreground">
+                {{ authService.user().username }}
+              </p>
+              <p class="truncate text-xs text-muted-foreground">
+                {{ authService.user().email }}
+              </p>
+            </div>
+          </div>
+
+          <div class="my-2 h-px bg-border/70"></div>
+
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            class="bottom-nav__logout-btn"
+            (click)="onLogout()"
+          >
+            <ng-icon name="lucideLogOut" class="size-4" />
+            <span>Odhlásit se</span>
+          </button>
+        </hlm-popover-content>
+      </hlm-popover>
+    }
+  </div>
+</nav>

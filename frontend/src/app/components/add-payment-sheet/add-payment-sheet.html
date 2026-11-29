@@ -1,6 +1,6 @@
 <!-- Author: Filip Vondrák (xvondr00) -->
 
-<hlm-sheet [side]="'bottom'">
+<hlm-sheet [side]="'bottom'" (closed)="onSheetClosed()">
   <button
     id="add-payment-button"
     hlmBtn
@@ -13,69 +13,121 @@
   </button>
 
   <hlm-sheet-content *hlmSheetPortal="let ctx" class="payment-sheet">
-    <!-- Handle bar indicator for mobile pull-up sheet -->
-    <div class="payment-sheet__handle"></div>
+    <div class="payment-sheet__viewport">
+      <div
+        class="payment-sheet__track"
+        [class.payment-sheet__track--category]="activeStep() === 'category'"
+      >
+        <!-- Slide 1 - Payment creation form -->
+        <div
+          class="payment-sheet__slide"
+          [attr.inert]="activeStep() !== 'form' ? '' : null"
+        >
+          <hlm-sheet-header class="p-0 pb-4 pr-8 text-left">
+            <h2 hlmSheetTitle class="text-xl font-bold">Přidat platbu</h2>
+          </hlm-sheet-header>
 
-    <hlm-sheet-header class="p-0 pb-4 text-left">
-      <h2 hlmSheetTitle class="text-xl font-bold">Přidat platbu</h2>
-    </hlm-sheet-header>
+          <form
+            [formRoot]="paymentForm"
+            (submit)="submitPayment($event, ctx)"
+            class="flex flex-1 flex-col gap-4 py-1"
+          >
+            <!-- Payment amount input -->
+            <div class="flex flex-col gap-1.5">
+              <label hlmLabel for="payment-amount" class="payment-sheet__label">
+                Částka
+              </label>
+              <div class="relative flex items-center">
+                <input
+                  id="payment-amount"
+                  hlmInput
+                  type="number"
+                  step="any"
+                  inputmode="decimal"
+                  placeholder="0"
+                  [formField]="paymentForm.amount"
+                  class="w-full pr-12 text-xl font-bold"
+                />
+                <span class="pointer-events-none absolute right-4 text-base font-bold text-muted-foreground">
+                  Kč
+                </span>
+              </div>
+            </div>
 
-    <form [formRoot]="paymentForm" (submit)="submitPayment($event, ctx)" class="flex flex-col gap-4 py-1">
-      <!-- Payment amount input -->
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="payment-amount" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Částka
-        </label>
-        <div class="relative flex items-center">
-          <input
-            id="payment-amount"
-            hlmInput
-            type="number"
-            step="any"
-            inputmode="decimal"
-            placeholder="0"
-            [formField]="paymentForm.amount"
-            class="w-full pr-12 text-xl font-bold"
+            <!-- User selection -->
+            <app-user-selection-list
+              [users]="usersBalances()"
+              [selectedUserIds]="paymentModel().userIds"
+              (selectedUserIdsChange)="onUserIdsChange($event)"
+            />
+
+            <!-- Payment name input -->
+            <div class="flex flex-col gap-1.5">
+              <label hlmLabel for="payment-name" class="payment-sheet__label">
+                Název platby
+              </label>
+              <input
+                id="payment-name"
+                hlmInput
+                type="text"
+                placeholder="např. Nákup v Lidlu, drogerie…"
+                [formField]="paymentForm.name"
+                class="w-full text-sm"
+              />
+            </div>
+
+            <!-- Category selection trigger -->
+            <div class="flex flex-col gap-1.5">
+              <label hlmLabel for="payment-category-trigger" class="payment-sheet__label">
+                Kategorie
+              </label>
+              <button
+                id="payment-category-trigger"
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="openCategoryPicker()"
+                class="w-full justify-between px-3 font-medium"
+              >
+                <div class="category-trigger__content">
+                  <div [class]="'category-trigger__icon ' + selectedCategoryMeta().iconContainerClass">
+                    <ng-icon [name]="selectedCategoryMeta().icon" class="size-4" />
+                  </div>
+                  <span class="category-trigger__text">{{ selectedCategoryMeta().label }}</span>
+                </div>
+                <ng-icon name="lucideChevronRight" class="size-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            <!-- Confirm button -->
+            <hlm-sheet-footer class="mt-auto p-0 pt-4">
+              <button
+                hlmBtn
+                type="submit"
+                class="w-full h-11 text-base font-semibold"
+                [disabled]="!canSubmitPayment()"
+              >
+                Přidat a potvrdit
+              </button>
+            </hlm-sheet-footer>
+          </form>
+        </div>
+
+        <!-- Slide 2 - Category selection -->
+        <div
+          class="payment-sheet__slide"
+          [attr.inert]="activeStep() !== 'category' ? '' : null"
+        >
+          <app-payment-category-picker
+            class="flex flex-1 flex-col"
+            [selectedCategory]="paymentModel().category"
+            [showBackButton]="true"
+            (selectedCategoryChange)="selectCategory($event)"
+            (backClick)="closeCategoryPicker()"
+            (confirmClick)="closeCategoryPicker()"
           />
-          <span class="pointer-events-none absolute right-4 text-base font-bold text-muted-foreground">
-            Kč
-          </span>
         </div>
       </div>
-
-      <!-- User selection -->
-      <app-user-selection-list
-        [users]="usersBalances()"
-        [selectedUserIds]="paymentModel().userIds"
-        (selectedUserIdsChange)="onUserIdsChange($event)"
-      />
-
-      <!-- Payment name input -->
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="payment-name" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Název platby
-        </label>
-        <input
-          id="payment-name"
-          hlmInput
-          type="text"
-          placeholder="např. Nákup v Lidlu, drogerie…"
-          [formField]="paymentForm.name"
-          class="w-full text-sm"
-        />
-      </div>
-
-      <!-- confirm button -->
-      <hlm-sheet-footer class="p-0 pt-4 mt-2">
-        <button
-          hlmBtn
-          type="submit"
-          class="w-full h-11 text-base font-semibold"
-          [disabled]="!canSubmitPayment()"
-        >
-          Přidat a potvrdit
-        </button>
-      </hlm-sheet-footer>
-    </form>
+    </div>
   </hlm-sheet-content>
 </hlm-sheet>

@@ -158,7 +158,7 @@
   <!-- Separator between top summary and payments list -->
   <hlm-separator class="my-6 shrink-0" />
 
-  <!-- Payments list container with subtle darker background -->
+  <!-- Payments list container -->
   <div id="payments-list" class="payments-list">
     @switch (paymentsState()) {
       @case (DataState.Loading) {
@@ -200,7 +200,7 @@
                       <div class="payment-item">
                         <!-- Payment icon -->
                         <div class="payment-item__icon-wrapper">
-                          <ng-icon name="lucideReceipt" class="payment-item__icon" />
+                          <ng-icon [name]="getPaymentCategoryMeta(payment.category).icon" class="payment-item__icon" />
                         </div>
 
                         <!-- Details -->

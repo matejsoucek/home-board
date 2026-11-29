@@ -12,4 +12,38 @@
   &__handle {
     @apply mx-auto -mt-2 mb-3 h-1.5 w-12 rounded-full bg-muted-foreground/20;
   }
+
+  &__viewport {
+    @apply -mx-1 overflow-hidden;
+  }
+
+  &__track {
+    @apply flex w-[200%] translate-x-0 transition-transform duration-300 ease-in-out motion-reduce:transition-none;
+
+    &--category {
+      @apply -translate-x-1/2;
+    }
+  }
+
+  &__slide {
+    @apply flex w-1/2 shrink-0 flex-col px-1;
+  }
+
+  &__label {
+    @apply text-xs font-semibold uppercase tracking-wider text-muted-foreground;
+  }
+}
+
+.category-trigger {
+  &__content {
+    @apply flex min-w-0 items-center gap-2.5;
+  }
+
+  &__icon {
+    @apply flex size-6 shrink-0 items-center justify-center rounded-full;
+  }
+
+  &__text {
+    @apply truncate font-medium text-foreground;
+  }
 }

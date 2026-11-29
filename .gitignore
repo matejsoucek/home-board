@@ -1,6 +1,9 @@
 .idea
 bin
 obj
+.ai/
+.aiassistant/
+.agents/
 frontend/obj\\Debug/
 .artifacts
 /.direnv/

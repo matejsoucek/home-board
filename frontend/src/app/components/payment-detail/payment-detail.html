@@ -19,12 +19,33 @@
     @case (DataState.Success) {
       @if (detail(); as p) {
         <form [formRoot]="editForm" (submit)="$event.preventDefault()" class="flex flex-col gap-4">
-          <!-- Metadata cards -->
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <!-- Category -->
             <div class="payment-detail__info-card">
               <span class="payment-detail__info-label">Kategorie</span>
-              <span class="payment-detail__info-value">{{ p.category }}</span>
+              <hlm-sheet [side]="'bottom'">
+                <button
+                  hlmBtn
+                  hlmSheetTrigger
+                  side="bottom"
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  class="mt-1 h-8 w-full justify-between rounded-md px-2 text-xs font-semibold"
+                >
+                  <div class="flex min-w-0 items-center gap-1.5">
+                    <span class="truncate">{{ displayCategoryMeta().label }}</span>
+                  </div>
+                </button>
+
+                <hlm-sheet-content *hlmSheetPortal="let ctx" class="payment-detail__category-sheet">
+                  <app-payment-category-picker
+                    [selectedCategory]="editModel().category"
+                    (selectedCategoryChange)="onCategoryChange($event)"
+                    (confirmClick)="ctx.close()"
+                  />
+                </hlm-sheet-content>
+              </hlm-sheet>
             </div>
 
             <!-- Total amount -->

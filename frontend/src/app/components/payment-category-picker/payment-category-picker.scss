@@ -1,0 +1,31 @@
+// Author: Filip Vondrák (xvondr00)
+
+@reference "../../../styles.scss";
+
+.category-picker {
+  @apply flex flex-1 flex-col;
+}
+
+.category-grid {
+  @apply grid grid-cols-2 gap-2.5 py-1;
+}
+
+.category-option {
+  @apply relative flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/70 bg-background px-3 py-2.5 text-left transition-all hover:border-border hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+
+  &--selected {
+    @apply border-primary bg-primary/5 ring-1 ring-primary hover:border-primary hover:bg-primary/10;
+  }
+
+  &__icon {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-full;
+  }
+
+  &__label {
+    @apply min-w-0 flex-1 truncate text-sm font-medium text-foreground;
+  }
+
+  &__check {
+    @apply flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground;
+  }
+}

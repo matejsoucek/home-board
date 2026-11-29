@@ -1,0 +1,52 @@
+<!-- Author: Filip Vondrák (xvondr00) -->
+
+<div class="category-picker">
+  <hlm-sheet-header class="flex-row items-center gap-2.5 p-0 pb-4 pr-8 text-left">
+    @if (showBackButton()) {
+      <button
+        hlmBtn
+        variant="outline"
+        size="icon-sm"
+        type="button"
+        aria-label="Zpět"
+        (click)="backClick.emit()"
+      >
+        <ng-icon name="lucideArrowLeft" class="size-4" />
+      </button>
+    }
+    <h2 class="text-xl font-bold">{{ title() }}</h2>
+  </hlm-sheet-header>
+
+  <div class="category-grid" role="group" aria-label="Kategorie platby">
+    @for (category of categories; track category.value) {
+      <button
+        type="button"
+        class="category-option"
+        [class.category-option--selected]="selectedCategory() === category.value"
+        [attr.aria-pressed]="selectedCategory() === category.value"
+        (click)="selectCategory(category.value)"
+      >
+        <div [class]="'category-option__icon ' + category.iconContainerClass">
+          <ng-icon [name]="category.icon" class="size-5" />
+        </div>
+        <span class="category-option__label">{{ category.label }}</span>
+        @if (selectedCategory() === category.value) {
+          <span class="category-option__check">
+            <ng-icon name="lucideCheck" class="size-3.5" />
+          </span>
+        }
+      </button>
+    }
+  </div>
+
+  <hlm-sheet-footer class="mt-auto p-0 pt-4">
+    <button
+      hlmBtn
+      type="button"
+      class="w-full h-11 text-base font-semibold"
+      (click)="confirmClick.emit()"
+    >
+      {{ confirmLabel() }}
+    </button>
+  </hlm-sheet-footer>
+</div>

@@ -24,4 +24,12 @@
   &__info-value {
     @apply mt-0.5 truncate text-sm font-semibold text-foreground;
   }
+
+  &__category-icon {
+    @apply flex size-5 shrink-0 items-center justify-center rounded-full;
+  }
+
+  &__category-sheet {
+    @apply mx-auto max-w-lg rounded-t-3xl border-t border-border p-6 shadow-2xl max-h-[85vh] overflow-y-auto;
+  }
 }

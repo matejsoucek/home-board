@@ -9,6 +9,7 @@ import {
   UserBalanceDetailResponse,
   UserBalanceResponse,
 } from '../models/finances.model';
+import { PaymentCategoryValue } from '../models/payment-category.model';
 import { User } from '../models/user.model';
 import { API_URL } from '../tokens/api-url.token';
 
@@ -26,6 +27,7 @@ export interface CreatePaymentRequest {
   totalAmount: number;
   paidById: string;
   userIds: string[];
+  category: PaymentCategoryValue;
 }
 
 export interface UpdatePaymentRequest {
@@ -34,7 +36,7 @@ export interface UpdatePaymentRequest {
   paidById: string;
   userIds: string[];
   name?: string;
-  category?: string;
+  category?: PaymentCategoryValue;
 }
 
 @Service()

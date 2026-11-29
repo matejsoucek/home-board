@@ -21,6 +21,7 @@ import {
 import { CzkPipe } from '../../pipes/czk.pipe';
 import { AuthService } from '../../services/auth-service';
 import { CreatePaymentRequest, FinancesService } from '../../services/finances-service';
+import {getPaymentCategoryMeta, PAYMENT_CATEGORY_ICONS, PaymentCategoryMeta} from '../../models/payment-category.model';
 
 export interface PaymentDayGroup {
   dateLabel: string;
@@ -41,6 +42,7 @@ export interface PaymentDayGroup {
   ],
   providers: [
     provideIcons({
+      ...PAYMENT_CATEGORY_ICONS,
       lucideReceipt,
     }),
   ],
@@ -130,6 +132,10 @@ export class FinancesPage {
     return DataState.Empty;
   });
 
+  public getPaymentCategoryMeta(category: string): PaymentCategoryMeta {
+    return getPaymentCategoryMeta(category);
+  }
+
   protected onPaymentAdded(request: CreatePaymentRequest): void {
     this.financesService.createPayment(request).subscribe({
       next: (): void => {
@@ -147,6 +153,7 @@ export class FinancesPage {
         if (p.id !== updatedDetail.id) return p;
         return {
           ...p,
+          category: updatedDetail.category,
           totalAmount: updatedDetail.totalAmount,
           paidBy: updatedDetail.paidBy,
           userBalance: updatedDetail.userBalance,

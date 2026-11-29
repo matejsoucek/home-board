@@ -1,5 +1,6 @@
 // Author: Filip Vondrák (xvondr00)
 
+import { PaymentCategoryValue } from './payment-category.model';
 import { User } from './user.model';
 
 export interface PaymentResponse {
@@ -53,10 +54,12 @@ export interface AddPaymentFormModel {
   name: string;
   amount: number | null;
   userIds: string[];
+  category: PaymentCategoryValue;
 }
 
 export interface EditPaymentFormModel {
   amount: number | null;
   paidById: string;
   userIds: string[];
+  category: PaymentCategoryValue;
 }

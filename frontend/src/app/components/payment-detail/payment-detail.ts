@@ -18,10 +18,11 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FieldTree, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideLoaderCircle } from '@ng-icons/lucide';
+import { lucideCheck, lucideChevronRight, lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { debounceTime, filter, switchMap, tap } from 'rxjs';
 import { DataState } from '../../enums/data-state.model';
 import {
@@ -31,9 +32,16 @@ import {
   PaymentShareResponse,
   UserBalanceResponse,
 } from '../../models/finances.model';
+import {
+  getPaymentCategoryMeta,
+  PAYMENT_CATEGORY_ICONS,
+  PaymentCategoryMeta,
+  PaymentCategoryValue,
+} from '../../models/payment-category.model';
 import { CzkPipe } from '../../pipes/czk.pipe';
 import { AuthService } from '../../services/auth-service';
 import { FinancesService, UpdatePaymentRequest } from '../../services/finances-service';
+import { PaymentCategoryPicker } from '../payment-category-picker/payment-category-picker';
 import { UserSelectionList } from '../user-selection-list/user-selection-list';
 
 @Component({
@@ -43,15 +51,19 @@ import { UserSelectionList } from '../user-selection-list/user-selection-list';
     HlmButtonImports,
     HlmInputImports,
     HlmSelectImports,
+    HlmSheetImports,
     FormField,
     FormRoot,
+    PaymentCategoryPicker,
     UserSelectionList,
     NgIcon,
   ],
   providers: [
     provideIcons({
+      ...PAYMENT_CATEGORY_ICONS,
       lucideLoaderCircle,
       lucideCheck,
+      lucideChevronRight,
     }),
   ],
   templateUrl: './payment-detail.html',
@@ -84,6 +96,7 @@ export class PaymentDetail implements OnInit {
       amount: d?.totalAmount ?? null,
       paidById: d?.paidBy.id ?? '',
       userIds: d?.shares.map((s: PaymentShareResponse): string => s.userId) ?? [],
+      category: getPaymentCategoryMeta(d?.category).value,
     };
   });
 
@@ -92,6 +105,7 @@ export class PaymentDetail implements OnInit {
     min(schema.amount, 0.01);
     required(schema.paidById);
     minLength(schema.userIds, 1);
+    required(schema.category);
   });
 
   protected readonly canSave: Signal<boolean> = computed<boolean>(() => {
@@ -107,6 +121,10 @@ export class PaymentDetail implements OnInit {
   };
 
   /* Computed */
+  protected readonly displayCategoryMeta: Signal<PaymentCategoryMeta> = computed<PaymentCategoryMeta>(() => {
+    return getPaymentCategoryMeta(this.editModel().category);
+  });
+
   protected readonly displayTotalAmount: Signal<number> = computed<number>(() => {
     return this.editModel().amount ?? 0;
   });
@@ -158,6 +176,7 @@ export class PaymentDetail implements OnInit {
             paidById: model.paidById,
             userIds: model.userIds,
             name: this.detail()?.name,
+            category: model.category,
           };
 
           return this.financesService.updatePayment(request).pipe(
@@ -215,6 +234,7 @@ export class PaymentDetail implements OnInit {
 
     if (model.amount !== d.totalAmount) return true;
     if (model.paidById !== d.paidBy.id) return true;
+    if (model.category !== getPaymentCategoryMeta(d.category).value) return true;
 
     const currentSharesUserIds = d.shares.map((s: PaymentShareResponse): string => s.userId);
     if (model.userIds.length !== currentSharesUserIds.length) return true;
@@ -261,6 +281,7 @@ export class PaymentDetail implements OnInit {
 
     const updated: PaymentDetailResponse = {
       ...d,
+      category: model.category,
       totalAmount: model.amount,
       paidBy: paidUser ?? d.paidBy,
       shares: updatedShares,
@@ -284,6 +305,13 @@ export class PaymentDetail implements OnInit {
     this.editModel.update((m: EditPaymentFormModel): EditPaymentFormModel => ({
       ...m,
       userIds,
+    }));
+  }
+
+  protected onCategoryChange(category: PaymentCategoryValue): void {
+    this.editModel.update((m: EditPaymentFormModel): EditPaymentFormModel => ({
+      ...m,
+      category,
     }));
   }
 }

@@ -3,7 +3,15 @@ using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Configuration;
 using ITUHomeBoard.Utils.LoggerMessages;
 
+#if !DEBUG
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+#else
 var builder = WebApplication.CreateBuilder(args);
+#endif
 
 // Add services to the container.
 builder.Services.InstallCoreServices();
@@ -61,8 +69,17 @@ app.UseCors("Frontend");
 
 app.UseHttpsRedirection();
 
+#if !DEBUG
+app.UseDefaultFiles();
+app.UseStaticFiles();
+#endif
+
 app.UseAuthorization();
 
 app.MapControllers();
+
+#if !DEBUG
+app.MapFallbackToFile("index.html");
+#endif
 
 app.Run();

@@ -3,6 +3,7 @@
 ENV_FILE := .env
 API_PROJECT = ITUHomeBoard.Api
 DATA_PROJECT = ITUHomeBoard.Models
+DEPLOY_DIR ?= deploy
 
 -include $(ENV_FILE)
 export
@@ -49,3 +50,19 @@ run-dev:
 seed-db: clean-db run-db db-update
 	cd backend && dotnet run --project $(API_PROJECT) --seed
 	make stop-db
+
+.PHONY: deploy
+deploy:
+	rm -rf $(DEPLOY_DIR)
+	mkdir -p $(DEPLOY_DIR)/wwwroot
+	cd frontend && pnpm run build
+	cp -r frontend/dist/itu-home-board/browser/. $(DEPLOY_DIR)/wwwroot/
+	dotnet publish backend/$(API_PROJECT)/$(API_PROJECT).csproj \
+		-c Release \
+		--use-current-runtime \
+		--self-contained true \
+		-p:PublishSingleFile=true \
+		-p:IncludeNativeLibrariesForSelfExtract=true \
+		-p:DebugType=None \
+		-p:DebugSymbols=false \
+		-o $(DEPLOY_DIR)

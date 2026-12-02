@@ -44,7 +44,7 @@ export class ListPage implements OnInit {
 
   protected readonly isCategoryFormOpen = signal(false);
 
-  protected readonly isPurchasePanelOpen = signal(false);
+  protected readonly isPurchaseConfirmOpen = signal(false);
 
   protected readonly editingItemId = signal<string | null>(null);
 
@@ -153,7 +153,7 @@ export class ListPage implements OnInit {
     const completed = await this.store.completePurchase();
 
     if (completed) {
-      this.isPurchasePanelOpen.set(false);
+      this.isPurchaseConfirmOpen.set(false);
     }
   }
 

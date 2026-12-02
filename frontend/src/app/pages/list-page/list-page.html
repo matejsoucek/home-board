@@ -1,6 +1,6 @@
 <!-- Author: Matěj Souček (xsoucem00) -->
 
-<section class="mx-auto flex h-dvh max-w-3xl flex-col p-6">
+<section class="mx-auto flex min-h-dvh max-w-3xl flex-col p-6">
   <h1 class="text-3xl font-bold">Nákupní seznam</h1>
   <p class="text-muted-foreground">Společné nákupy pro naši domácnost</p>
 
@@ -77,7 +77,7 @@
       }
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto pr-1">
+    <div class="flex-1">
       @for (group of store.groupedItems(); track group.category.id) {
         <h3 class="mt-4 text-sm text-muted-foreground">{{ group.category.name }}</h3>
         <ul class="mt-1 flex flex-col gap-1">
@@ -164,16 +164,10 @@
     </div>
 
     @if (store.selectedCount() > 0) {
-      <div class="flex flex-col gap-3 border-t pt-3">
+      <div class="sticky bottom-0 flex flex-col gap-3 border-t bg-background pt-3 pb-3">
         @if (isPurchaseConfirmOpen()) {
           <h2 class="font-medium">Dokončit nákup ({{ store.selectedCount() }})</h2>
-          <ul class="flex max-h-32 flex-col gap-1 overflow-y-auto text-sm">
-            @for (item of store.selectedItems(); track item.id) {
-              <li>
-                {{ item.name }} <span class="text-muted-foreground">· {{ item.quantity }} {{ unitLabels[item.unit] }}</span>
-              </li>
-            }
-          </ul>
+          <p class="text-sm">{{ purchaseSummary() }}</p>
           <p class="text-sm text-muted-foreground">Vybrané položky zmizí z aktivního seznamu.</p>
 
           @if (store.actionError()) {

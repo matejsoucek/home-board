@@ -46,6 +46,12 @@ export class ListPage implements OnInit {
 
   protected readonly isPurchaseConfirmOpen = signal(false);
 
+  protected readonly purchaseSummary = computed(() => {
+    const names = this.store.selectedItems().map((item) => item.name);
+    if (names.length <= 3) return names.join(', ');
+    return `${names.slice(0, 3).join(', ')} a ${names.length - 3} další`;
+  });
+
   protected readonly editingItemId = signal<string | null>(null);
 
   protected readonly editModel = signal({

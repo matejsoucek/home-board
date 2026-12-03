@@ -142,6 +142,7 @@ export class ShoppingListStore {
       return true;
     } catch {
       this.actionError.set('Položku se nepodařilo upravit.');
+      await this.refreshItems(list.id);
       return false;
     }
   }
@@ -158,6 +159,7 @@ export class ShoppingListStore {
       return true;
     } catch {
       this.actionError.set('Položku se nepodařilo smazat.');
+      await this.refreshItems(list.id);
       return false;
     }
   }
@@ -198,10 +200,16 @@ export class ShoppingListStore {
       this.selectedIds.set(new Set());
       return true;
     } catch {
-      this.actionError.set('Nákup se nepodařilo dokončit.');
+      this.actionError.set('Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.');
+      await this.refreshItems(list.id);
       return false;
     } finally {
       this.purchasing.set(false);
     }
+  }
+
+  private async refreshItems(listId: string): Promise<void> {
+    const items = await firstValueFrom(this.api.getItems(listId)).catch(() => null);
+    if (items) this.items.set(items);
   }
 }

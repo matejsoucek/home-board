@@ -3,71 +3,30 @@
 @reference "../../../styles.scss";
 
 :host {
-  @apply block h-dvh overflow-hidden bg-muted/40 transition-[padding] duration-300 ease-out;
-}
-
-:host(.has-sheet) {
-  @apply lg:pr-[28rem];
+  @apply block h-dvh overflow-hidden bg-muted/40;
 }
 
 .kanban {
-  @apply mx-auto flex h-full w-fit max-w-full min-w-[min(100%,64rem)] flex-col p-3 sm:p-6;
-
-  &.is-compact {
-    @apply w-full;
-  }
+  @apply mx-auto flex h-full w-full max-w-7xl flex-col p-3 sm:p-6;
 
   &__header {
     @apply flex items-center justify-between gap-3 px-1;
-  }
-
-  &__header-actions {
-    @apply flex shrink-0 items-center gap-2;
-  }
-
-  &__archive-toggle {
-    @apply relative h-11 gap-2 px-3 text-base sm:px-4;
-
-    &.is-active {
-      @apply border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100;
-    }
-  }
-
-  &__badge {
-    @apply rounded-full bg-violet-100 px-1.5 text-xs font-semibold text-violet-700;
-  }
-
-  &__button-label {
-    @apply hidden sm:inline;
   }
 
   &__title {
     @apply truncate text-2xl font-bold tracking-tight sm:text-3xl;
   }
 
-  &__subtitle {
-    @apply hidden text-base text-muted-foreground sm:block;
+  &__action {
+    transition: transform 200ms ease-in-out;
+  }
+
+  &__button-label {
+    @apply hidden sm:inline;
   }
 
   &__kbd {
     @apply ml-1 hidden rounded border border-primary-foreground/30 px-1.5 text-xs font-medium opacity-70 sm:inline;
-  }
-
-  &__stats {
-    @apply mt-4 grid shrink-0 grid-cols-3 gap-2 px-1 sm:mt-5 sm:gap-3;
-  }
-
-  &__filters {
-    @apply mt-3 flex shrink-0 items-center gap-2 overflow-x-auto px-1 py-1 sm:mt-4 sm:flex-wrap sm:overflow-visible;
-    scrollbar-width: none;
-
-    > * {
-      @apply shrink-0;
-    }
-  }
-
-  &__divider {
-    @apply mx-1 h-6 w-px bg-border;
   }
 
   &__error {
@@ -75,89 +34,33 @@
   }
 }
 
-.stat {
-  @apply flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-left shadow-xs transition-all sm:p-3;
-  @apply hover:-translate-y-px hover:border-foreground/15 hover:shadow-md;
-  @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
+.board {
+  @apply mt-4 min-h-0 flex-1 overflow-x-hidden overflow-y-scroll px-1 pt-1 pb-3 sm:mt-6;
+  scrollbar-gutter: stable;
 
-  &__icon {
-    @apply box-content hidden rounded-lg bg-muted p-2 text-muted-foreground transition-colors sm:block;
-    font-size: 1.25rem;
+  &__content {
+    transform-origin: 0 0;
+    transition: transform 200ms ease-in-out;
   }
 
-  &__value {
-    @apply block text-xl leading-none font-bold sm:text-2xl;
+  &__grid {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4;
   }
 
-  &__label {
-    @apply text-xs leading-tight text-muted-foreground sm:text-sm;
-  }
-
-  &.is-active {
-    @apply border-foreground/25 ring-2 ring-foreground/10;
-
-    .stat__icon {
-      @apply bg-primary text-primary-foreground;
-    }
-  }
-
-  &--alert {
-    @apply border-rose-200 bg-rose-50/60;
-
-    .stat__icon {
-      @apply bg-rose-100 text-rose-500;
-    }
-
-    .stat__value {
-      @apply text-rose-600;
-    }
-
-    &.is-active {
-      @apply border-rose-300 ring-rose-200;
-
-      .stat__icon {
-        @apply bg-rose-400 text-white;
-      }
-    }
+  &__empty {
+    @apply flex h-48 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border text-center text-sm text-muted-foreground;
   }
 }
 
-.filter-chip {
-  @apply inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium text-muted-foreground transition-colors;
-  @apply hover:border-foreground/20 hover:text-foreground;
-
-  &.is-active {
-    @apply border-primary bg-primary text-primary-foreground;
-  }
-}
-
-.filter-avatar {
-  @apply rounded-full opacity-60 transition-all hover:scale-110 hover:opacity-100;
-
-  &.is-active {
-    @apply opacity-100 ring-2 ring-primary ring-offset-2 ring-offset-background;
+@media (prefers-reduced-motion: reduce) {
+  .kanban__action,
+  .board__content {
+    transition: none;
   }
 }
 
 :host {
-  button:not(:disabled),
-  [role='button'],
-  [role='radio'] {
+  button:not(:disabled) {
     @apply cursor-pointer;
   }
-
-  button:disabled {
-    @apply cursor-not-allowed;
-  }
-}
-
-@keyframes view-enter {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-}
-
-.view-enter {
-  animation: view-enter 260ms ease-out;
 }

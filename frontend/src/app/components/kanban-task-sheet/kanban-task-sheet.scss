@@ -62,14 +62,6 @@
     @apply rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 content-['změněno'];
   }
 
-  &__deadline {
-    @apply flex items-center gap-2;
-  }
-
-  &__chips {
-    @apply flex flex-wrap gap-2;
-  }
-
   &__textarea {
     @apply h-auto min-h-28 resize-y py-2 text-base;
   }
@@ -99,65 +91,9 @@
   }
 }
 
-.person-chip {
-  @apply inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background pr-4 pl-1.5 text-base transition-colors;
-  @apply hover:bg-muted;
-
-  &.is-selected {
-    @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90;
-  }
-}
-
-.preset-chip {
-  @apply h-10 rounded-full border border-dashed border-border px-4 text-sm font-medium text-muted-foreground transition-colors;
-  @apply hover:border-solid hover:border-foreground/30 hover:text-foreground;
-
-  &.is-active {
-    @apply border-solid border-primary bg-primary text-primary-foreground;
-  }
-
-  &--ghost {
-    @apply border-transparent text-muted-foreground hover:border-transparent hover:text-rose-600;
-  }
-}
-
-.column-picker {
-  @apply flex flex-wrap items-center gap-1.5;
-
-  &__option {
-    @apply inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl border border-border bg-background px-4 text-base font-medium text-muted-foreground transition-all;
-    @apply hover:-translate-y-px hover:border-foreground/25 hover:text-foreground;
-    @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
-
-    &.is-selected {
-      @apply border-primary bg-primary text-primary-foreground shadow-sm hover:text-primary-foreground;
-    }
-
-    &.is-done:not(.is-selected) {
-      @apply text-emerald-700;
-    }
-
-    &.is-done.is-selected {
-      @apply border-emerald-300 bg-emerald-50 text-emerald-700;
-    }
-  }
-
-  &__now {
-    @apply rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground;
-  }
-
-  &__arrow {
-    @apply text-sm text-muted-foreground/50;
-  }
-}
-
-.task-sheet__hint {
-  @apply text-sm text-muted-foreground;
-}
-
 .task-sheet {
   button:not(:disabled),
-  [role='radio'] {
+  [role='button'] {
     @apply cursor-pointer;
   }
 

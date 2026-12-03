@@ -18,9 +18,7 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
     public DbSet<PaymentEntity> Payments => Set<PaymentEntity>();
     public DbSet<PaymentShareEntity> PaymentShares => Set<PaymentShareEntity>();
 
-    public DbSet<KanbanColumn> KanbanColumns => Set<KanbanColumn>();
     public DbSet<KanbanTask> KanbanTasks => Set<KanbanTask>();
-    public DbSet<KanbanTaskAssignee> KanbanTaskAssignees => Set<KanbanTaskAssignee>();
 
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
 
@@ -75,30 +73,9 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
 
         modelBuilder.Entity<KanbanTask>(entity =>
         {
-            entity.HasOne(task => task.Column)
-                .WithMany(column => column.Tasks)
-                .HasForeignKey(task => task.ColumnId)
-                .OnDelete(DeleteBehavior.Restrict);
-
             entity.HasOne(task => task.CreatedBy)
                 .WithMany()
                 .HasForeignKey(task => task.CreatedById)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        modelBuilder.Entity<KanbanTaskAssignee>(entity =>
-        {
-            entity.HasIndex(assignee => new { assignee.TaskId, assignee.UserId })
-                .IsUnique();
-
-            entity.HasOne(assignee => assignee.Task)
-                .WithMany(task => task.Assignees)
-                .HasForeignKey(assignee => assignee.TaskId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(assignee => assignee.User)
-                .WithMany()
-                .HasForeignKey(assignee => assignee.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

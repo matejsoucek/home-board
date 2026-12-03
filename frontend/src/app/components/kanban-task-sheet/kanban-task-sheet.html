@@ -40,7 +40,7 @@
 
       <form class="task-sheet__form" [formRoot]="taskForm" (submit)="onSubmit($event)">
         <div class="task-sheet__field" [class.is-changed]="isChanged('title')">
-          <label hlmLabel for="task-title" class="task-sheet__label">Co je potřeba udělat</label>
+          <label hlmLabel for="task-title" class="task-sheet__label">Název</label>
           <input
             hlmInput
             id="task-title"
@@ -51,157 +51,12 @@
           />
         </div>
 
-        <div class="task-sheet__field" [class.is-changed]="isChanged('columnId')">
-          <span class="task-sheet__label" id="task-column-label">
-            {{ isEdit() ? 'Ve sloupci' : 'Kam zařadit' }}
-          </span>
-          <div class="column-picker" role="radiogroup" aria-labelledby="task-column-label">
-            @for (column of columns(); track column.id; let last = $last) {
-              <button
-                type="button"
-                role="radio"
-                class="column-picker__option"
-                [class.is-selected]="model().columnId === column.id"
-                [class.is-done]="column.isDone"
-                [attr.aria-checked]="model().columnId === column.id"
-                (click)="setColumn(column.id)"
-              >
-                @if (column.isDone) {
-                  <ng-icon name="lucideCircleCheck" />
-                }
-                <span class="truncate">{{ column.name }}</span>
-                @if (isEdit() && task()?.columnId === column.id && model().columnId !== column.id) {
-                  <span class="column-picker__now">teď</span>
-                }
-              </button>
-              @if (!last) {
-                <ng-icon name="lucideChevronRight" class="column-picker__arrow" />
-              }
-            }
-          </div>
-          @if (isEdit() && isChanged('columnId')) {
-            <p class="task-sheet__hint">
-              Po uložení se úkol přesune do „{{ selectedColumnName() }}“.
-            </p>
-          }
-        </div>
-
-        <div class="task-sheet__field" [class.is-changed]="isChanged('assigneeIds')">
-          <span class="task-sheet__label">Kdo to udělá</span>
-          <div class="task-sheet__chips">
-            @for (member of members(); track member.id) {
-              <button
-                type="button"
-                class="person-chip"
-                [class.is-selected]="isAssigned(member.id)"
-                [attr.aria-pressed]="isAssigned(member.id)"
-                (click)="toggleAssignee(member.id)"
-              >
-                <app-kanban-avatar [user]="member" size="md" />
-                <span>{{
-                  member.id === currentUserId() ? 'Já' : member.displayName.split(' ')[0]
-                }}</span>
-                @if (isAssigned(member.id)) {
-                  <ng-icon name="lucideCheck" />
-                }
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="task-sheet__field" [class.is-changed]="isChanged('deadline')">
-          <span class="task-sheet__label" id="task-deadline-label">Do kdy</span>
-          <div class="task-sheet__chips">
-            @for (preset of presets; track preset.id) {
-              <button
-                type="button"
-                class="preset-chip"
-                [class.is-active]="activePreset() === preset.id"
-                [attr.aria-pressed]="activePreset() === preset.id"
-                (click)="setDeadlinePreset(preset.id)"
-              >
-                {{ preset.label }}
-              </button>
-            }
-            @if (model().deadline) {
-              <button
-                type="button"
-                class="preset-chip preset-chip--ghost"
-                (click)="setDeadlinePreset(null)"
-              >
-                Bez termínu
-              </button>
-            }
-          </div>
-          <div class="task-sheet__deadline">
-            <hlm-date-picker
-              class="min-w-0 flex-1"
-              align="start"
-              [date]="deadlineDate()"
-              [formatDate]="formatDeadlineDay"
-              (dateChange)="setDeadlineDay($event)"
-            >
-              <hlm-date-picker-trigger
-                class="w-full"
-                buttonId="task-deadline"
-                aria-labelledby="task-deadline-label"
-              >
-                Vyber den
-              </hlm-date-picker-trigger>
-            </hlm-date-picker>
-            <hlm-select
-              class="w-32 shrink-0"
-              [value]="deadlineTime()"
-              (valueChange)="setDeadlineTime($event)"
-            >
-              <hlm-select-trigger class="w-full" aria-label="Čas">
-                <hlm-select-value placeholder="Čas" />
-              </hlm-select-trigger>
-              <hlm-select-content *hlmSelectPortal class="max-h-64">
-                @for (time of timeSlots(); track time) {
-                  <hlm-select-item [value]="time">{{ time }}</hlm-select-item>
-                }
-              </hlm-select-content>
-            </hlm-select>
-          </div>
-        </div>
-
-        <div class="task-sheet__field" [class.is-changed]="isChanged('weight')">
-          <span class="task-sheet__label">Náročnost</span>
-          <app-kanban-weight
-            size="lg"
-            interactive
-            showLabel
-            [value]="model().weight"
-            (valueChange)="setWeight($event)"
-          />
-        </div>
-
-        <div class="task-sheet__field" [class.is-changed]="isChanged('price')">
-          <label hlmLabel for="task-price" class="task-sheet__label">Cena</label>
-          <hlm-input-group class="h-11 sm:max-w-56">
-            <input
-              hlmInputGroupInput
-              id="task-price"
-              type="number"
-              step="any"
-              inputmode="decimal"
-              placeholder="0"
-              class="text-base"
-              [formField]="taskForm.price"
-            />
-            <hlm-input-group-addon align="inline-end">
-              <span hlmInputGroupText>Kč</span>
-            </hlm-input-group-addon>
-          </hlm-input-group>
-        </div>
-
         <div class="task-sheet__field" [class.is-changed]="isChanged('description')">
           <label hlmLabel for="task-description" class="task-sheet__label">Popis</label>
           <textarea
             hlmTextarea
             id="task-description"
-            rows="4"
+            rows="6"
             placeholder="Podrobnosti, postup, co koupit…"
             class="task-sheet__textarea"
             [formField]="taskForm.description"
@@ -211,8 +66,7 @@
         <hlm-sheet-footer class="task-sheet__footer">
           @if (warning() && isDirty()) {
             <div class="task-sheet__warning" role="alert">
-              <p class="font-semibold">Máš neuložené změny</p>
-              <p class="text-sm">Ulož je, nebo je zahoď.</p>
+              <p class="font-semibold">Neuložené změny</p>
             </div>
             <div class="flex w-full gap-2">
               <button
@@ -222,7 +76,7 @@
                 class="h-11 flex-1 border-rose-200 text-rose-700 hover:bg-rose-50"
                 (click)="discard()"
               >
-                Zahodit změny
+                Zrušit
               </button>
               <button
                 hlmBtn
@@ -240,40 +94,27 @@
                 <button
                   hlmBtn
                   type="button"
-                  class="h-11"
-                  [class.w-11]="!confirmingDelete()"
-                  [class.px-0]="!confirmingDelete()"
-                  [variant]="confirmingDelete() ? 'destructive' : 'ghost'"
-                  [title]="confirmingDelete() ? 'Klikni znovu pro smazání' : 'Smazat úkol'"
-                  [attr.aria-label]="confirmingDelete() ? 'Opravdu smazat' : 'Smazat úkol'"
-                  (click)="onDelete()"
+                  variant="ghost"
+                  class="h-11 w-11 px-0"
+                  title="Smazat úkol"
+                  aria-label="Smazat úkol"
+                  (click)="deleted.emit()"
                 >
                   <ng-icon name="lucideTrash2" />
-                  @if (confirmingDelete()) {
-                    Opravdu smazat?
-                  }
                 </button>
-                @if (!confirmingDelete()) {
-                  <button
-                    hlmBtn
-                    type="button"
-                    variant="ghost"
-                    class="h-11 w-11 px-0 hover:bg-violet-50 hover:text-violet-700"
-                    title="Přesunout do archivu"
-                    aria-label="Přesunout do archivu"
-                    (click)="onArchive()"
-                  >
-                    <ng-icon name="lucideArchive" />
-                  </button>
-                }
               }
               <span class="task-sheet__status" [class.is-dirty]="isDirty()">
                 {{ isDirty() ? 'Neuložené změny' : isEdit() ? 'Vše uloženo' : '' }}
               </span>
+              @if (isDirty()) {
+                <button hlmBtn type="button" variant="outline" class="h-11" (click)="discard()">
+                  Zrušit
+                </button>
+              }
               <button
                 hlmBtn
                 type="submit"
-                class="task-sheet__save h-11 min-w-36"
+                class="task-sheet__save h-11"
                 [class.is-highlighted]="canSave()"
                 [disabled]="!canSave() || saving()"
               >

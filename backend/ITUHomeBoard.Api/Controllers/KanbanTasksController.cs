@@ -12,6 +12,14 @@ namespace ITUHomeBoard.Api.Controllers;
 [Route("kanban/tasks")]
 public sealed class KanbanTasksController(KanbanTasksFacade facade) : ControllerBase
 {
+    [HttpGet]
+    [ProducesResponseType<List<KanbanTaskResponse>>(statusCode: StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetTasks(CancellationToken cancellationToken)
+    {
+        var tasks = await facade.GetTasks(cancellationToken);
+        return Ok(tasks);
+    }
+
     [HttpGet("{taskId:guid}")]
     [ProducesResponseType<KanbanTaskResponse>(statusCode: StatusCodes.Status200OK)]
     [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
@@ -33,7 +41,7 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         CancellationToken cancellationToken)
     {
         var task = await facade.CreateTask(request, cancellationToken);
-        if (task is null) return NotFound("Column or some of the users not found");
+        if (task is null) return NotFound($"User with id {request.CreatedById} not found");
         return StatusCode(StatusCodes.Status201Created, task);
     }
 
@@ -47,32 +55,6 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         CancellationToken cancellationToken)
     {
         var task = await facade.UpdateTask(taskId, request, cancellationToken);
-        if (task is null) return NotFound("Task or some of the users not found");
-        return Ok(task);
-    }
-
-    [HttpPut("{taskId:guid}/move")]
-    [ProducesResponseType<KanbanTaskResponse>(statusCode: StatusCodes.Status200OK)]
-    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> MoveTask(
-        Guid taskId,
-        [FromBody] MoveKanbanTaskRequest request,
-        CancellationToken cancellationToken)
-    {
-        var task = await facade.MoveTask(taskId, request, cancellationToken);
-        if (task is null) return NotFound("Task or column not found");
-        return Ok(task);
-    }
-
-    [HttpPut("{taskId:guid}/archive")]
-    [ProducesResponseType<KanbanTaskResponse>(statusCode: StatusCodes.Status200OK)]
-    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ArchiveTask(
-        Guid taskId,
-        [FromBody] ArchiveKanbanTaskRequest request,
-        CancellationToken cancellationToken)
-    {
-        var task = await facade.ArchiveTask(taskId, request, cancellationToken);
         if (task is null) return NotFound($"Task with id {taskId} not found");
         return Ok(task);
     }

@@ -6,21 +6,11 @@ namespace ITUHomeBoard.Models.Repositories.Interfaces;
 
 public interface IKanbanTaskRepository : IRepository<KanbanTask>
 {
+    Task<List<KanbanTask>> GetListAsync(
+        CancellationToken cancellationToken = default);
+
     Task<KanbanTask?> GetDetailAsync(
         Guid id,
         bool trackChanges = false,
-        CancellationToken cancellationToken = default);
-
-    Task<List<KanbanTask>> GetByColumnIdAsync(
-        Guid columnId,
-        bool trackChanges = false,
-        CancellationToken cancellationToken = default);
-
-    Task<List<KanbanTask>> GetArchivedByColumnIdAsync(
-        Guid columnId,
-        bool trackChanges = false,
-        CancellationToken cancellationToken = default);
-
-    Task<List<KanbanTask>> GetArchivedAsync(
         CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,4 @@
-// Author: Filip Vondrák (xvondr00)
+// Author: team
 
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';

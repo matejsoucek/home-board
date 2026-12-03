@@ -1,4 +1,4 @@
-// Author: Filip Vondrák (xvondr00)
+// Author: team
 
 import { Component, inject, input, InputSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';

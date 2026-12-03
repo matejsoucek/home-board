@@ -8,4 +8,6 @@ public sealed record CompleteShoppingPurchaseRequest
 {
     [MinLength(1)]
     [Required] public required List<Guid> ItemIds { get; init; }
+
+    public ShoppingPurchasePaymentRequest? Payment { get; init; }
 }

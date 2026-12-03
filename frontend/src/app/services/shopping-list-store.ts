@@ -7,8 +7,10 @@ import {
   ShoppingCategory,
   ShoppingItem,
   ShoppingList,
+  ShoppingPurchasePayment,
   UpdateShoppingItemRequest,
 } from '../models/shopping.model';
+import { User } from '../models/user.model';
 import { ShoppingApiService } from './shopping-api-service';
 
 const DEFAULT_CATEGORY_NAME = 'Ostatní';
@@ -25,6 +27,7 @@ export class ShoppingListStore {
   readonly list = signal<ShoppingList | null>(null);
   readonly categories = signal<ShoppingCategory[]>([]);
   readonly items = signal<ShoppingItem[]>([]);
+  readonly users = signal<User[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
@@ -71,14 +74,16 @@ export class ShoppingListStore {
     this.error.set(null);
 
     try {
-      const [lists, categories] = await Promise.all([
+      const [lists, categories, users] = await Promise.all([
         firstValueFrom(this.api.getLists()),
         firstValueFrom(this.api.getCategories()),
+        firstValueFrom(this.api.getUsers()),
       ]);
 
       const list = lists[0] ?? null;
       this.list.set(list);
       this.categories.set(categories);
+      this.users.set(users);
       this.items.set(list ? await firstValueFrom(this.api.getItems(list.id)) : []);
     } catch {
       this.error.set('Nákupní seznam se nepodařilo načíst.');
@@ -179,7 +184,7 @@ export class ShoppingListStore {
     );
   }
 
-  async completePurchase(): Promise<boolean> {
+  async completePurchase(payment?: ShoppingPurchasePayment): Promise<boolean> {
     const list = this.list();
     const purchasedIds = this.selectedItems().map((item) => item.id);
     if (!list || purchasedIds.length === 0) return false;
@@ -188,7 +193,7 @@ export class ShoppingListStore {
     this.actionError.set(null);
 
     try {
-      await firstValueFrom(this.api.completePurchase(list.id, purchasedIds));
+      await firstValueFrom(this.api.completePurchase(list.id, purchasedIds, payment));
       this.items.update((items) => items.filter((item) => !purchasedIds.includes(item.id)));
       this.selectedIds.set(new Set());
       return true;

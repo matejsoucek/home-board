@@ -62,7 +62,7 @@ public sealed class ShoppingItemsController(ShoppingItemsFacade facade) : Contro
         CancellationToken cancellationToken)
     {
         var completed = await facade.CompletePurchase(shoppingListId, request, cancellationToken);
-        if (!completed) return NotFound("Shopping list or some of the items not found");
+        if (!completed) return NotFound("Shopping list, some of the items or the payer not found");
         return NoContent();
     }
 }

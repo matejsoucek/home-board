@@ -46,3 +46,9 @@ export interface CreateShoppingItemRequest {
 }
 
 export type UpdateShoppingItemRequest = CreateShoppingItemRequest;
+
+export interface ShoppingPurchasePayment {
+  totalAmount: number;
+  paidById: string;
+  userIds: string[];
+}

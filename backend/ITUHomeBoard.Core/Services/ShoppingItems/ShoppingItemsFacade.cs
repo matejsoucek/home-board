@@ -1,8 +1,11 @@
 // Author: Matěj Souček (xsoucem00)
 
+using ITUHomeBoard.Core.Models.Requests.Finances;
 using ITUHomeBoard.Core.Models.Requests.ShoppingItems;
 using ITUHomeBoard.Core.Models.Responses.Generic;
+using ITUHomeBoard.Core.Services.Finances;
 using ITUHomeBoard.Models;
+using ITUHomeBoard.Models.Enums;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 
@@ -14,8 +17,11 @@ public sealed class ShoppingItemsFacade(
     IShoppingItemRepository shoppingItemRepository,
     IShoppingListRepository shoppingListRepository,
     IShoppingCategoryRepository shoppingCategoryRepository,
+    FinancesFacade financesFacade,
     ItuHomeBoardDbContext dbContext)
 {
+    private const int PaymentNameMaxLength = 150;
+
     public async Task<List<ShoppingItemResponse>?> GetShoppingItems(
         Guid shoppingListId,
         CancellationToken cancellationToken = default)
@@ -106,8 +112,33 @@ public sealed class ShoppingItemsFacade(
         if (items.Count != itemIds.Count) return false;
 
         await shoppingItemRepository.DeleteRangeAsync(items, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
-        return true;
+        if (request.Payment is null)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+
+        var payment = new CreatePaymentRequest
+        {
+            Name = CreatePaymentName(items),
+            TotalAmount = request.Payment.TotalAmount,
+            PaidById = request.Payment.PaidById,
+            UserIds = request.Payment.UserIds,
+            Category = PaymentCategory.Food
+        };
+
+        return await financesFacade.CreatePayment(payment, cancellationToken);
+    }
+
+    private static string CreatePaymentName(List<ShoppingItem> items)
+    {
+        var names = items.Select(item => item.Name).ToList();
+        var summary = names.Count <= 3
+            ? string.Join(", ", names)
+            : $"{string.Join(", ", names.Take(3))} a {names.Count - 3} další";
+
+        var name = $"Nákup: {summary}";
+        return name.Length <= PaymentNameMaxLength ? name : name[..PaymentNameMaxLength];
     }
 }

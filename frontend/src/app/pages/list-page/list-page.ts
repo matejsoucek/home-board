@@ -13,6 +13,7 @@ import {
   ShoppingItem,
   ShoppingUnit,
 } from '../../models/shopping.model';
+import { AuthService } from '../../services/auth-service';
 import { ShoppingListStore } from '../../services/shopping-list-store';
 
 const UNDO_TIMEOUT_MS = 5000;
@@ -57,6 +58,7 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
 })
 export class ListPage implements OnInit {
   protected readonly store = inject(ShoppingListStore);
+  private readonly authService = inject(AuthService);
 
   protected readonly unitLabels = SHOPPING_UNIT_LABELS;
   protected readonly units = Object.keys(SHOPPING_UNIT_LABELS) as ShoppingUnit[];
@@ -85,6 +87,18 @@ export class ListPage implements OnInit {
   protected readonly isCategoryFormOpen = signal(false);
 
   protected readonly isPurchaseConfirmOpen = signal(false);
+
+  protected readonly recordPayment = signal(true);
+
+  protected readonly paymentModel = signal({ totalAmount: 0, paidById: '' });
+
+  protected readonly paymentForm = form(this.paymentModel);
+
+  protected readonly canCompletePurchase = computed(
+    () =>
+      !this.recordPayment() ||
+      (this.paymentModel().totalAmount > 0 && this.paymentModel().paidById !== ''),
+  );
 
   protected readonly purchaseSummary = computed(() => {
     const names = this.store.selectedItems().map((item) => item.name);
@@ -289,8 +303,29 @@ export class ListPage implements OnInit {
     });
   }
 
+  protected openPurchaseConfirm(): void {
+    this.paymentModel.set({ totalAmount: 0, paidById: this.authService.user().id });
+    this.recordPayment.set(true);
+    this.isPurchaseConfirmOpen.set(true);
+  }
+
+  protected selectPayer(userId: string): void {
+    this.paymentModel.update((current) => ({ ...current, paidById: userId }));
+  }
+
   protected async onCompletePurchase(): Promise<void> {
-    const completed = await this.store.completePurchase();
+    if (!this.canCompletePurchase()) return;
+
+    const model = this.paymentModel();
+    const payment = this.recordPayment()
+      ? {
+          totalAmount: model.totalAmount,
+          paidById: model.paidById,
+          userIds: this.store.users().map((user) => user.id),
+        }
+      : undefined;
+
+    const completed = await this.store.completePurchase(payment);
 
     if (completed) {
       this.isPurchaseConfirmOpen.set(false);

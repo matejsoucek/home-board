@@ -294,20 +294,74 @@
           <p class="text-sm">{{ purchaseSummary() }}</p>
           <p class="text-sm text-muted-foreground">Vybrané položky zmizí z aktivního seznamu.</p>
 
+          <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              class="size-4 accent-neutral-900"
+              [checked]="recordPayment()"
+              (change)="recordPayment.set(!recordPayment())"
+            />
+            Zapsat do financí
+          </label>
+
+          @if (recordPayment()) {
+            <div class="flex flex-col gap-2 pl-6 text-sm">
+              <span class="flex items-center gap-2">
+                Cena
+                <input
+                  #priceInput
+                  hlmInput
+                  type="number"
+                  step="any"
+                  inputmode="decimal"
+                  class="h-9 w-28 text-right tabular-nums"
+                  aria-label="Cena nákupu"
+                  [formField]="paymentForm.totalAmount"
+                  (focus)="priceInput.select()"
+                />
+                Kč
+              </span>
+
+              <div class="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Kdo platil">
+                <span class="mr-1">Zaplatil(a)</span>
+                @for (user of store.users(); track user.id) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="rounded-full border px-3 py-1"
+                    [class.bg-primary]="user.id === paymentModel().paidById"
+                    [class.text-primary-foreground]="user.id === paymentModel().paidById"
+                    [attr.aria-checked]="user.id === paymentModel().paidById"
+                    (click)="selectPayer(user.id)"
+                  >
+                    {{ user.username }}
+                  </button>
+                }
+              </div>
+
+              <p class="text-muted-foreground">Částka se rozdělí rovným dílem mezi všechny členy domácnosti.</p>
+            </div>
+          }
+
           @if (store.actionError()) {
             <p class="text-red-600">{{ store.actionError() }}</p>
           }
 
           <div class="flex justify-end gap-2">
             <button hlmBtn variant="outline" type="button" (click)="isPurchaseConfirmOpen.set(false)">Zpět</button>
-            <button hlmBtn type="button" [disabled]="store.purchasing()" (click)="onCompletePurchase()">
+            <button
+              hlmBtn
+              type="button"
+              [disabled]="store.purchasing() || !canCompletePurchase()"
+              (click)="onCompletePurchase()"
+            >
               Uložit nákup
             </button>
           </div>
         } @else if (store.selectedCount() > 0) {
           <div class="flex items-center justify-end gap-4">
             <span class="text-sm">Vybráno položek: {{ store.selectedCount() }}</span>
-            <button hlmBtn type="button" (click)="isPurchaseConfirmOpen.set(true)">Dokončit nákup</button>
+            <button hlmBtn type="button" (click)="openPurchaseConfirm()">Dokončit nákup</button>
           </div>
         }
       </div>

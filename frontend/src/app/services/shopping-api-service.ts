@@ -9,8 +9,10 @@ import {
   ShoppingCategory,
   ShoppingItem,
   ShoppingList,
+  ShoppingPurchasePayment,
   UpdateShoppingItemRequest,
 } from '../models/shopping.model';
+import { User } from '../models/user.model';
 
 @Service()
 export class ShoppingApiService {
@@ -55,9 +57,18 @@ export class ShoppingApiService {
     return this.http.delete<void>(`${this.apiUrl}/shopping-lists/${listId}/items/${itemId}`);
   }
 
-  completePurchase(listId: string, itemIds: string[]): Observable<void> {
+  completePurchase(
+    listId: string,
+    itemIds: string[],
+    payment?: ShoppingPurchasePayment,
+  ): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/shopping-lists/${listId}/items/purchase`, {
       itemIds,
+      payment,
     });
+  }
+
+  getUsers(): Observable<User[]> {
+    return this.http.get<User[]>(`${this.apiUrl}/users`);
   }
 }

@@ -13,10 +13,6 @@ import { PaymentCategoryValue } from '../models/payment-category.model';
 import { User } from '../models/user.model';
 import { API_URL } from '../tokens/api-url.token';
 
-export interface GetUserRequest {
-  user: Signal<User | undefined | null>;
-}
-
 export interface GetPaymentDetailRequest {
   paymentId: string;
   userId?: string;
@@ -44,19 +40,14 @@ export class FinancesService {
   private readonly http: HttpClient = inject(HttpClient);
   private readonly apiUrl: string = inject(API_URL);
 
-  public getPayments(params: GetUserRequest): HttpResourceRef<PaymentResponse[]> {
+  public createPaymentsResource(userId: Signal<string>): HttpResourceRef<PaymentResponse[]> {
     return httpResource<PaymentResponse[]>(
-      () => {
-        const user: User | null | undefined = params.user();
-        if (!user) return undefined;
-
-        return {
-          url: `${this.apiUrl}/finances`,
-          params: {
-            userId: String(user.id),
-          },
-        };
-      },
+      () => ({
+        url: `${this.apiUrl}/finances`,
+        params: {
+          userId: userId(),
+        },
+      }),
       {
         defaultValue: [],
       },
@@ -69,12 +60,16 @@ export class FinancesService {
     });
   }
 
+  public createPayment(request: CreatePaymentRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/finances`, request);
+  }
+
   public updatePayment(request: UpdatePaymentRequest): Observable<void> {
     const { paymentId, ...body } = request;
     return this.http.put<void>(`${this.apiUrl}/finances/${paymentId}`, body, {});
   }
 
-  public getUsersBalances(): HttpResourceRef<UserBalanceResponse[]> {
+  public createUsersBalancesResource(): HttpResourceRef<UserBalanceResponse[]> {
     return httpResource<UserBalanceResponse[]>(
       () => `${this.apiUrl}/finances/users`,
       {
@@ -83,21 +78,12 @@ export class FinancesService {
     );
   }
 
-  public getUserDetailedBalance(params: GetUserRequest): HttpResourceRef<UserBalanceDetailResponse | null> {
+  public createUserDetailedBalanceResource(userId: Signal<string>): HttpResourceRef<UserBalanceDetailResponse | null> {
     return httpResource<UserBalanceDetailResponse | null>(
-      () => {
-        const user: User | null | undefined = params.user();
-        if (!user) return undefined;
-
-        return `${this.apiUrl}/finances/users/${user.id}`;
-      },
+      () => `${this.apiUrl}/finances/users/${userId()}`,
       {
         defaultValue: null,
       },
     );
-  }
-
-  public createPayment(request: CreatePaymentRequest): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/finances`, request);
   }
 }

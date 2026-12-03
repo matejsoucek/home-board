@@ -78,9 +78,9 @@
                   <hlm-select-value placeholder="Vyberte plátce" />
                 </hlm-select-trigger>
                 <hlm-select-content *hlmSelectPortal class="max-h-56">
-                  @for (u of usersBalances(); track u.id) {
-                    <hlm-select-item [value]="u.id">
-                      {{ u.id === authService.user()?.id ? 'Vy (' + u.username + ')' : u.username }}
+                  @for (user of financesStore.usersBalances.value(); track user.id) {
+                    <hlm-select-item [value]="user.id">
+                      {{ user.id === authService.user()?.id ? 'Vy (' + user.username + ')' : user.username }}
                     </hlm-select-item>
                   }
                 </hlm-select-content>
@@ -99,7 +99,7 @@
           <!-- Targeted users scrollable selection -->
           <div class="rounded-xl border border-border/60 bg-background/60 p-3 sm:p-4">
             <app-user-selection-list
-              [users]="usersBalances()"
+              [users]="financesStore.usersBalances.value()"
               [selectedUserIds]="displayUserIds()"
               (selectedUserIdsChange)="onUserIdsChange($event)"
               [showSelectAll]="true"

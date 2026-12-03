@@ -9,7 +9,7 @@
   </div>
 
   <!-- Current user detailed balance accordion -->
-  @if (currentUserBalance(); as myBalance) {
+  @if (store.currentUserBalance.value(); as myBalance) {
     <hlm-accordion class="my-balance">
       <hlm-accordion-item>
         <hlm-accordion-trigger>
@@ -93,7 +93,7 @@
   <!-- Users balances compact overview card -->
   <hlm-card class="mt-3 w-full shrink-0 shadow-xs py-0 gap-0" size="sm">
     <div hlmCardContent class="p-0">
-      @switch (usersBalancesState()) {
+      @switch (store.usersBalances.state()) {
         @case (DataState.Loading) {
           <div class="flex items-center justify-center p-4 text-xs text-muted-foreground">
             Načítám bilance uživatelů…
@@ -114,8 +114,8 @@
 
         @case (DataState.Success) {
           <div class="divide-y divide-border/60">
-            @for (user of usersBalances(); track user.id) {
-              @if (user.id !== this.authService.user().id) {
+            @for (user of store.usersBalances.value(); track user.id) {
+              @if (user.id !== authService.user().id) {
                 <div class="user-row">
                   <!-- Left: Profile picture + username -->
                   <div class="user-row__profile">
@@ -153,14 +153,14 @@
   </hlm-card>
 
   <!-- Button for adding payment with bottom sheet component -->
-  <app-add-payment-sheet [usersBalances]="usersBalances()" (paymentAdded)="onPaymentAdded($event)" />
+  <app-add-payment-sheet [usersBalances]="store.usersBalances.value()" (paymentAdded)="onPaymentAdded($event)" />
 
   <!-- Separator between top summary and payments list -->
   <hlm-separator class="my-6 shrink-0" />
 
   <!-- Payments list container -->
   <div id="payments-list" class="payments-list">
-    @switch (paymentsState()) {
+    @switch (store.payments.state()) {
       @case (DataState.Loading) {
         <div class="loading-state">
           <p>Načítám platby…</p>
@@ -170,7 +170,7 @@
       @case (DataState.Error) {
         <div class="error-state">
           <p>Nepodařilo se načíst seznam plateb.</p>
-          <button hlmBtn variant="outline" size="sm" (click)="reloadPayments()">Zkusit znovu</button>
+          <button hlmBtn variant="outline" size="sm" (click)="store.reload()">Zkusit znovu</button>
         </div>
       }
 
@@ -211,7 +211,7 @@
 
                         <!-- User share -->
                         @if (payment.userBalance !== null) {
-                          @if (payment.paidBy.id !== this.authService.user().id) {
+                          @if (payment.paidBy.id !== authService.user().id) {
                             @if (payment.userBalance) {
                               <div class="payment-item__balance balance-negative">
                                 <span class="payment-item__balance-label">
@@ -242,12 +242,7 @@
 
                     <!-- Payment item detail -->
                     <hlm-accordion-content>
-                      <app-payment-detail
-                        [paymentId]="payment.id"
-                        [initialPayment]="payment"
-                        [usersBalances]="usersBalances()"
-                        (paymentUpdated)="onPaymentUpdated($event)"
-                      />
+                      <app-payment-detail [paymentId]="payment.id" />
                     </hlm-accordion-content>
                   </hlm-accordion-item>
                 }

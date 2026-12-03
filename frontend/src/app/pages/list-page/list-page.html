@@ -11,58 +11,82 @@
   } @else if (!store.list()) {
     <p class="mt-6 text-muted-foreground">Zatím neexistuje žádný nákupní seznam.</p>
   } @else {
-    <form class="mt-6 flex flex-col gap-3" [formRoot]="itemForm" (submit)="onAddItem($event)">
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="item-name">Položka</label>
-        <input hlmInput id="item-name" type="text" placeholder="Co doma chybí?" [formField]="itemForm.name" />
-      </div>
-
-      <div class="flex flex-wrap items-end gap-3">
-        <div class="flex w-24 flex-col gap-1.5">
-          <label hlmLabel for="item-quantity">Množství</label>
-          <input hlmInput id="item-quantity" type="number" step="any" [formField]="itemForm.quantity" />
+    <ng-template #addRow>
+      <form class="flex flex-col gap-2" [formRoot]="itemForm" (submit)="onAddItem($event)">
+        <div class="flex items-center gap-1">
+          <input
+            #addInput
+            hlmInput
+            type="text"
+            class="min-w-0 flex-1"
+            placeholder="Co doma chybí?"
+            aria-label="Název nové položky"
+            [formField]="itemForm.name"
+            (keydown.escape)="closeAddRow()"
+          />
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            aria-label="Ubrat množství"
+            [disabled]="itemModel().quantity <= quantityStep(itemModel().unit)"
+            (click)="changeNewQuantity(-1)"
+          >
+            <ng-icon name="lucideMinus" class="size-4" />
+          </button>
+          <span class="flex items-center gap-1 text-sm">
+            <input
+              type="number"
+              step="any"
+              inputmode="decimal"
+              class="w-14 rounded-md bg-transparent px-1 text-right tabular-nums"
+              aria-label="Množství nové položky"
+              [formField]="itemForm.quantity"
+            />
+            {{ unitLabels[itemModel().unit] }}
+          </span>
+          <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Přidat množství" (click)="changeNewQuantity(1)">
+            <ng-icon name="lucidePlus" class="size-4" />
+          </button>
+          <button hlmBtn type="submit" [disabled]="!canAddItem()">Přidat</button>
+          @if (addingToCategoryId()) {
+            <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Zavřít" (click)="closeAddRow()">
+              <ng-icon name="lucideX" class="size-4" />
+            </button>
+          }
         </div>
 
-        <div class="flex w-28 flex-col gap-1.5">
-          <label hlmLabel for="item-unit">Jednotka</label>
-          <select hlmInput id="item-unit" [formField]="itemForm.unit">
+        @if (itemModel().name.trim() !== '') {
+          <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Jednotka">
             @for (unit of units; track unit) {
-              <option [value]="unit">{{ unitLabels[unit] }}</option>
+              <button
+                type="button"
+                role="radio"
+                class="rounded-full border px-3 py-1 text-sm"
+                [class.bg-primary]="unit === itemModel().unit"
+                [class.text-primary-foreground]="unit === itemModel().unit"
+                [attr.aria-checked]="unit === itemModel().unit"
+                (click)="selectUnit(unit)"
+              >
+                {{ unitLabels[unit] }}
+              </button>
             }
-          </select>
-        </div>
-
-        <div class="flex min-w-40 flex-1 flex-col gap-1.5">
-          <label hlmLabel for="item-category">Kategorie</label>
-          <select hlmInput id="item-category" [formField]="itemForm.categoryId">
-            @for (category of store.categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
-            }
-          </select>
-        </div>
-
-        <button hlmBtn variant="outline" type="button" (click)="isCategoryFormOpen.set(true)">+ Nová</button>
-        <button hlmBtn type="submit" [disabled]="!canAddItem()">+ Přidat</button>
-      </div>
-    </form>
-
-    @if (isCategoryFormOpen()) {
-      <form
-        class="mt-3 flex flex-col gap-3 rounded-xl border p-4"
-        [formRoot]="categoryForm"
-        (submit)="onCreateCategory($event)"
-      >
-        <h3 class="font-medium">Nová kategorie</h3>
-        <div class="flex flex-col gap-1.5">
-          <label hlmLabel for="category-name">Název kategorie</label>
-          <input hlmInput id="category-name" type="text" [formField]="categoryForm.name" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <button hlmBtn variant="outline" type="button" (click)="closeCategoryForm()">Zrušit</button>
-          <button hlmBtn type="submit" [disabled]="!canCreateCategory()">Vytvořit</button>
-        </div>
+          </div>
+        }
       </form>
-    }
+    </ng-template>
+
+    <div class="mt-6">
+      @if (addingToCategoryId()) {
+        <button hlmBtn variant="outline" type="button" class="w-full justify-start" (click)="closeAddRow()">
+          <ng-icon name="lucidePlus" class="size-4" />
+          Přidat položku
+        </button>
+      } @else {
+        <ng-container [ngTemplateOutlet]="addRow" />
+      }
+    </div>
 
     @if (store.actionError() && !isPurchaseConfirmOpen()) {
       <p class="mt-3 text-red-600">{{ store.actionError() }}</p>
@@ -78,94 +102,194 @@
     </div>
 
     <div class="flex-1">
-      @for (group of store.groupedItems(); track group.category.id) {
-        <h3 class="mt-4 text-sm text-muted-foreground">{{ group.category.name }}</h3>
-        <ul class="mt-1 flex flex-col gap-1">
-          @for (item of group.items; track item.id) {
-            @if (editingItemId() === item.id) {
-              <li>
-                <form
-                  class="flex flex-col gap-3 rounded-xl border p-4"
-                  [formRoot]="editForm"
-                  (submit)="onSaveEdit($event)"
+      @if (store.itemCount() > 0) {
+        <div cdkDropListGroup>
+          @for (group of store.groupedItems(); track group.category.id) {
+            <div class="mt-4 flex items-center justify-between">
+              <h3 class="text-sm text-muted-foreground">{{ group.category.name }}</h3>
+              <button
+                hlmBtn
+                variant="ghost"
+                size="icon-xs"
+                type="button"
+                [attr.aria-label]="'Přidat do kategorie ' + group.category.name"
+                (click)="openAddRow(group.category.id)"
+              >
+                <ng-icon name="lucidePlus" class="size-4" />
+              </button>
+            </div>
+            <ul
+              cdkDropList
+              class="mt-1 flex min-h-10 flex-col gap-1"
+              [cdkDropListData]="group.category.id"
+              (cdkDropListDropped)="onDrop($event)"
+            >
+              @for (item of group.items; track item.id) {
+                <li
+                  cdkDrag
+                  cdkDragLockAxis="y"
+                  class="flex items-center gap-1 rounded-md bg-muted pr-1"
+                  [cdkDragData]="item"
+                  (cdkDragEnded)="onDragEnded($event)"
                 >
-                  <h4 class="font-medium">Upravit položku</h4>
+                  <label class="flex cursor-pointer items-center self-stretch pl-3 pr-1">
+                    <input
+                      type="checkbox"
+                      class="size-4 accent-neutral-900"
+                      [attr.aria-label]="'Vybrat ' + item.name"
+                      [checked]="store.isSelected(item.id)"
+                      (change)="store.toggleSelection(item.id)"
+                    />
+                  </label>
 
-                  <div class="flex flex-col gap-1.5">
-                    <label hlmLabel for="edit-name">Položka</label>
-                    <input hlmInput id="edit-name" type="text" [formField]="editForm.name" />
-                  </div>
-
-                  <div class="flex flex-wrap items-end gap-3">
-                    <div class="flex w-24 flex-col gap-1.5">
-                      <label hlmLabel for="edit-quantity">Množství</label>
-                      <input hlmInput id="edit-quantity" type="number" step="any" [formField]="editForm.quantity" />
-                    </div>
-
-                    <div class="flex w-28 flex-col gap-1.5">
-                      <label hlmLabel for="edit-unit">Jednotka</label>
-                      <select hlmInput id="edit-unit" [formField]="editForm.unit">
-                        @for (unit of units; track unit) {
-                          <option [value]="unit">{{ unitLabels[unit] }}</option>
-                        }
-                      </select>
-                    </div>
-
-                    <div class="flex min-w-40 flex-1 flex-col gap-1.5">
-                      <label hlmLabel for="edit-category">Kategorie</label>
-                      <select hlmInput id="edit-category" [formField]="editForm.categoryId">
-                        @for (category of store.categories(); track category.id) {
-                          <option [value]="category.id">{{ category.name }}</option>
-                        }
-                      </select>
-                    </div>
-                  </div>
-
-                  <div class="flex flex-wrap gap-2">
-                    <button hlmBtn variant="destructive" type="button" (click)="onDeleteItem()">Smazat</button>
-                    <button hlmBtn variant="outline" type="button" class="ml-auto" (click)="cancelEdit()">
-                      Zrušit
+                  @if (editingItemId() === item.id) {
+                    <input
+                      #nameInput
+                      hlmInput
+                      type="text"
+                      class="mx-1 h-8 min-w-0 flex-1"
+                      aria-label="Název položky"
+                      [formField]="nameForm.name"
+                      (keydown.enter)="saveName(item)"
+                      (keydown.escape)="cancelRename()"
+                      (blur)="saveName(item)"
+                    />
+                  } @else {
+                    <button
+                      type="button"
+                      class="min-w-0 flex-1 truncate px-2 py-2 text-left font-medium"
+                      [attr.aria-label]="'Přejmenovat ' + item.name"
+                      (click)="startRename(item)"
+                    >
+                      {{ item.name }}
                     </button>
-                    <button hlmBtn type="submit" [disabled]="!canSaveEdit()">Uložit změny</button>
-                  </div>
-                </form>
-              </li>
-            } @else {
-              <li class="flex items-center rounded-md bg-muted pr-1">
-                <label class="flex flex-1 cursor-pointer items-center gap-3 px-3 py-1.5">
-                  <input
-                    type="checkbox"
-                    class="size-4 accent-neutral-900"
-                    [checked]="store.isSelected(item.id)"
-                    (change)="store.toggleSelection(item.id)"
-                  />
-                  <span>
-                    <span class="block font-medium">{{ item.name }}</span>
-                    <span class="block text-xs text-muted-foreground">{{ item.quantity }} {{ unitLabels[item.unit] }}</span>
+                  }
+
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    [attr.aria-label]="'Ubrat ' + item.name"
+                    [disabled]="item.quantity <= quantityStep(item.unit)"
+                    (click)="changeQuantity(item, -1)"
+                  >
+                    <ng-icon name="lucideMinus" class="size-4" />
+                  </button>
+                  @if (editingQuantityId() === item.id) {
+                    <span class="flex min-w-14 items-center justify-center gap-1 text-sm">
+                      <input
+                        #quantityInput
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        class="w-14 rounded-md border bg-background px-1 text-right tabular-nums"
+                        [attr.aria-label]="'Množství ' + item.name"
+                        [formField]="quantityForm.quantity"
+                        (keydown.enter)="saveQuantity(item)"
+                        (keydown.escape)="editingQuantityId.set(null)"
+                        (blur)="saveQuantity(item)"
+                      />
+                      {{ unitLabels[item.unit] }}
+                    </span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="min-w-14 text-center text-sm tabular-nums"
+                      [attr.aria-label]="'Změnit množství ' + item.name"
+                      (click)="startQuantityEdit(item)"
+                    >
+                      {{ item.quantity }} {{ unitLabels[item.unit] }}
+                    </button>
+                  }
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    [attr.aria-label]="'Přidat ' + item.name"
+                    (click)="changeQuantity(item, 1)"
+                  >
+                    <ng-icon name="lucidePlus" class="size-4" />
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    class="text-muted-foreground hover:text-red-600"
+                    [attr.aria-label]="'Smazat ' + item.name"
+                    (click)="deleteItem(item)"
+                  >
+                    <ng-icon name="lucideTrash2" class="size-4" />
+                  </button>
+
+                  <span
+                    cdkDragHandle
+                    class="flex cursor-grab items-center self-stretch px-1 text-muted-foreground"
+                    title="Přetažením přesuneš do jiné kategorie"
+                    (pointerdown)="isDragging.set(true)"
+                    (pointerup)="isDragging.set(false)"
+                  >
+                    <ng-icon name="lucideGripVertical" class="size-4" />
                   </span>
-                </label>
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  [attr.aria-label]="'Upravit ' + item.name"
-                  (click)="startEdit(item)"
-                >
-                  ✎
-                </button>
-              </li>
+                </li>
+              }
+            </ul>
+
+            @if (addingToCategoryId() === group.category.id) {
+              <div class="mt-1">
+                <ng-container [ngTemplateOutlet]="addRow" />
+              </div>
             }
           }
-        </ul>
-      } @empty {
+        </div>
+      } @else {
         <p class="mt-4 text-muted-foreground">Seznam je prázdný.</p>
+      }
+
+      @if (newEmptyCategory(); as category) {
+        <h3 class="mt-4 text-sm text-muted-foreground">{{ category.name }}</h3>
+        <div class="mt-1">
+          <ng-container [ngTemplateOutlet]="addRow" />
+        </div>
+      }
+
+      @if (isCategoryFormOpen()) {
+        <form class="mt-4 flex items-center gap-2" [formRoot]="categoryForm" (submit)="onCreateCategory($event)">
+          <input
+            #categoryInput
+            hlmInput
+            type="text"
+            class="h-9 min-w-0 flex-1"
+            placeholder="Název kategorie"
+            aria-label="Název nové kategorie"
+            [formField]="categoryForm.name"
+            (keydown.escape)="closeCategoryForm()"
+          />
+          <button hlmBtn size="sm" type="submit" [disabled]="!canCreateCategory()">Vytvořit</button>
+          <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Zrušit" (click)="closeCategoryForm()">
+            <ng-icon name="lucideX" class="size-4" />
+          </button>
+        </form>
+      } @else {
+        <button hlmBtn variant="ghost" size="sm" type="button" class="mt-4" (click)="isCategoryFormOpen.set(true)">
+          <ng-icon name="lucidePlus" class="size-4" />
+          Nová kategorie
+        </button>
       }
     </div>
 
-    @if (store.selectedCount() > 0) {
+    @if (store.selectedCount() > 0 || deletedItem()) {
       <div class="sticky bottom-0 flex flex-col gap-3 border-t bg-background pt-3 pb-3">
-        @if (isPurchaseConfirmOpen()) {
+        @if (deletedItem(); as deleted) {
+          <div class="flex items-center justify-between gap-4 text-sm">
+            <span>Položka „{{ deleted.name }}“ smazána.</span>
+            <button hlmBtn variant="outline" size="sm" type="button" (click)="undoDelete()">Vrátit</button>
+          </div>
+        }
+
+        @if (store.selectedCount() > 0 && isPurchaseConfirmOpen()) {
           <h2 class="font-medium">Dokončit nákup ({{ store.selectedCount() }})</h2>
           <p class="text-sm">{{ purchaseSummary() }}</p>
           <p class="text-sm text-muted-foreground">Vybrané položky zmizí z aktivního seznamu.</p>
@@ -180,12 +304,27 @@
               Uložit nákup
             </button>
           </div>
-        } @else {
+        } @else if (store.selectedCount() > 0) {
           <div class="flex items-center justify-end gap-4">
             <span class="text-sm">Vybráno položek: {{ store.selectedCount() }}</span>
             <button hlmBtn type="button" (click)="isPurchaseConfirmOpen.set(true)">Dokončit nákup</button>
           </div>
         }
+      </div>
+    }
+
+    @if (isDragging() && store.emptyCategories().length > 0) {
+      <div class="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 p-3 shadow-lg">
+        <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
+          @for (category of store.emptyCategories(); track category.id) {
+            <div
+              class="rounded-full border border-dashed px-4 py-2 text-sm hover:bg-muted"
+              [attr.data-drop-target]="category.id"
+            >
+              {{ category.name }}
+            </div>
+          }
+        </div>
       </div>
     }
   }

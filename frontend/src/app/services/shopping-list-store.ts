@@ -11,6 +11,8 @@ import {
 } from '../models/shopping.model';
 import { ShoppingApiService } from './shopping-api-service';
 
+const DEFAULT_CATEGORY_NAME = 'Ostatní';
+
 export interface ShoppingCategoryGroup {
   category: ShoppingCategory;
   items: ShoppingItem[];
@@ -50,6 +52,18 @@ export class ShoppingListStore {
         items: items.filter((item) => item.shoppingCategoryId === category.id),
       }))
       .filter((group) => group.items.length > 0);
+  });
+
+  readonly emptyCategories = computed(() => {
+    const usedIds = new Set(this.items().map((item) => item.shoppingCategoryId));
+    return this.categories().filter((category) => !usedIds.has(category.id));
+  });
+
+  readonly defaultCategoryId = computed(() => {
+    const categories = this.categories();
+    const defaultCategory =
+      categories.find((category) => category.name === DEFAULT_CATEGORY_NAME) ?? categories[0];
+    return defaultCategory?.id ?? null;
   });
 
   async load(): Promise<void> {
@@ -102,9 +116,18 @@ export class ShoppingListStore {
     }
   }
 
-  async updateItem(itemId: string, request: UpdateShoppingItemRequest): Promise<boolean> {
+  async updateItem(itemId: string, changes: Partial<UpdateShoppingItemRequest>): Promise<boolean> {
     const list = this.list();
-    if (!list) return false;
+    const existing = this.items().find((item) => item.id === itemId);
+    if (!list || !existing) return false;
+
+    const request: UpdateShoppingItemRequest = {
+      shoppingCategoryId: existing.shoppingCategoryId,
+      name: existing.name,
+      quantity: existing.quantity,
+      unit: existing.unit,
+      ...changes,
+    };
 
     this.actionError.set(null);
 

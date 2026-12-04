@@ -69,6 +69,9 @@ namespace ITUHomeBoard.Models.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -78,9 +81,6 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
-
-                    b.Property<DateTime?>("RemovedAtDate")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -92,6 +92,21 @@ namespace ITUHomeBoard.Models.Migrations
                     b.HasIndex("CreatedById");
 
                     b.ToTable("KanbanTasks");
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTaskAssignee", b =>
+                {
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TaskId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("KanbanTaskAssignees");
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
@@ -304,6 +319,25 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTaskAssignee", b =>
+                {
+                    b.HasOne("ITUHomeBoard.Models.Models.KanbanTask", "Task")
+                        .WithMany("Assignees")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Task");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
                 {
                     b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "PaidBy")
@@ -347,6 +381,11 @@ namespace ITUHomeBoard.Models.Migrations
                         .HasForeignKey("ShoppingListId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTask", b =>
+                {
+                    b.Navigation("Assignees");
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>

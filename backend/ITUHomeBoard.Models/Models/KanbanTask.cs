@@ -23,4 +23,8 @@ public sealed class KanbanTask : IEntity
     [Required] public required Guid CreatedById { get; set; }
 
     public UserEntity? CreatedBy { get; set; }
+
+    public DateTime? CompletedAt { get; set; }
+
+    public List<KanbanTaskAssignee> Assignees { get; set; } = [];
 }

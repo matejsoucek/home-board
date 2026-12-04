@@ -1,0 +1,6 @@
+<!-- Author: xbondao00 -->
+@if (user().profilePictureUrl; as url) {
+  <img [src]="url" [alt]="user().displayName" />
+} @else {
+  {{ initials() }}
+}

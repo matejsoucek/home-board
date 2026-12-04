@@ -20,18 +20,6 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         return Ok(tasks);
     }
 
-    [HttpGet("{taskId:guid}")]
-    [ProducesResponseType<KanbanTaskResponse>(statusCode: StatusCodes.Status200OK)]
-    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetTask(
-        Guid taskId,
-        CancellationToken cancellationToken)
-    {
-        var task = await facade.GetTask(taskId, cancellationToken);
-        if (task is null) return NotFound($"Task with id {taskId} not found");
-        return Ok(task);
-    }
-
     [HttpPost]
     [ProducesResponseType<KanbanTaskResponse>(statusCode: StatusCodes.Status201Created)]
     [ProducesResponseType(statusCode: StatusCodes.Status400BadRequest)]
@@ -41,7 +29,7 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         CancellationToken cancellationToken)
     {
         var task = await facade.CreateTask(request, cancellationToken);
-        if (task is null) return NotFound($"User with id {request.CreatedById} not found");
+        if (task is null) return NotFound("Some of the users not found");
         return StatusCode(StatusCodes.Status201Created, task);
     }
 
@@ -55,8 +43,20 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         CancellationToken cancellationToken)
     {
         var task = await facade.UpdateTask(taskId, request, cancellationToken);
-        if (task is null) return NotFound($"Task with id {taskId} not found");
+        if (task is null) return NotFound("Task or some of the users not found");
         return Ok(task);
+    }
+
+    [HttpPut("{taskId:guid}/complete")]
+    [ProducesResponseType(statusCode: StatusCodes.Status204NoContent)]
+    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CompleteTask(
+        Guid taskId,
+        CancellationToken cancellationToken)
+    {
+        var completed = await facade.CompleteTask(taskId, cancellationToken);
+        if (!completed) return NotFound($"Task with id {taskId} not found");
+        return NoContent();
     }
 
     [HttpDelete("{taskId:guid}")]

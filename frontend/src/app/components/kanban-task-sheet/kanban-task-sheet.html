@@ -4,7 +4,7 @@
     *hlmSheetPortal
     class="task-sheet"
     [showCloseButton]="false"
-    [class.has-warning]="warning() && isDirty()"
+    [class.has-warning]="showWarning()"
     (keydown.escape)="onEscape($event)"
   >
     <div
@@ -51,6 +51,27 @@
           />
         </div>
 
+        <div class="task-sheet__field" [class.is-changed]="isChanged('assigneeIds')">
+          <span class="task-sheet__label">Kdo to udělá</span>
+          <div class="task-sheet__people">
+            @for (member of members(); track member.id) {
+              <button
+                type="button"
+                class="person-chip"
+                [class.is-selected]="isAssigned(member.id)"
+                [attr.aria-pressed]="isAssigned(member.id)"
+                (click)="toggleAssignee(member.id)"
+              >
+                <app-kanban-avatar [user]="member" />
+                <span>{{ member.id === currentUserId() ? 'Já' : member.displayName }}</span>
+                @if (isAssigned(member.id)) {
+                  <ng-icon name="lucideCheck" />
+                }
+              </button>
+            }
+          </div>
+        </div>
+
         <div class="task-sheet__field" [class.is-changed]="isChanged('description')">
           <label hlmLabel for="task-description" class="task-sheet__label">Popis</label>
           <textarea
@@ -64,64 +85,41 @@
         </div>
 
         <hlm-sheet-footer class="task-sheet__footer">
-          @if (warning() && isDirty()) {
-            <div class="task-sheet__warning" role="alert">
-              <p class="font-semibold">Neuložené změny</p>
-            </div>
-            <div class="flex w-full gap-2">
-              <button
-                hlmBtn
-                type="button"
-                variant="outline"
-                class="h-11 flex-1 border-rose-200 text-rose-700 hover:bg-rose-50"
-                (click)="discard()"
-              >
-                Zrušit
-              </button>
-              <button
-                hlmBtn
-                type="submit"
-                class="task-sheet__save h-11 flex-1"
-                [class.is-highlighted]="canSave()"
-                [disabled]="!canSave() || saving()"
-              >
-                {{ isEdit() ? 'Uložit změny' : 'Přidat úkol' }}
-              </button>
-            </div>
-          } @else {
-            <div class="flex w-full items-center gap-2">
-              @if (isEdit()) {
-                <button
-                  hlmBtn
-                  type="button"
-                  variant="ghost"
-                  class="h-11 w-11 px-0"
-                  title="Smazat úkol"
-                  aria-label="Smazat úkol"
-                  (click)="deleted.emit()"
-                >
-                  <ng-icon name="lucideTrash2" />
-                </button>
-              }
-              <span class="task-sheet__status" [class.is-dirty]="isDirty()">
-                {{ isDirty() ? 'Neuložené změny' : isEdit() ? 'Vše uloženo' : '' }}
-              </span>
-              @if (isDirty()) {
-                <button hlmBtn type="button" variant="outline" class="h-11" (click)="discard()">
-                  Zrušit
-                </button>
-              }
-              <button
-                hlmBtn
-                type="submit"
-                class="task-sheet__save h-11"
-                [class.is-highlighted]="canSave()"
-                [disabled]="!canSave() || saving()"
-              >
-                {{ isEdit() ? 'Uložit změny' : 'Přidat úkol' }}
-              </button>
-            </div>
+          @if (isEdit()) {
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              class="h-11 w-11 px-0"
+              title="Smazat úkol"
+              aria-label="Smazat úkol"
+              (click)="deleted.emit()"
+            >
+              <ng-icon name="lucideTrash2" />
+            </button>
           }
+          <span
+            class="task-sheet__status"
+            [class.is-dirty]="isDirty()"
+            [class.is-warning]="showWarning()"
+            [attr.role]="showWarning() ? 'alert' : null"
+          >
+            {{ isDirty() ? 'Neuložené změny' : isEdit() ? 'Vše uloženo' : '' }}
+          </span>
+          @if (isDirty()) {
+            <button hlmBtn type="button" variant="outline" class="h-11" (click)="discard()">
+              Zrušit
+            </button>
+          }
+          <button
+            hlmBtn
+            type="submit"
+            class="task-sheet__save h-11"
+            [class.is-highlighted]="canSave()"
+            [disabled]="!canSave() || saving()"
+          >
+            {{ isEdit() ? 'Uložit změny' : 'Přidat úkol' }}
+          </button>
         </hlm-sheet-footer>
       </form>
     </div>

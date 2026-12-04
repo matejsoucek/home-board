@@ -18,13 +18,14 @@ import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import {
   KanbanCardPreviewState,
+  KanbanCardTask,
   KanbanTaskCard,
 } from '../../components/kanban-task-card/kanban-task-card';
 import {
   DRAFT_TASK_ID,
   KanbanTaskSheet,
 } from '../../components/kanban-task-sheet/kanban-task-sheet';
-import { KanbanTask, KanbanTaskDraft } from '../../models/kanban.model';
+import { KanbanTaskDraft } from '../../models/kanban.model';
 import { KanbanBoardStore } from '../../services/kanban-board-store';
 
 const SIDE_BY_SIDE_MIN_WIDTH = 1024;
@@ -57,7 +58,7 @@ export class KanbanPage implements OnInit {
 
   protected readonly editingTask = computed(() => {
     const taskId = this.editingTaskId();
-    return taskId ? this.store.findTask(taskId) : null;
+    return this.store.tasks().find((task) => task.id === taskId) ?? null;
   });
 
   private readonly preview = computed(() =>
@@ -66,17 +67,13 @@ export class KanbanPage implements OnInit {
 
   private readonly previewTaskId = computed(() => this.preview()?.task.id ?? null);
 
-  protected readonly boardTasks = computed<KanbanTask[]>(() => {
+  protected readonly boardTasks = computed<KanbanCardTask[]>(() => {
     const tasks = this.store.tasks();
     const preview = this.preview();
     if (!preview) return tasks;
 
-    const index = tasks.findIndex((task) => task.id === preview.task.id);
-    if (index < 0) return [...tasks, preview.task];
-
-    const next = [...tasks];
-    next[index] = preview.task;
-    return next;
+    if (!tasks.some((task) => task.id === preview.task.id)) return [preview.task, ...tasks];
+    return tasks.map((task) => (task.id === preview.task.id ? preview.task : task));
   });
 
   constructor() {
@@ -149,6 +146,10 @@ export class KanbanPage implements OnInit {
     await this.store.deleteTask(taskId);
   }
 
+  protected onTaskCompleted(taskId: string): void {
+    this.withLayoutTransition(() => void this.store.completeTask(taskId));
+  }
+
   protected onShortcut(event: KeyboardEvent): void {
     if (event.key !== 'n' && event.key !== 'N') return;
     if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
@@ -158,6 +159,22 @@ export class KanbanPage implements OnInit {
 
     event.preventDefault();
     this.openNewTask();
+  }
+
+  private withLayoutTransition(change: () => void): void {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reducedMotion) {
+      change();
+      return;
+    }
+
+    document.startViewTransition(
+      () =>
+        new Promise<void>((resolve) => {
+          change();
+          afterNextRender(() => resolve(), { injector: this.injector });
+        }),
+    );
   }
 
   private fitBesideSheet(): void {

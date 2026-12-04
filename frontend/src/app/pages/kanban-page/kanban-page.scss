@@ -18,7 +18,7 @@
   }
 
   &__action {
-    transition: transform 200ms ease-in-out;
+    @apply transition-transform duration-200 ease-in-out motion-reduce:transition-none;
   }
 
   &__button-label {
@@ -39,23 +39,15 @@
   scrollbar-gutter: stable;
 
   &__content {
-    transform-origin: 0 0;
-    transition: transform 200ms ease-in-out;
+    @apply origin-top-left transition-transform duration-200 ease-in-out motion-reduce:transition-none;
   }
 
   &__grid {
-    @apply grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4;
+    @apply grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-3;
   }
 
   &__empty {
     @apply flex h-48 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border text-center text-sm text-muted-foreground;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kanban__action,
-  .board__content {
-    transition: none;
   }
 }
 

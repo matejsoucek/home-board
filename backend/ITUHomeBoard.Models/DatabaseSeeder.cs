@@ -302,30 +302,41 @@ public sealed class DatabaseSeeder(
         var users = await userRepository.GetAllAsync();
         DateTime now = DateTime.UtcNow;
 
-        (string Title, string? Description, int CreatedBy)[] taskDefinitions =
+        (string Title, string? Description, int CreatedBy, int[] Assignees)[] taskDefinitions =
         [
-            ("Vynést tříděný odpad", "Plasty a papír, kontejnery jsou za domem.", 0),
-            ("Vymalovat koupelnu", "Koupit barvu a váleček, zakrýt podlahu fólií.", 1),
-            ("Objednat servis kotle", "Pravidelná roční prohlídka.", 3),
-            ("Uklidit sklep", null, 0),
-            ("Velký úklid kuchyně", "Trouba, lednice a digestoř.", 1),
-            ("Opravit kapající kohoutek", "Vyměnit těsnění v kuchyni.", 2),
-            ("Zaplatit internet", null, 3),
-            ("Vyměnit žárovku v předsíni", null, 1),
+            ("Vynést tříděný odpad", "Plasty a papír, kontejnery jsou za domem.", 0, [2]),
+            ("Vymalovat koupelnu", "Koupit barvu a váleček, zakrýt podlahu fólií.", 1, [0, 2]),
+            ("Objednat servis kotle", "Pravidelná roční prohlídka.", 3, [3]),
+            ("Uklidit sklep", null, 0, []),
+            ("Velký úklid kuchyně", "Trouba, lednice a digestoř.", 1, [1, 3]),
+            ("Opravit kapající kohoutek", "Vyměnit těsnění v kuchyni.", 2, [0]),
+            ("Zaplatit internet", null, 3, [3]),
+            ("Vyměnit žárovku v předsíni", null, 1, [2]),
         ];
 
         for (var index = 0; index < taskDefinitions.Length; index++)
         {
             var def = taskDefinitions[index];
 
-            await context.KanbanTasks.AddAsync(new KanbanTask
+            KanbanTask task = new()
             {
                 Id = Guid.NewGuid(),
                 CreatedAt = now.AddMinutes(index - taskDefinitions.Length),
                 Title = def.Title,
                 Description = def.Description,
                 CreatedById = users[def.CreatedBy].Id,
-            });
+            };
+
+            foreach (var assigneeIndex in def.Assignees)
+            {
+                task.Assignees.Add(new KanbanTaskAssignee
+                {
+                    TaskId = task.Id,
+                    UserId = users[assigneeIndex].Id,
+                });
+            }
+
+            await context.KanbanTasks.AddAsync(task);
         }
 
         await context.SaveChangesAsync();

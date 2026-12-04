@@ -16,7 +16,11 @@ public sealed class KanbanTaskRepository(ItuHomeBoardDbContext dbContext)
         return DbSet
             .AsNoTracking()
             .Include(task => task.CreatedBy)
-            .OrderBy(task => task.CreatedAt)
+            .Include(task => task.Assignees)
+                .ThenInclude(assignee => assignee.User)
+            .Where(task => task.CompletedAt == null)
+            .OrderByDescending(task => task.CreatedAt)
+            .ThenByDescending(task => task.Id)
             .ToListAsync(cancellationToken);
     }
 
@@ -29,6 +33,8 @@ public sealed class KanbanTaskRepository(ItuHomeBoardDbContext dbContext)
 
         return query
             .Include(task => task.CreatedBy)
+            .Include(task => task.Assignees)
+                .ThenInclude(assignee => assignee.User)
             .FirstOrDefaultAsync(task => task.Id == id, cancellationToken);
     }
 }

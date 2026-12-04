@@ -1,8 +1,8 @@
 // Author: xbondao00
 
 import { computed, inject, Service, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { KanbanTask, KanbanTaskDraft } from '../models/kanban.model';
+import { firstValueFrom, Observable } from 'rxjs';
+import { KanbanTask, KanbanTaskDraft, KanbanUser } from '../models/kanban.model';
 import { AuthService } from './auth-service';
 import { KanbanApiService } from './kanban-api-service';
 
@@ -12,6 +12,7 @@ export class KanbanBoardStore {
   private auth = inject(AuthService);
 
   readonly tasks = signal<KanbanTask[]>([]);
+  readonly members = signal<KanbanUser[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
@@ -25,7 +26,12 @@ export class KanbanBoardStore {
     this.error.set(null);
 
     try {
-      this.tasks.set(await firstValueFrom(this.api.getTasks()));
+      const [tasks, members] = await Promise.all([
+        firstValueFrom(this.api.getTasks()),
+        firstValueFrom(this.api.getMembers()),
+      ]);
+      this.tasks.set(tasks);
+      this.members.set(members);
     } catch {
       this.error.set('Úkoly se nepodařilo načíst.');
     } finally {
@@ -41,7 +47,7 @@ export class KanbanBoardStore {
 
     try {
       const task = await firstValueFrom(this.api.createTask({ ...draft, createdById }));
-      this.tasks.update((tasks) => [...tasks, task]);
+      this.tasks.update((tasks) => [task, ...tasks]);
       return true;
     } catch {
       this.actionError.set('Úkol se nepodařilo vytvořit.');
@@ -62,22 +68,34 @@ export class KanbanBoardStore {
     }
   }
 
-  async deleteTask(taskId: string): Promise<boolean> {
+  completeTask(taskId: string): Promise<boolean> {
+    return this.removeTask(
+      taskId,
+      this.api.completeTask(taskId),
+      'Úkol se nepodařilo označit jako hotový.',
+    );
+  }
+
+  deleteTask(taskId: string): Promise<boolean> {
+    return this.removeTask(taskId, this.api.deleteTask(taskId), 'Úkol se nepodařilo smazat.');
+  }
+
+  private async removeTask(
+    taskId: string,
+    request: Observable<void>,
+    errorMessage: string,
+  ): Promise<boolean> {
     const snapshot = this.tasks();
     this.actionError.set(null);
     this.tasks.set(snapshot.filter((task) => task.id !== taskId));
 
     try {
-      await firstValueFrom(this.api.deleteTask(taskId));
+      await firstValueFrom(request);
       return true;
     } catch {
       this.tasks.set(snapshot);
-      this.actionError.set('Úkol se nepodařilo smazat.');
+      this.actionError.set(errorMessage);
       return false;
     }
-  }
-
-  findTask(taskId: string): KanbanTask | null {
-    return this.tasks().find((task) => task.id === taskId) ?? null;
   }
 }

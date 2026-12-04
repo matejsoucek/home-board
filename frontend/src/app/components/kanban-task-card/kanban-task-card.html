@@ -1,14 +1,40 @@
 <!-- Author: xbondao00 -->
-<button type="button" class="task-card" (click)="opened.emit()">
-  @if (previewState() === 'new') {
-    <span class="task-card__badge">Nový · neuloženo</span>
-  } @else if (previewState() === 'dirty') {
-    <span class="task-card__badge">Neuložené změny</span>
-  }
+<div class="task-card">
+  <button type="button" class="task-card__open" (click)="opened.emit()">
+    @if (previewState() === 'new') {
+      <span class="task-card__badge">Nový · neuloženo</span>
+    } @else if (previewState() === 'dirty') {
+      <span class="task-card__badge">Neuložené změny</span>
+    }
 
-  <span class="task-card__title">{{ task().title || 'Bez názvu' }}</span>
+    <span class="task-card__title">{{ task().title || 'Bez názvu' }}</span>
 
-  @if (task().description) {
-    <span class="task-card__description">{{ task().description }}</span>
+    @if (task().description) {
+      <span class="task-card__description">{{ task().description }}</span>
+    }
+
+    @if (task().assignees.length > 0) {
+      <span class="task-card__assignees">
+        @for (user of visibleAssignees(); track user.id) {
+          <app-kanban-avatar [user]="user" />
+        }
+        @if (hiddenAssigneeCount() > 0) {
+          <span class="task-card__more">+{{ hiddenAssigneeCount() }}</span>
+        }
+      </span>
+    }
+  </button>
+
+  @if (!previewState()) {
+    <button
+      type="button"
+      class="task-card__check"
+      title="Hotovo"
+      aria-label="Označit jako hotové"
+      [disabled]="completing()"
+      (click)="complete()"
+    >
+      <ng-icon name="lucideCheck" />
+    </button>
   }
-</button>
+</div>

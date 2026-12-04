@@ -34,8 +34,10 @@
             @for (task of boardTasks(); track task.id) {
               <app-kanban-task-card
                 [task]="task"
+                [style.view-transition-name]="'task-' + task.id"
                 [previewState]="previewStateOf(task.id)"
                 (opened)="openTask(task.id)"
+                (completed)="onTaskCompleted(task.id)"
               />
             }
           </div>
@@ -54,6 +56,8 @@
   [open]="isSheetOpen()"
   [saving]="savingTask()"
   [task]="editingTask()"
+  [members]="store.members()"
+  [currentUserId]="store.currentUserId()"
   (saved)="onTaskSaved($event)"
   (deleted)="onTaskDeleted()"
   (closed)="closeSheet()"

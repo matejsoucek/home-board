@@ -43,7 +43,7 @@
   }
 
   &__header {
-    @apply gap-1 p-0 pb-6 text-left;
+    @apply p-0 pb-6;
   }
 
   &__form {
@@ -62,20 +62,20 @@
     @apply rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 content-['změněno'];
   }
 
+  &__people {
+    @apply flex flex-wrap gap-2;
+  }
+
   &__textarea {
-    @apply h-auto min-h-28 resize-y py-2 text-base;
+    @apply min-h-28 resize-y py-2 text-base;
   }
 
   &__footer {
-    @apply sticky -bottom-6 -mx-6 mt-2 -mb-6 flex-col gap-3 border-t bg-popover p-0 px-6 pt-4 pb-6;
+    @apply sticky -bottom-6 -mx-6 mt-2 -mb-6 flex-row items-center gap-2 border-t bg-popover px-6 pt-4 pb-6;
   }
 
   &.has-warning &__footer {
     @apply bg-rose-50;
-  }
-
-  &__warning {
-    @apply w-full rounded-lg border border-rose-200 bg-white/70 px-3 py-2 text-rose-700;
   }
 
   &__status {
@@ -84,6 +84,10 @@
     &.is-dirty {
       @apply font-medium text-amber-700;
     }
+
+    &.is-warning {
+      @apply font-semibold text-rose-700;
+    }
   }
 
   &__save.is-highlighted {
@@ -91,13 +95,18 @@
   }
 }
 
-.task-sheet {
-  button:not(:disabled),
-  [role='button'] {
-    @apply cursor-pointer;
-  }
+.person-chip {
+  @apply inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background pr-3.5 pl-1 text-sm transition-colors;
+  @apply hover:bg-muted;
+  @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
 
-  button:disabled {
-    @apply cursor-not-allowed;
+  &.is-selected {
+    @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+}
+
+.task-sheet {
+  button:not(:disabled) {
+    @apply cursor-pointer;
   }
 }

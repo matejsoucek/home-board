@@ -4,25 +4,27 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideTrash2, lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { KanbanTask, KanbanTaskDraft } from '../../models/kanban.model';
-import { KanbanCardPreviewState } from '../kanban-task-card/kanban-task-card';
+import { KanbanTask, KanbanTaskDraft, KanbanUser } from '../../models/kanban.model';
+import { KanbanAvatar } from '../kanban-avatar/kanban-avatar';
+import { KanbanCardPreviewState, KanbanCardTask } from '../kanban-task-card/kanban-task-card';
 
 export const DRAFT_TASK_ID = 'draft';
 
 export interface KanbanTaskPreview {
   state: KanbanCardPreviewState;
-  task: KanbanTask;
+  task: KanbanCardTask;
 }
 
 interface KanbanTaskFormModel {
   title: string;
   description: string;
+  assigneeIds: string[];
 }
 
 type FormKey = keyof KanbanTaskFormModel;
@@ -41,8 +43,9 @@ const IGNORED_OUTSIDE_TARGETS =
     HlmLabelImports,
     HlmSheetImports,
     HlmTextareaImports,
+    KanbanAvatar,
   ],
-  providers: [provideIcons({ lucideTrash2, lucideX })],
+  providers: [provideIcons({ lucideCheck, lucideTrash2, lucideX })],
   selector: 'app-kanban-task-sheet',
   templateUrl: './kanban-task-sheet.html',
   styleUrl: './kanban-task-sheet.scss',
@@ -53,6 +56,8 @@ const IGNORED_OUTSIDE_TARGETS =
 export class KanbanTaskSheet {
   readonly open = input(false);
   readonly task = input<KanbanTask | null>(null);
+  readonly members = input<KanbanUser[]>([]);
+  readonly currentUserId = input<string | null>(null);
   readonly saving = input(false);
 
   readonly saved = output<KanbanTaskDraft>();
@@ -68,6 +73,7 @@ export class KanbanTaskSheet {
     return {
       title: task?.title ?? '',
       description: task?.description ?? '',
+      assigneeIds: task?.assignees.map((user) => user.id) ?? [],
     };
   });
 
@@ -93,6 +99,8 @@ export class KanbanTaskSheet {
     return false;
   });
 
+  protected readonly showWarning = computed(() => this.warning() && this.isDirty());
+
   protected readonly nudging = signal(false);
 
   readonly preview = computed<KanbanTaskPreview | null>(() => {
@@ -107,14 +115,26 @@ export class KanbanTaskSheet {
         id: task?.id ?? DRAFT_TASK_ID,
         title: model.title.trim(),
         description: model.description.trim() || null,
-        createdBy: task?.createdBy ?? { id: '', displayName: '' },
-        createdAt: task?.createdAt ?? new Date().toISOString(),
+        assignees: this.members().filter((member) => model.assigneeIds.includes(member.id)),
       },
     };
   });
 
   protected isChanged(key: FormKey): boolean {
-    return this.model()[key].trim() !== this.initialModel()[key].trim();
+    return normalize(this.model(), key) !== normalize(this.initialModel(), key);
+  }
+
+  protected isAssigned(userId: string): boolean {
+    return this.model().assigneeIds.includes(userId);
+  }
+
+  protected toggleAssignee(userId: string): void {
+    this.model.update((model) => ({
+      ...model,
+      assigneeIds: model.assigneeIds.includes(userId)
+        ? model.assigneeIds.filter((id) => id !== userId)
+        : [...model.assigneeIds, userId],
+    }));
   }
 
   requestClose(): void {
@@ -169,6 +189,12 @@ export class KanbanTaskSheet {
     this.saved.emit({
       title: model.title.trim(),
       description: model.description.trim() || null,
+      assigneeIds: model.assigneeIds,
     });
   }
+}
+
+function normalize(model: KanbanTaskFormModel, key: FormKey): string {
+  const value = model[key];
+  return Array.isArray(value) ? [...value].sort().join(',') : value.trim();
 }

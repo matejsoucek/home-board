@@ -339,7 +339,23 @@
                 }
               </div>
 
-              <p class="text-muted-foreground">Částka se rozdělí rovným dílem mezi všechny členy domácnosti.</p>
+              <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Za koho se platilo">
+                <span class="mr-1">Rozdělit mezi</span>
+                @for (user of store.users(); track user.id) {
+                  <button
+                    type="button"
+                    class="rounded-full border px-3 py-1"
+                    [class.bg-primary]="paymentModel().userIds.includes(user.id)"
+                    [class.text-primary-foreground]="paymentModel().userIds.includes(user.id)"
+                    [attr.aria-pressed]="paymentModel().userIds.includes(user.id)"
+                    (click)="toggleParticipant(user.id)"
+                  >
+                    {{ user.username }}
+                  </button>
+                }
+              </div>
+
+              <p class="text-muted-foreground">Částka se rozdělí rovným dílem mezi vybrané.</p>
             </div>
           }
 

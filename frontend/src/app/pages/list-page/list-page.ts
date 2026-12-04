@@ -90,14 +90,16 @@ export class ListPage implements OnInit {
 
   protected readonly recordPayment = signal(true);
 
-  protected readonly paymentModel = signal({ totalAmount: 0, paidById: '' });
+  protected readonly paymentModel = signal({ totalAmount: 0, paidById: '', userIds: [] as string[] });
 
   protected readonly paymentForm = form(this.paymentModel);
 
   protected readonly canCompletePurchase = computed(
     () =>
       !this.recordPayment() ||
-      (this.paymentModel().totalAmount > 0 && this.paymentModel().paidById !== ''),
+      (this.paymentModel().totalAmount > 0 &&
+        this.paymentModel().paidById !== '' &&
+        this.paymentModel().userIds.length > 0),
   );
 
   protected readonly purchaseSummary = computed(() => {
@@ -304,13 +306,26 @@ export class ListPage implements OnInit {
   }
 
   protected openPurchaseConfirm(): void {
-    this.paymentModel.set({ totalAmount: 0, paidById: this.authService.user().id });
+    this.paymentModel.set({
+      totalAmount: 0,
+      paidById: this.authService.user().id,
+      userIds: this.store.users().map((user) => user.id),
+    });
     this.recordPayment.set(true);
     this.isPurchaseConfirmOpen.set(true);
   }
 
   protected selectPayer(userId: string): void {
     this.paymentModel.update((current) => ({ ...current, paidById: userId }));
+  }
+
+  protected toggleParticipant(userId: string): void {
+    this.paymentModel.update((current) => ({
+      ...current,
+      userIds: current.userIds.includes(userId)
+        ? current.userIds.filter((id) => id !== userId)
+        : [...current.userIds, userId],
+    }));
   }
 
   protected async onCompletePurchase(): Promise<void> {
@@ -321,7 +336,7 @@ export class ListPage implements OnInit {
       ? {
           totalAmount: model.totalAmount,
           paidById: model.paidById,
-          userIds: this.store.users().map((user) => user.id),
+          userIds: model.userIds,
         }
       : undefined;
 

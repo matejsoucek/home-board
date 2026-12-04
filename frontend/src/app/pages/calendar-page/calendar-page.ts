@@ -2,7 +2,7 @@
 
 import { DatePipe } from '@angular/common';
 import { HttpResourceRef } from '@angular/common/http';
-import { Component, computed, inject, signal, Signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal, Signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -28,6 +28,7 @@ export interface CalendarGridDay {
   events: CalendarEventResponse[];
 }
 
+export type InlineEditField = 'title' | 'time' | 'description' | 'all';
 @Component({
   imports: [
     HlmButtonImports,
@@ -50,6 +51,10 @@ export class CalendarPage {
 
   protected readonly isAddEventPanelOpen = signal(false);
   protected readonly editingEventId = signal<string | null>(null);
+  protected readonly editingField = signal<InlineEditField | null>(null);
+  protected readonly editError = signal<string | null>(null);
+  protected readonly isEditSaving = signal(false);
+  private readonly injector = inject(Injector);
   protected readonly panelTitle = computed(() =>
     this.editingEventId() ? 'Upravit událost' : 'Přidat událost'
   );
@@ -98,12 +103,26 @@ export class CalendarPage {
   private readonly eventsByDateMap = computed(() => {
     const map = new Map<string, CalendarEventResponse[]>();
     for (const event of this.events()) {
-      const dateKey = this.toDateKey(new Date(event.startTime));
-      const existing = map.get(dateKey);
-      if (existing) {
-        existing.push(event);
-      } else {
-        map.set(dateKey, [event]);
+      const start = new Date(event.startTime);
+      const end = event.endTime ? new Date(event.endTime) : start;
+
+      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      const lastDay = endDay >= startDay ? endDay : startDay;
+
+      const current = new Date(startDay);
+      let safetyLimit = 0;
+
+      while (current <= lastDay && safetyLimit < 366) {
+        const dateKey = this.toDateKey(current);
+        const existing = map.get(dateKey);
+        if (existing) {
+          existing.push(event);
+        } else {
+          map.set(dateKey, [event]);
+        }
+        current.setDate(current.getDate() + 1);
+        safetyLimit++;
       }
     }
     return map;
@@ -144,20 +163,27 @@ export class CalendarPage {
 
   protected readonly groupedEvents: Signal<CalendarDayGroup[]> = computed(() => {
     const selectedKey = this.selectedDateKey();
-    const map = this.eventsByDateMap();
 
     if (selectedKey) {
-      const dayEvents = map.get(selectedKey);
+      const dayEvents = this.eventsByDateMap().get(selectedKey);
       if (!dayEvents || dayEvents.length === 0) return [];
       return [{ dateLabel: selectedKey, events: dayEvents }];
     }
 
-    const entries: [string, CalendarEventResponse[]][] = Array.from(map.entries());
+    const startDayMap = new Map<string, CalendarEventResponse[]>();
+    for (const event of this.events()) {
+      const dateKey = this.toDateKey(new Date(event.startTime));
+      const existing = startDayMap.get(dateKey);
+      if (existing) {
+        existing.push(event);
+      } else {
+        startDayMap.set(dateKey, [event]);
+      }
+    }
+
+    const entries = Array.from(startDayMap.entries());
     entries.sort((a, b) => a[0].localeCompare(b[0]));
-    return entries.map((entry) => ({
-      dateLabel: entry[0],
-      events: entry[1],
-    }));
+    return entries.map(([dateLabel, events]) => ({ dateLabel, events }));
   });
 
   previousMonth(): void {
@@ -172,6 +198,7 @@ export class CalendarPage {
 
   selectDay(day: CalendarGridDay): void {
     this.eventToDeleteId.set(null);
+    this.cancelInlineEdit();
     if (!day.isCurrentMonth) {
       this.currentMonth.set(new Date(day.date.getFullYear(), day.date.getMonth(), 1));
     }
@@ -182,14 +209,9 @@ export class CalendarPage {
     }
   }
 
-  clearDayFilter(): void {
-    this.selectedDateKey.set(null);
-  }
-
   openAddPanel(): void {
     this.eventToDeleteId.set(null);
-    this.editingEventId.set(null);
-    this.eventForm.reset();
+    this.cancelInlineEdit();
 
     const selectedKey = this.selectedDateKey();
     if (selectedKey) {
@@ -201,23 +223,78 @@ export class CalendarPage {
     this.isAddEventPanelOpen.set(true);
   }
 
-  startEdit(event: CalendarEventResponse): void {
-    this.eventToDeleteId.set(null);
-    this.editingEventId.set(event.id);
+  protected isFieldEditing(eventId: string, field: 'title' | 'time' | 'description'): boolean {
+    if (this.editingEventId() !== eventId) return false;
+    const activeField = this.editingField();
+    return activeField === 'all' || activeField === field;
+  }
 
-    const toLocalDatetime = (dateString: string): string => {
-      const d = new Date(dateString);
-      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  startEdit(
+    event: CalendarEventResponse,
+    field: InlineEditField = 'all',
+    eventObj?: Event
+  ): void {
+    eventObj?.stopPropagation();
+    this.eventToDeleteId.set(null);
+    this.isAddEventPanelOpen.set(false);
+
+    if (this.editingEventId() !== event.id) {
+      this.editingEventId.set(event.id);
+      this.eventForm.patchValue({
+        title: event.title,
+        description: event.description ?? '',
+        startTime: this.toLocalDatetime(event.startTime),
+        endTime: event.endTime ? this.toLocalDatetime(event.endTime) : null,
+      });
+    }
+
+    this.editingField.set(field);
+    this.focusInlineInput();
+  }
+
+  cancelInlineEdit(eventObj?: Event): void {
+    this.editError.set(null);
+    eventObj?.stopPropagation();
+    this.editingEventId.set(null);
+    this.editingField.set(null);
+    this.eventForm.reset();
+  }
+
+  saveInlineEdit(eventObj?: Event): void {
+    this.editError.set(null);
+    eventObj?.stopPropagation();
+    if (this.eventForm.invalid || this.isEditSaving()) return;
+
+    const editId = this.editingEventId();
+    const currentUser = this.authService.user();
+    if (!editId || !currentUser) return;
+
+    const formValues = this.eventForm.getRawValue();
+    const trimmedTitle = formValues.title.trim();
+    if (!trimmedTitle) return;
+
+    const request: CreateCalendarEventRequest = {
+      createById: currentUser.id,
+      title: trimmedTitle,
+      description: formValues.description?.trim() || null,
+      startTime: new Date(formValues.startTime).toISOString(),
+      endTime: formValues.endTime ? new Date(formValues.endTime).toISOString() : null,
     };
 
-    this.eventForm.patchValue({
-      title: event.title,
-      description: event.description,
-      startTime: toLocalDatetime(event.startTime),
-      endTime: event.endTime ? toLocalDatetime(event.endTime) : null,
-    });
+    this.isEditSaving.set(true);
 
-    this.isAddEventPanelOpen.set(true);
+    this.calendarService.updateCalendarEvent(editId, request).subscribe({
+      next: () => {
+        this.reloadEvents();
+        this.cancelInlineEdit();
+        this.isEditSaving.set(false);
+      },
+      error: (err: unknown) => {
+        console.error('Failed to update event:', err);
+        this.editError.set('Nepodařilo se uložit změny. Zkuste to prosím znovu.');
+        this.isEditSaving.set(false);
+      },
+    });
   }
 
   openDeleteConfirm(eventObj: Event, id: string): void {
@@ -225,9 +302,12 @@ export class CalendarPage {
     eventObj.preventDefault();
 
     this.isAddEventPanelOpen.set(false);
-    this.editingEventId.set(null);
-    this.eventForm.reset();
+    this.cancelInlineEdit();
     this.eventToDeleteId.set(id);
+  }
+
+  clearDayFilter(): void {
+    this.selectedDateKey.set(null);
   }
 
   cancelDelete(eventObj?: Event): void {
@@ -250,7 +330,6 @@ export class CalendarPage {
       },
       error: (err: unknown) => {
         console.error('Failed to delete event:', err);
-        alert('Nepodařilo se smazat událost. Zkuste to prosím znovu.');
         this.isDeleteActionLoading.set(false);
       },
     });
@@ -295,10 +374,68 @@ export class CalendarPage {
     this.eventsResource.reload();
   }
 
+  protected formatEventTime(event: CalendarEventResponse, groupDateKey: string): string {
+    const start = new Date(event.startTime);
+    const startKey = this.toDateKey(start);
+    const startTime = this.formatTime(start);
+
+    if (!event.endTime) {
+      return startTime;
+    }
+
+    const end = new Date(event.endTime);
+    const endKey = this.toDateKey(end);
+    const endTime = this.formatTime(end);
+
+    if (startKey === endKey) {
+      return `${startTime} – ${endTime}`;
+    }
+
+    const includeYear = start.getFullYear() !== end.getFullYear();
+    const endLabel = `${this.formatShortDate(end, includeYear)} ${endTime}`;
+
+    if (groupDateKey === startKey) {
+      return `${startTime} – ${endLabel}`;
+    }
+
+    const startLabel = `${this.formatShortDate(start, includeYear)} ${startTime}`;
+    return `${startLabel} – ${endLabel}`;
+  }
+
+  private formatTime(date: Date): string {
+    return new Intl.DateTimeFormat('cs-CZ', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  }
+
+  private formatShortDate(date: Date, includeYear: boolean): string {
+    return new Intl.DateTimeFormat('cs-CZ', {
+      day: 'numeric',
+      month: 'numeric',
+      ...(includeYear ? { year: 'numeric' } : {}),
+    }).format(date);
+  }
+
   private toDateKey(date: Date): string {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private toLocalDatetime(dateString: string): string {
+    const d = new Date(dateString);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
+  private focusInlineInput(): void {
+    afterNextRender(
+      () => {
+        const el = document.querySelector<HTMLInputElement>('[data-inline-focus="true"]');
+        el?.focus();
+      },
+      { injector: this.injector }
+    );
   }
 }

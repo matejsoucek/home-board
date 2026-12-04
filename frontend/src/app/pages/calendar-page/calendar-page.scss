@@ -44,8 +44,16 @@
       &.is-deleting {
         @apply border-destructive/50 bg-destructive/5 hover:bg-destructive/5;
       }
+
+      &.is-editing {
+        @apply border-primary/60 bg-card ring-2 ring-primary/15 hover:bg-card;
+      }
     }
   }
+}
+
+.inline-editable {
+  @apply -mx-1.5 max-w-full cursor-text rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/80;
 }
 
 /* States */
@@ -67,10 +75,6 @@
 
   &--outside {
     @apply opacity-40;
-  }
-
-  &--has-events {
-    @apply border-primary/30 bg-primary/5;
   }
 
   &--selected {

@@ -116,71 +116,224 @@
                 </h3>
                 <ul class="events-group__list flex flex-col gap-2.5">
                   @for (event of group.events; track event.id) {
-                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="flex flex-col min-w-0">
-                          <span class="block font-medium truncate">{{ event.title }}</span>
-                          <span class="text-sm font-semibold text-primary mt-0.5">
-                            {{ event.startTime | date:'shortTime' }}
-                            @if (event.endTime) {
-                              - {{ event.endTime | date:'shortTime' }}
+                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id" [class.is-editing]="editingEventId() === event.id">
+                      @if (editingEventId() === event.id) {
+                        <form
+                          class="flex flex-col gap-2"
+                          [formGroup]="eventForm"
+                          (ngSubmit)="saveInlineEdit($event)"
+                          (keydown.escape)="cancelInlineEdit($event)"
+                        >
+                          <div class="flex items-start justify-between gap-2">
+                            <div class="flex-1 min-w-0">
+                              @if (isFieldEditing(event.id, 'title')) {
+                                <input
+                                  hlmInput
+                                  type="text"
+                                  formControlName="title"
+                                  placeholder="Název události"
+                                  class="h-8 w-full text-sm font-medium"
+                                  [attr.data-inline-focus]="editingField() === 'title' || editingField() === 'all'"
+                                />
+                              } @else {
+                                <button
+                                  type="button"
+                                  class="inline-editable font-medium truncate"
+                                  title="Kliknutím upravíte název"
+                                  (click)="startEdit(event, 'title', $event)"
+                                >
+                                  {{ eventForm.controls.title.value || event.title }}
+                                </button>
+                              }
+                            </div>
+
+                            <div class="flex shrink-0 items-center gap-1">
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="submit"
+                                class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
+                                aria-label="Uložit změny"
+                                title="Uložit změny (Enter)"
+                                [disabled]="eventForm.invalid || isEditSaving()"
+                              >
+                                ✓
+                              </button>
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                aria-label="Zrušit úpravy"
+                                title="Zrušit úpravy (Esc)"
+                                [disabled]="isEditSaving()"
+                                (click)="cancelInlineEdit($event)"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+
+                          @if (isFieldEditing(event.id, 'time')) {
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div class="flex flex-col gap-1">
+                                <label hlmLabel [for]="'edit-start-' + event.id" class="text-xs text-muted-foreground">
+                                  Začátek
+                                </label>
+                                <input
+                                  hlmInput
+                                  [id]="'edit-start-' + event.id"
+                                  type="datetime-local"
+                                  formControlName="startTime"
+                                  class="h-8 text-xs"
+                                  [attr.data-inline-focus]="editingField() === 'time'"
+                                />
+                              </div>
+                              <div class="flex flex-col gap-1">
+                                <label hlmLabel [for]="'edit-end-' + event.id" class="text-xs text-muted-foreground">
+                                  Konec (nepovinné)
+                                </label>
+                                <input
+                                  hlmInput
+                                  [id]="'edit-end-' + event.id"
+                                  type="datetime-local"
+                                  formControlName="endTime"
+                                  class="h-8 text-xs"
+                                />
+                              </div>
+                            </div>
+                            @if (eventForm.hasError('invalidRange')) {
+                              <p class="text-xs text-destructive font-medium">
+                                Datum konce nemůže být před začátkem.
+                              </p>
                             }
-                          </span>
+                          } @else {
+                            <button
+                              type="button"
+                              class="inline-editable text-sm font-semibold text-primary"
+                              title="Kliknutím upravíte datum a čas"
+                              (click)="startEdit(event, 'time', $event)"
+                            >
+                              {{ formatEventTime(event, group.dateLabel) }}
+                            </button>
+                          }
+
+                          @if (isFieldEditing(event.id, 'description')) {
+                            <input
+                              hlmInput
+                              type="text"
+                              formControlName="description"
+                              placeholder="Popis události (nepovinné)..."
+                              class="h-8 w-full text-sm"
+                              [attr.data-inline-focus]="editingField() === 'description'"
+                            />
+                          } @else {
+                            <button
+                              type="button"
+                              class="inline-editable text-sm text-muted-foreground"
+                              [class.italic]="!eventForm.controls.description.value"
+                              title="Kliknutím upravíte popis"
+                              (click)="startEdit(event, 'description', $event)"
+                            >
+                              {{ eventForm.controls.description.value || '+ Přidat popis' }}
+                            </button>
+                          }
+                          @if (editError()) {
+                            <p class="text-xs text-destructive font-medium">{{ editError() }}</p>
+                          }
+                        </form>
+                      } @else {
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="flex flex-col items-start min-w-0 flex-1">
+                            <button
+                              type="button"
+                              class="inline-editable font-medium truncate"
+                              title="Kliknutím upravíte název"
+                              (click)="startEdit(event, 'title', $event)"
+                            >
+                              {{ event.title }}
+                            </button>
+                            <button
+                              type="button"
+                              class="inline-editable text-sm font-semibold text-primary mt-0.5"
+                              title="Kliknutím upravíte datum a čas"
+                              (click)="startEdit(event, 'time', $event)"
+                            >
+                              {{ formatEventTime(event, group.dateLabel) }}
+                            </button>
+                          </div>
+
+                          @if (eventToDeleteId() === event.id) {
+                            <div class="flex shrink-0 items-center gap-1">
+                              <span class="text-xs font-medium text-destructive mr-1">Smazat?</span>
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
+                                aria-label="Potvrdit smazání"
+                                title="Potvrdit smazání"
+                                [disabled]="isDeleteActionLoading()"
+                                (click)="confirmDelete($event)"
+                              >
+                                ✓
+                              </button>
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                aria-label="Zrušit smazání"
+                                title="Zrušit smazání"
+                                [disabled]="isDeleteActionLoading()"
+                                (click)="cancelDelete($event)"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          } @else {
+                            <div class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                              <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Upravit všechna pole" title="Upravit všechna pole" (click)="startEdit(event, 'all', $event)">
+                                ✎
+                              </button>
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                type="button"
+                                class="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                aria-label="Smazat"
+                                title="Smazat"
+                                (click)="openDeleteConfirm($event, event.id)"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          }
                         </div>
 
-                        @if (eventToDeleteId() === event.id) {
-                          <div class="flex shrink-0 items-center gap-1">
-                            <span class="text-xs font-medium text-destructive mr-1">Smazat?</span>
-                            <button
-                              hlmBtn
-                              variant="ghost"
-                              size="icon-sm"
-                              type="button"
-                              class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
-                              aria-label="Potvrdit smazání"
-                              title="Potvrdit smazání"
-                              [disabled]="isDeleteActionLoading()"
-                              (click)="confirmDelete($event)"
-                            >
-                              ✓
-                            </button>
-                            <button
-                              hlmBtn
-                              variant="ghost"
-                              size="icon-sm"
-                              type="button"
-                              class="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              aria-label="Zrušit smazání"
-                              title="Zrušit smazání"
-                              [disabled]="isDeleteActionLoading()"
-                              (click)="cancelDelete($event)"
-                            >
-                              ✕
-                            </button>
-                          </div>
+                        @if (event.description) {
+                          <button
+                            type="button"
+                            class="inline-editable mt-1.5 text-sm text-muted-foreground"
+                            title="Kliknutím upravíte popis"
+                            (click)="startEdit(event, 'description', $event)"
+                          >
+                            {{ event.description }}
+                          </button>
                         } @else {
-                          <div class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                            <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Upravit" title="Upravit" (click)="startEdit(event)">
-                              ✎
-                            </button>
-                            <button
-                              hlmBtn
-                              variant="ghost"
-                              size="icon-sm"
-                              type="button"
-                              class="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              aria-label="Smazat"
-                              title="Smazat"
-                              (click)="openDeleteConfirm($event, event.id)"
-                            >
-                              ✕
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            class="inline-editable mt-1 text-xs italic text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                            (click)="startEdit(event, 'description', $event)"
+                          >
+                            + Přidat popis
+                          </button>
                         }
-                      </div>
-
-                      @if (event.description) {
-                        <span class="block mt-1.5 text-sm text-muted-foreground">{{ event.description }}</span>
                       }
                     </li>
                   }

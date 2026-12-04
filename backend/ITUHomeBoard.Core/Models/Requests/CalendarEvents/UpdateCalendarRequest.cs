@@ -14,5 +14,5 @@ public sealed record UpdateCalendarRequest
 
     [Required] public required DateTime StartTime { get; init; }
 
-    [Required] public required DateTime? EndTime { get; init; }
+    public DateTime? EndTime { get; init; }
 }

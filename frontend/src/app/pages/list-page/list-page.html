@@ -13,12 +13,12 @@
   } @else {
     <ng-template #addRow>
       <form class="flex flex-col gap-2" [formRoot]="itemForm" (submit)="onAddItem($event)">
-        <div class="flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-1">
           <input
             #addInput
             hlmInput
             type="text"
-            class="min-w-0 flex-1"
+            class="w-full min-w-0 sm:w-auto sm:flex-1"
             placeholder="Co doma chybí?"
             aria-label="Název nové položky"
             [formField]="itemForm.name"
@@ -35,12 +35,12 @@
           >
             <ng-icon name="lucideMinus" class="size-4" />
           </button>
-          <span class="flex items-center gap-1 text-sm">
+          <span class="flex items-center text-sm">
             <input
               type="number"
               step="any"
               inputmode="decimal"
-              class="w-14 rounded-md bg-transparent px-1 text-right tabular-nums"
+              class="w-12 rounded-md bg-transparent text-center tabular-nums"
               aria-label="Množství nové položky"
               [formField]="itemForm.quantity"
             />
@@ -49,7 +49,7 @@
           <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Přidat množství" (click)="changeNewQuantity(1)">
             <ng-icon name="lucidePlus" class="size-4" />
           </button>
-          <button hlmBtn type="submit" [disabled]="!canAddItem()">Přidat</button>
+          <button hlmBtn type="submit" class="ml-auto sm:ml-0" [disabled]="!canAddItem()">Přidat</button>
           @if (addingToCategoryId()) {
             <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Zavřít" (click)="closeAddRow()">
               <ng-icon name="lucideX" class="size-4" />

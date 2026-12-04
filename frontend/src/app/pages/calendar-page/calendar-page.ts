@@ -171,6 +171,7 @@ export class CalendarPage {
   }
 
   selectDay(day: CalendarGridDay): void {
+    this.eventToDeleteId.set(null);
     if (!day.isCurrentMonth) {
       this.currentMonth.set(new Date(day.date.getFullYear(), day.date.getMonth(), 1));
     }
@@ -186,6 +187,7 @@ export class CalendarPage {
   }
 
   openAddPanel(): void {
+    this.eventToDeleteId.set(null);
     this.editingEventId.set(null);
     this.eventForm.reset();
 
@@ -200,6 +202,7 @@ export class CalendarPage {
   }
 
   startEdit(event: CalendarEventResponse): void {
+    this.eventToDeleteId.set(null);
     this.editingEventId.set(event.id);
 
     const toLocalDatetime = (dateString: string): string => {
@@ -227,11 +230,13 @@ export class CalendarPage {
     this.eventToDeleteId.set(id);
   }
 
-  cancelDelete(): void {
+  cancelDelete(eventObj?: Event): void {
+    eventObj?.stopPropagation();
     this.eventToDeleteId.set(null);
   }
 
-  confirmDelete(): void {
+  confirmDelete(eventObj?: Event): void {
+    eventObj?.stopPropagation();
     const id = this.eventToDeleteId();
     if (!id) return;
 

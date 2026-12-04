@@ -40,6 +40,10 @@
 
     li {
       @apply flex w-full flex-col bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted/40 rounded-xl shadow-xs border border-border/60;
+
+      &.is-deleting {
+        @apply border-destructive/50 bg-destructive/5 hover:bg-destructive/5;
+      }
     }
   }
 }

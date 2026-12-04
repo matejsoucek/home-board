@@ -116,8 +116,8 @@
                 </h3>
                 <ul class="events-group__list flex flex-col gap-2.5">
                   @for (event of group.events; track event.id) {
-                    <li class="group flex w-full flex-col bg-background px-4 py-3.5 text-left transition-colors hover:bg-muted/40 rounded-xl shadow-xs border border-border/60">
-                      <div class="flex items-center justify-between">
+                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id">
+                      <div class="flex items-center justify-between gap-2">
                         <div class="flex flex-col min-w-0">
                           <span class="block font-medium truncate">{{ event.title }}</span>
                           <span class="text-sm font-semibold text-primary mt-0.5">
@@ -128,14 +128,55 @@
                           </span>
                         </div>
 
-                        <div class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                          <button hlmBtn variant="ghost" size="icon-sm" aria-label="Upravit" (click)="startEdit(event)">
-                            ✎
-                          </button>
-                          <button hlmBtn variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive hover:bg-destructive/10" aria-label="Smazat" (click)="openDeleteConfirm($event, event.id)">
-                            ✕
-                          </button>
-                        </div>
+                        @if (eventToDeleteId() === event.id) {
+                          <div class="flex shrink-0 items-center gap-1">
+                            <span class="text-xs font-medium text-destructive mr-1">Smazat?</span>
+                            <button
+                              hlmBtn
+                              variant="ghost"
+                              size="icon-sm"
+                              type="button"
+                              class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
+                              aria-label="Potvrdit smazání"
+                              title="Potvrdit smazání"
+                              [disabled]="isDeleteActionLoading()"
+                              (click)="confirmDelete($event)"
+                            >
+                              ✓
+                            </button>
+                            <button
+                              hlmBtn
+                              variant="ghost"
+                              size="icon-sm"
+                              type="button"
+                              class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              aria-label="Zrušit smazání"
+                              title="Zrušit smazání"
+                              [disabled]="isDeleteActionLoading()"
+                              (click)="cancelDelete($event)"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        } @else {
+                          <div class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                            <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Upravit" title="Upravit" (click)="startEdit(event)">
+                              ✎
+                            </button>
+                            <button
+                              hlmBtn
+                              variant="ghost"
+                              size="icon-sm"
+                              type="button"
+                              class="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              aria-label="Smazat"
+                              title="Smazat"
+                              (click)="openDeleteConfirm($event, event.id)"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        }
                       </div>
 
                       @if (event.description) {
@@ -205,32 +246,4 @@
       </div>
     </form>
   </aside>
-}
-
-@if (eventToDeleteId()) {
-  <button
-    type="button"
-    class="fixed inset-0 z-[100] cursor-default bg-black/40 backdrop-blur-sm transition-opacity"
-    aria-label="Zavřít"
-    (click)="cancelDelete()"
-  ></button>
-
-  <div class="fixed left-[50%] top-[50%] z-[110] flex w-full max-w-sm translate-x-[-50%] translate-y-[-50%] flex-col gap-5 rounded-xl border border-border/80 bg-background p-6 pb-8 shadow-xl fade-in-90 zoom-in-95">
-    <div class="flex flex-col gap-2 text-center">
-      <h3 class="text-lg font-semibold tracking-tight">Smazat událost</h3>
-      <p class="text-sm text-muted-foreground">
-        Tato akce je nevratná. Opravdu chcete tuto událost trvale odstranit z kalendáře?
-      </p>
-    </div>
-
-    <div class="mt-2 flex w-full gap-3 sm:justify-end">
-      <button hlmBtn variant="outline" type="button" class="flex-1" (click)="cancelDelete()">
-        Zrušit
-      </button>
-
-      <button hlmBtn variant="destructive" type="button" class="flex-1" [disabled]="isDeleteActionLoading()" (click)="confirmDelete()">
-        {{ isDeleteActionLoading() ? 'Mažu...' : 'Smazat' }}
-      </button>
-    </div>
-  </div>
 }

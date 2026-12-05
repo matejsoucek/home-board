@@ -16,6 +16,8 @@ public sealed class CalendarEvent : IEntity
 
     [Required] public required Guid CreatedById { get; set; }
 
+    public UserEntity? CreatedBy { get; set; }
+
     [StringLength(100)]
     [Required] public required string Title { get; set; }
 

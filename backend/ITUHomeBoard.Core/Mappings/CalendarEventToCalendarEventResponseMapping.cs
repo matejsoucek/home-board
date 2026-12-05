@@ -14,6 +14,7 @@ public static class CalendarEventToCalendarEventResponseMapping
         TypeAdapterConfig<CalendarEvent, CalendarEventResponse>.NewConfig()
             .Map(dest => dest.ID, src => src.Id)
             .Map(dest => dest.CreatedById, src => src.CreatedById)
+            .Map(dest => dest.CreatedByName, src => src.CreatedBy != null ? src.CreatedBy.Username : "Neznámý uživatel")
             .Map(dest => dest.Title, src => src.Title)
             .Map(dest => dest.Description, src => src.Description)
             .Map(dest => dest.StartTime, src => src.StartTime)

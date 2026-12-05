@@ -2,7 +2,72 @@
 \textit{Autor: Oleksandr Bondar, xbondao00}
 
 \begin{itemize}
-  \item \textbf{Snímky obrazovek (Screenshots):} [Vložte finální snímky reálné implementace Kanban boardu, detailu úkolu a archivu s popisky.]
-  \item \textbf{Detailní popis funkčních prvků:} [Popište sloupce, karty úkolů, drag \& drop, filtry, boční panel detailu, hlídání neuložených změn, archiv, stavy (\textit{empty state}, \textit{loading}, \textit{error}) a reakce rozhraní.]
-  \item \textbf{Zdůvodnění návrhu:} [Propojte finální podobu UI s potřebami z Fáze~I (přehlednost domácích povinností bez složitosti nástrojů typu Jira/Azure DevOps).]
+  \item \textbf{Snímky obrazovek (Screenshots):} Přehled nástěnky ukazuje obrázek~\ref{fig:kanban-prehled}, úpravu úkolu a varování před ztrátou změn obrázky~\ref{fig:kanban-uprava} a~\ref{fig:kanban-varovani}, vytvoření nového úkolu obrázek~\ref{fig:kanban-novy}, archiv obrázek~\ref{fig:kanban-archiv} a zobrazení a stavy rozhraní na telefonu obrázek~\ref{fig:kanban-mobil}.
+  \item \textbf{Detailní popis funkčních prvků:}
+  \begin{itemize}
+    \item \textbf{Nástěnka:} Všechny nehotové úkoly jsou zobrazené jako čtvercové karty v mřížce, nejstarší vlevo nahoře a nové na konci. Počet sloupců mřížky se přizpůsobí šířce obrazovky. Karta ukazuje název (nejvýše tři řádky), začátek popisu, který se dole plynule ztrácí, avatary všech řešitelů a kulaté tlačítko „Hotovo“. Po najetí myší se zvýrazní stín karty.
+    \item \textbf{Odškrtnutí úkolu:} Kliknutím na kolečko karta zmizí z nástěnky a úkol se přesune do archivu. Změna se projeví okamžitě, bez čekání na server.
+    \item \textbf{Vytvoření úkolu:} Tlačítko „Nový úkol“ otevře boční panel s poli Název, „Kdo to udělá“ a Popis. Řešitelé se vybírají kliknutím na čipy se jménem a fotkou, přihlášený uživatel je označený jako „Já“. Po uložení se nový úkol přidá na konec nástěnky. Tlačítko „Přidat úkol“ je aktivní, jen když je vyplněný název.
+    \item \textbf{Úprava úkolu:} Kliknutím na kartu se otevře stejný panel s vyplněnými údaji, autorem a datem vytvoření. Karta na nástěnce se změní až po uložení. U změněného pole se zobrazí štítek „změněno“, v patičce text „Neuložené změny“ a tlačítka „Zrušit“ a „Uložit změny“. Bez změn patička ukazuje „Vše uloženo“. Ikonou koše se úkol přesune do archivu. Když uživatel odškrtne právě otevřený úkol, panel se zavře.
+    \item \textbf{Ochrana neuložených změn:} Když se uživatel s neuloženými změnami pokusí panel zavřít (křížek, Esc) nebo otevřít jiný úkol či archiv, panel se nezavře, krátce zatřese a text „Neuložené změny“ zčervená. Uživatel tak hned vidí, že musí změny uložit, nebo je tlačítkem „Zrušit“ zahodit.
+    \item \textbf{Panel:} Na počítači se panel otevře vpravo a nástěnku vlevo nechá viditelnou. Na telefonu zabírá celou šířku obrazovky a z tlačítka „Nový úkol“ zůstane jen ikona +.
+    \item \textbf{Archiv:} Tlačítko „Archiv“ v hlavičce přepne nástěnku na seznam odškrtnutých a smazaných úkolů. Karta v archivu nejde otevřít a místo kolečka má tlačítko „Obnovit“, které úkol vrátí na nástěnku na jeho původní místo. Tlačítkem „Zpět“ se uživatel vrátí na úkoly. Prázdný archiv ukazuje text „Archiv je prázdný“.
+    \item \textbf{Stavy rozhraní:} Při prvním načítání se zobrazí „Načítám…“. Když se úkoly nepodaří načíst, zobrazí se červená hláška s tlačítkem „Zkusit znovu“. Prázdná nástěnka ukazuje čárkovaný rámeček s textem „Zatím tu nejsou žádné úkoly“ a nápovědou, jak přidat první úkol. Když selže vytvoření, úprava, archivace nebo obnovení, zobrazí se nad nástěnkou chybová hláška a karta se vrátí do původního stavu.
+    \item \textbf{Přístupnost:} Všechny prvky jdou ovládat klávesnicí, tlačítka mají viditelné zvýraznění fokusu a čipy řešitelů jsou pro čtečky obrazovky označené jako přepínače.
+  \end{itemize}
+  \item \textbf{Zdůvodnění návrhu:}
+  \begin{itemize}
+    \item \textbf{Nástěnka s lístečky, jako na zdi:} Ve Fázi~I se požadavky respondentů daly shrnout do představy nástěnky, na kterou se připínají lístečky s úkolem a jménem toho, kdo ho má udělat. Čtvercové karty v mřížce tuto představu přenáší přímo do aplikace.
+    \item \textbf{Přehled bez zbytečných informací:} Analýza nástrojů Jira a Azure DevOps ukázala, že jejich rozhraní je pro domácnost příliš složité. Na kartě je proto jen název, popis a řešitelé, vše ostatní je v panelu.
+    \item \textbf{Přiřazení konkrétní osoby:} Respondenti chtěli u každého úkolu vidět, kdo za něj odpovídá. Řešitelé jsou na kartě vidět jako avatary a v panelu se vybírají jedním kliknutím.
+    \item \textbf{Rychlé označení jako splněné:} Splnění úkolu je jedno kliknutí přímo na kartě, bez otevírání detailu.
+    \item \textbf{Historie splněných úkolů:} Respondenti ve Fázi~I chtěli nahlédnout do již splněných úkolů. Archiv je ukazuje a omylem odškrtnutý úkol jde vrátit.
+    \item \textbf{Možnost úkol podrobněji popsat:} Popis je volitelný a na kartě se ukazuje jen jeho začátek, aby přehled zůstal čitelný.
+    \item \textbf{Ochrana před ztrátou změn:} Návrh z Fáze~I počítal s upozorněním na neuložené změny. Výsledné řešení místo dialogu označí změněná pole přímo v panelu a při pokusu odejít panel zatřese, takže uživatele nic nepřeruší.
+  \end{itemize}
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-prehled}
+  \caption{Přehled nástěnky s kartami úkolů}
+  \label{fig:kanban-prehled}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-uprava}
+  \caption{Úprava úkolu: změněná pole mají štítek „změněno“}
+  \label{fig:kanban-uprava}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-varovani}
+  \caption{Varování po pokusu zavřít panel s neuloženými změnami}
+  \label{fig:kanban-varovani}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-novy}
+  \caption{Vytvoření nového úkolu}
+  \label{fig:kanban-novy}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-archiv}
+  \caption{Archiv s tlačítkem „Obnovit“ u každého úkolu}
+  \label{fig:kanban-archiv}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.24\textwidth]{kanban-mobil-prehled}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-mobil-panel}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-stav-prazdny}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-stav-chyba}
+  \caption{Zobrazení na telefonu: přehled, panel úpravy, prázdná nástěnka a chyba načtení}
+  \label{fig:kanban-mobil}
+\end{figure}

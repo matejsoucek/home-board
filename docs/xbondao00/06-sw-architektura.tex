@@ -1,9 +1,44 @@
 \subsubsection{SW Architektura a implementace: Kanban board (Oleksandr Bondar)}
 \textit{Autor: Oleksandr Bondar, xbondao00}
 
+\begingroup
+\raggedright
 \begin{itemize}
-  \item \textbf{Popis autorských tříd a modulů:} [Popište frontendové komponenty (\texttt{KanbanPage}, \texttt{KanbanTaskCard}, \texttt{KanbanTaskSheet}, \texttt{KanbanWeight}, \texttt{KanbanArchive}, \texttt{KanbanAvatar}), \texttt{KanbanBoardStore}, \texttt{KanbanApiService} a backendové controllery, fasády a repozitáře.]
-  \item \textbf{Specifikace API / Rozhraní datového modelu:} [Uveďte tabulky (\texttt{KanbanColumn}, \texttt{KanbanTask}, \texttt{KanbanTaskAssignee}), koncové body API a požadavky/odpovědi.]
-  \item \textbf{Propojení GUI s logikou:} [Popište napojení komponent na \texttt{KanbanBoardStore}, optimistické aktualizace při přesunu a synchronizaci s API.]
-  \item \textbf{Seznam autorských souborů:} [Uveďte aktuální finální výčet zdrojových souborů odevzdaných v archivu.]
+  \item \textbf{Popis autorských tříd a modulů:}
+  \begin{itemize}
+    \item \textbf{\texttt{KanbanPage} (stránka, View):} Zobrazuje mřížku karet, tlačítko „Nový úkol“ a boční panel. Drží jen stav zobrazení: zda je panel otevřený a který úkol se upravuje. Karty vykresluje přímo ze signálu úkolů ve storu. Když uživatel odškrtne právě otevřený úkol, zavře panel.
+    \item \textbf{\texttt{KanbanTaskCard} (komponenta):} Jedna karta úkolu s názvem, popisem, avatary řešitelů a tlačítkem „Hotovo“, v archivu místo něj s tlačítkem „Obnovit“. Sama nic neukládá, jen hlásí události stránce.
+    \item \textbf{\texttt{KanbanTaskSheet} (komponenta):} Boční panel pro vytvoření i úpravu úkolu. Formulář je postavený na Angular Signal Forms s validací (povinný název do 150 znaků, popis do 2000 znaků). Hlídá neuložené změny: při pokusu panel zavřít nebo otevřít jiný úkol panel zatřese a zobrazí varování. Uložení i přesun do archivu volá přímo na storu a sám se po nich zavře. Stav otevření sdílí se stránkou obousměrnou vazbou (\texttt{model}).
+    \item \textbf{\texttt{KanbanAvatar} (komponenta):} Fotka uživatele, případně jeho iniciály.
+    \item \textbf{\texttt{KanbanBoardStore} (model):} Jediné místo, kde žijí data modulu. Úkoly, archiv a členy domácnosti načítá přes \texttt{httpResource}, který sám drží stav načítání a chyby a při opakovaném načtení zahodí starou odpověď. Archiv se stahuje, až když ho uživatel otevře. Obsahuje všechny operace: opětovné načtení, vytvoření, úpravu, archivaci a obnovení úkolu. Store je registrovaný u stránky, takže se data při každém otevření stránky načtou znovu.
+    \item \textbf{\texttt{KanbanApiService}:} Posílá požadavky na vytvoření, úpravu, archivaci a obnovení úkolu a nemá vlastní stav.
+    \item \textbf{Backend:} Controllery \texttt{KanbanTasksController} a \texttt{KanbanMembersController} přijímají požadavky a validují vstupy. Fasády \texttt{KanbanTasksFacade} a \texttt{KanbanMembersFacade} obsahují aplikační logiku (kontrola existence autora a řešitelů, odstranění duplicit, rozdílová úprava řešitelů, archivace a obnovení). Repozitář \texttt{KanbanTaskRepository} zajišťuje přístup k databázi přes Entity Framework Core a mapování \texttt{KanbanToKanbanResponseMapping} (Mapster) převádí entity na odpovědi API.
+  \end{itemize}
+  \item \textbf{Specifikace API / Rozhraní datového modelu:}
+  \begin{itemize}
+    \item \textbf{Entity:} \texttt{KanbanTask} (název, popis, autor, čas vytvoření a čas archivace \texttt{RemovedAtDate} ze sdíleného rozhraní \texttt{IEntity}) a vazební entita \texttt{KanbanTaskAssignee}, která propojuje úkol s řešiteli (vazba M:N na sdílenou tabulku uživatelů). Vazební tabulka má složený primární klíč (\texttt{TaskId}, \texttt{UserId}), takže stejný člověk nemůže být u úkolu dvakrát. Úkol se nikdy nemaže natrvalo. Kdyby se smazal přímo v databázi, smažou se i jeho vazby. Uživatele s úkoly smazat nelze.
+    \item \textbf{Endpointy:}
+    \begin{itemize}
+      \item \texttt{GET /kanban/tasks} – nehotové úkoly s autorem a řešiteli, od nejstaršího po nejnovější, s parametrem \texttt{?archived=true} úkoly v archivu,
+      \item \texttt{POST /kanban/tasks} – vytvoření úkolu,
+      \item \texttt{PUT /kanban/tasks/\{id\}} – úprava názvu, popisu a řešitelů,
+      \item \texttt{PUT /kanban/tasks/\{id\}/archive} – přesun do archivu (odškrtnutí i smazání),
+      \item \texttt{PUT /kanban/tasks/\{id\}/restore} – obnovení z archivu,
+      \item \texttt{GET /kanban/members} – členové domácnosti pro výběr řešitelů.
+    \end{itemize}
+    \item \textbf{Požadavky a odpovědi:} \texttt{CreateKanbanTaskRequest} (název, popis, seznam ID řešitelů a autor) a \texttt{UpdateKanbanTaskRequest} (stejná data bez autora). Odpověď \texttt{KanbanTaskResponse} obsahuje úkol s vnořenými objekty autora a řešitelů (\texttt{KanbanUserResponse}: ID, jméno, fotka). Archivovaný úkol zůstává v databázi s vyplněným \texttt{RemovedAtDate}, obnovení hodnotu vymaže.
+    \item \textbf{Chyby:} Neplatné vstupy (prázdný nebo příliš dlouhý název) vrací 400, neexistující úkol, autor nebo řešitel 404.
+    \item \textbf{Události komponent:} Karta hlásí \texttt{opened}, \texttt{completed} a v archivu \texttt{restored}. Panel žádné události nemá, se stránkou sdílí jen stav otevření přes \texttt{[(open)]}.
+  \end{itemize}
+  \item \textbf{Propojení GUI s logikou:} Komponenty nikdy nevolají API přímo. Například po stisku „Uložit změny“ panel zavolá \texttt{store.updateTask} s daty formuláře, store odešle požadavek přes API službu a vrácený úkol uloží do hodnoty resourcu s úkoly. Panel se po úspěšném uložení sám zavře. Karta na nástěnce se pak překreslí automaticky. Archivace i obnovení jsou optimistické: store kartu ze seznamu odebere hned a teprve potom čeká na server. Po obnovení znovu načte seznam úkolů, aby se úkol vrátil na své místo. Pokud server akci odmítne, store vrátí původní seznam a zobrazí chybovou hlášku. Vytvoření a úprava se naopak projeví až po odpovědi serveru, protože nový úkol potřebuje ID ze serveru.
+  \item \textbf{Seznam autorských souborů:}
+  \begin{itemize}
+    \item \textbf{Frontend} (\texttt{frontend/src/app/}): \texttt{kanban-page.ts}, \texttt{kanban-page.html}, \texttt{kanban-page.scss}, \texttt{kanban-task-card.ts}, \texttt{kanban-task-card.html}, \texttt{kanban-task-card.scss}, \texttt{kanban-task-sheet.ts}, \texttt{kanban-task-sheet.html}, \texttt{kanban-task-sheet.scss}, \texttt{kanban-avatar.ts}, \texttt{kanban-avatar.html}, \texttt{kanban-avatar.scss}, \texttt{kanban-board-store.ts}, \texttt{kanban-api-service.ts}, \texttt{kanban.model.ts}.
+    \item \textbf{Controllery} (\texttt{ITUHomeBoard.Api}): \texttt{KanbanTasksController}, \texttt{KanbanMembersController}.
+    \item \textbf{Fasády} (\texttt{ITUHomeBoard.Core}): \texttt{KanbanTasksFacade}, \texttt{KanbanMembersFacade}.
+    \item \textbf{Požadavky, odpovědi a mapování} (\texttt{ITUHomeBoard.Core}): \texttt{CreateKanbanTaskRequest}, \texttt{UpdateKanbanTaskRequest}, \texttt{KanbanTaskResponse}, \texttt{KanbanUserResponse}, \texttt{KanbanToKanbanResponseMapping}.
+    \item \textbf{Datová vrstva} (\texttt{ITUHomeBoard.Models}): entity \texttt{KanbanTask} a \texttt{KanbanTaskAssignee}, repozitář \texttt{KanbanTaskRepository} s rozhraním \texttt{IKanbanTaskRepository} a migrace \texttt{AddKanbanBoard}, \texttt{AddKanbanColumnIsDone}, \texttt{AddKanbanArchive}, \texttt{SimplifyKanban} a \texttt{AddKanbanTaskAssignees}.
+    \item \textbf{Části společných souborů:} registrace v \texttt{CoreInstaller}, \texttt{ModelsInstaller} a \texttt{MappingsConfig}, konfigurace tabulek v \texttt{ItuHomeBoardDbContext}, testovací data v \texttt{DatabaseSeeder} a \texttt{SeederLogs} a route v \texttt{app.routes.ts}.
+  \end{itemize}
 \end{itemize}
+\endgroup

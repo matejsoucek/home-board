@@ -2,6 +2,19 @@
 \textit{Autor: Oleksandr Bondar, xbondao00}
 
 \begin{itemize}
-  \item \textbf{Stručný přehled provedených změn:} [Doplňte úpravy, odchylky a posuny v UI nebo architektuře Kanban boardu oproti návrhu z Fáze~I.]
-  \item \textbf{Věcné zdůvodnění:} [Doplňte stručné a jasné odůvodnění jednotlivých změn.]
+  \item \textbf{Stručný přehled provedených změn:}
+  \begin{itemize}
+    \item Sloupce „Zadané úkoly“, „Rozpracované“ a „Hotové“ a přetahování karet mezi nimi nahradila jedna nástěnka se všemi nehotovými úkoly. Úkol má jen dva stavy: nehotový a hotový. Hotový se označí jedním kliknutím na kolečko přímo na kartě a přesune se do archivu.
+    \item Z úkolu byly odstraněny obtížnost (1–5), cena (odměna) a termín. Úkol má název, popis, autora a řešitele.
+    \item Odstraněna byla i správa sloupců (přidání, přejmenování, přesun, smazání), automatická archivace, filtr úkolů podle řešitele a statistiky úkolů. Původní archiv nahradil jednoduchý archiv: odškrtnutý i smazaný úkol v něm zůstane a jedním tlačítkem jde obnovit. Úkol se nikdy nemaže natrvalo, jen se mu nastaví čas archivace.
+    \item Místo dialogu „uložit, nebo zahodit“ při zavírání neuloženého úkolu panel zatřese, zobrazí varování a nabídne tlačítka „Zrušit“ a „Uložit změny“. Změněná pole mají štítek „změněno“.
+    \item V architektuře zmizela entita sloupce \texttt{KanbanColumn} s controllerem, fasádou a repozitářem, controller a fasáda celé nástěnky, komponenty \texttt{KanbanWeight} a \texttt{KanbanArchive} a požadavky pro přesun, archivaci a správu sloupců. Archivace používá sloupec \texttt{RemovedAtDate} ze sdíleného rozhraní \texttt{IEntity} místo vlastního sloupce. Přibyl samostatný \texttt{KanbanMembersController} pro seznam členů domácnosti a vazební tabulka řešitelů má místo vlastního ID složený primární klíč (úkol, uživatel).
+  \end{itemize}
+  \item \textbf{Věcné zdůvodnění:}
+  \begin{itemize}
+    \item Na kontrolní prezentaci zazněla připomínka, že domácnost nikdo nebude řídit jako vývojový tým. Návrh převzatý z nástrojů Jira a Azure DevOps byl pro domácnost zbytečně složitý a aplikace musí být tak jednoduchá, aby ji lidé chtěli používat.
+    \item Při testování původní verze se ukázalo, že sloupce, obtížnost, cenu, termíny, automatickou archivaci, filtry ani statistiky uživatelé jednou dvakrát vyzkoušeli jako zajímavost, ale vyplňovat je u každého úkolu nikdo nechtěl. Typické použití je otevřít aplikaci, rychle zapsat úkol a zavřít ji. Proto zůstal jen název, popis a řešitelé a místo přesouvání mezi sloupci stačí úkol odškrtnout.
+    \item Hlídání neuložených změn bez dialogu (štítky u změněných polí a varování v panelu) uživatele nepřerušuje vyskakovacím oknem.
+    \item Zjednodušení modelu odstranilo z backendu i frontendu celou část pro správu sloupců, takže modul má méně endpointů a jednodušší datový model. Archiv zůstal v jednoduché podobě, aby šlo omylem odškrtnutý nebo smazaný úkol vrátit.
+  \end{itemize}
 \end{itemize}

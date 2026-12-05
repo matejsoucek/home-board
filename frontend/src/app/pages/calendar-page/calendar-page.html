@@ -6,8 +6,8 @@
       <h1 class="calendar-header__title">Kalendář a rezervace</h1>
       <p class="calendar-header__subtitle">Přehled sdílených událostí a rezervací v domácnosti</p>
     </div>
-    <button hlmBtn type="button" [disabled]="isCreateActionLoading()" (click)="createInlineEvent()">
-      {{ isCreateActionLoading() ? 'Vytvářím…' : '+ Nová událost' }}
+    <button hlmBtn type="button" [disabled]="isActionLoading()" (click)="createInlineEvent()">
+      + Nová událost
     </button>
   </div>
 
@@ -116,12 +116,12 @@
                 </h3>
                 <ul class="events-group__list flex flex-col gap-2.5">
                   @for (event of group.events; track event.id) {
-                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id" [class.is-editing]="editState()?.eventId === event.id">
-                      @if (editState()?.eventId === event.id) {
+                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id" [class.is-editing]="editingTarget()?.eventId === event.id">
+                      @if (editingTarget()?.eventId === event.id) {
                         <form
                           class="flex flex-col gap-2"
-                          [formGroup]="eventForm"
-                          (ngSubmit)="saveInlineEdit($event)"
+                          [formRoot]="eventForm"
+                          (submit)="saveInlineEdit(event, $event)"
                           (keydown.escape)="cancelInlineEdit($event)"
                         >
                           <div class="flex items-start justify-between gap-2">
@@ -130,10 +130,10 @@
                                 <input
                                   hlmInput
                                   type="text"
-                                  formControlName="title"
+                                  [formField]="eventForm.title"
                                   placeholder="Název události"
                                   class="h-8 w-full text-sm font-medium"
-                                  [attr.data-inline-focus]="editState()?.field === 'title' || editState()?.field === 'all'"
+                                  [attr.autofocus]="editingTarget()?.field === 'title' || editingTarget()?.field === 'all' ? '' : null"
                                 />
                               } @else {
                                 <button
@@ -142,7 +142,7 @@
                                   title="Kliknutím upravíte název"
                                   (click)="startEdit(event, 'title', $event)"
                                 >
-                                  {{ eventForm.controls.title.value || event.title }}
+                                  {{ eventModel().title || event.title }}
                                 </button>
                               }
                             </div>
@@ -153,6 +153,7 @@
                                 variant="ghost"
                                 size="icon-sm"
                                 type="submit"
+                                [disabled]="!canSaveEdit()"
                                 class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
                                 aria-label="Uložit změny"
                                 title="Uložit změny (Enter)"
@@ -184,9 +185,9 @@
                                   hlmInput
                                   [id]="'edit-start-' + event.id"
                                   type="datetime-local"
-                                  formControlName="startTime"
+                                  [formField]="eventForm.startTime"
                                   class="h-8 text-xs"
-                                  [attr.data-inline-focus]="editState()?.field === 'time'"
+                                  [attr.autofocus]="editingTarget()?.field === 'time' ? '' : null"
                                 />
                               </div>
                               <div class="flex flex-col gap-1">
@@ -197,16 +198,11 @@
                                   hlmInput
                                   [id]="'edit-end-' + event.id"
                                   type="datetime-local"
-                                  formControlName="endTime"
+                                  [formField]="eventForm.endTime"
                                   class="h-8 text-xs"
                                 />
                               </div>
                             </div>
-                            @if (eventForm.hasError('invalidRange')) {
-                              <p class="text-xs text-destructive font-medium">
-                                Datum konce nemůže být před začátkem.
-                              </p>
-                            }
                           } @else {
                             <button
                               type="button"
@@ -222,24 +218,25 @@
                             <input
                               hlmInput
                               type="text"
-                              formControlName="description"
+                              [formField]="eventForm.description"
                               placeholder="Popis události (nepovinné)..."
                               class="h-8 w-full text-sm"
-                              [attr.data-inline-focus]="editState()?.field === 'description'"
+                              [attr.autofocus]="editingTarget()?.field === 'description' ? '' : null"
                             />
                           } @else {
                             <button
                               type="button"
                               class="inline-editable text-sm text-muted-foreground"
-                              [class.italic]="!eventForm.controls.description.value"
+                              [class.italic]="!eventModel().description"
                               title="Kliknutím upravíte popis"
                               (click)="startEdit(event, 'description', $event)"
                             >
-                              {{ eventForm.controls.description.value || '+ Přidat popis' }}
+                              {{ eventModel().description || '+ Přidat popis' }}
                             </button>
                           }
-                          @if (editState()?.error) {
-                            <p class="text-xs text-destructive font-medium">{{ editState()?.error }}</p>
+
+                          @for (message of formErrors(); track message) {
+                            <p class="text-xs text-destructive font-medium">{{ message }}</p>
                           }
                         </form>
                       } @else {

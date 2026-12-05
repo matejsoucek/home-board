@@ -38,7 +38,10 @@ public sealed class CalendarEventsFacade(
         var userNamesById = users.ToDictionary(u => u.Id, u => u.Username);
 
         return events
-            .Select(ev => MapToResponse(ev, userNamesById.GetValueOrDefault(ev.CreatedById)))
+            .Select(ev => ev.Adapt<CalendarEventResponse>() with
+            {
+                CreatedByName = userNamesById.GetValueOrDefault(ev.CreatedById) ?? "Neznámý uživatel"
+            })
             .ToList();
     }
 
@@ -50,7 +53,10 @@ public sealed class CalendarEventsFacade(
         if (ev is null) return null;
 
         var user = await userRepository.GetByIdAsync(ev.CreatedById, cancellationToken: cancellationToken);
-        return MapToResponse(ev, user?.Username);
+        return ev.Adapt<CalendarEventResponse>() with
+        {
+            CreatedByName = user?.Username ?? "Neznámý uživatel"
+        };
     }
 
     public async Task<CalendarEventResponse?> CreateCalendarEvent(
@@ -73,7 +79,10 @@ public sealed class CalendarEventsFacade(
         await calendarEventRepository.InsertAsync(ev, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return MapToResponse(ev, user.Username);
+        return ev.Adapt<CalendarEventResponse>() with
+        {
+            CreatedByName = user.Username
+        };
     }
 
     public async Task<CalendarEventResponse?> UpdateCalendarEvent(
@@ -92,7 +101,10 @@ public sealed class CalendarEventsFacade(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var user = await userRepository.GetByIdAsync(ev.CreatedById, cancellationToken: cancellationToken);
-        return MapToResponse(ev, user?.Username);
+        return ev.Adapt<CalendarEventResponse>() with
+        {
+            CreatedByName = user?.Username ?? "Neznámý uživatel"
+        };
     }
 
     public async Task<bool> DeleteCalendarEvent(
@@ -107,10 +119,4 @@ public sealed class CalendarEventsFacade(
 
         return true;
     }
-
-    private static CalendarEventResponse MapToResponse(CalendarEvent ev, string? createdByName) =>
-        ev.Adapt<CalendarEventResponse>() with
-        {
-            CreatedByName = string.IsNullOrWhiteSpace(createdByName) ? "Neznámý uživatel" : createdByName
-        };
 }

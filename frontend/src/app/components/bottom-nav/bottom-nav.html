@@ -14,7 +14,7 @@
       <ng-icon name="lucideHouse" class="size-5" />
     </a>
 
-    <!-- Current page switcher (click for menu, swipe left/right to slide between pages) -->
+    <!-- Current page switcher -->
     <hlm-popover
       class="flex shrink-0"
       align="center"
@@ -24,29 +24,15 @@
       (stateChanged)="onPopoverStateChange('nav', $event)"
     >
       <button
+        hlmPopoverTrigger
         type="button"
         class="bottom-nav__page-trigger"
         [attr.aria-expanded]="openPopover() === 'nav'"
         aria-label="Přepnout stránku"
-        (click)="onNavTriggerClick($event)"
-        (pointerdown)="onNavPointerDown($event)"
       >
-        <span class="bottom-nav__page-viewport">
-          <span
-            class="bottom-nav__page-track"
-            [class.is-animating]="isTrackAnimating()"
-            [style.--drag-x]="dragX()"
-            [style.--snap-step]="snapStep()"
-            (transitionend)="onTrackTransitionEnd($event)"
-          >
-            @for (slide of visibleSlides(); track slide.slot) {
-              <span class="bottom-nav__page-slide" [attr.aria-hidden]="slide.slot !== 'current' ? 'true' : null">
-                <ng-icon [name]="slide.page.icon" class="size-4 shrink-0 text-primary" />
-                <span class="truncate">{{ slide.page.shortTitle }}</span>
-              </span>
-            }
-          </span>
-        </span>
+        <ng-icon [name]="currentPage().icon" class="size-4 shrink-0 text-primary" />
+        <span class="truncate">{{ currentPage().shortTitle }}</span>
+        <ng-icon name="lucideChevronsUpDown" class="size-3.5 shrink-0 text-muted-foreground" />
       </button>
 
       <hlm-popover-content *hlmPopoverPortal="let ctx" class="bottom-nav__popover w-64 gap-1 p-2">

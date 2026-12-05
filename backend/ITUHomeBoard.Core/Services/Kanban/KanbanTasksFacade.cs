@@ -16,9 +16,10 @@ public sealed class KanbanTasksFacade(
     ItuHomeBoardDbContext dbContext)
 {
     public async Task<List<KanbanTaskResponse>> GetTasks(
+        bool archived,
         CancellationToken cancellationToken = default)
     {
-        var tasks = await taskRepository.GetListAsync(cancellationToken);
+        var tasks = await taskRepository.GetListAsync(archived, cancellationToken: cancellationToken);
         return tasks.Adapt<List<KanbanTaskResponse>>();
     }
 
@@ -82,27 +83,15 @@ public sealed class KanbanTasksFacade(
         return await GetTask(task.Id, cancellationToken);
     }
 
-    public async Task<bool> CompleteTask(
+    public async Task<bool> SetArchived(
         Guid taskId,
+        bool archived,
         CancellationToken cancellationToken = default)
     {
         var task = await taskRepository.GetByIdAsync(taskId, trackChanges: true, cancellationToken);
         if (task is null) return false;
 
-        task.CompletedAt ??= DateTime.UtcNow;
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return true;
-    }
-
-    public async Task<bool> DeleteTask(
-        Guid taskId,
-        CancellationToken cancellationToken = default)
-    {
-        var task = await taskRepository.GetByIdAsync(taskId, cancellationToken: cancellationToken);
-        if (task is null) return false;
-
-        await taskRepository.DeleteAsync(taskId, cancellationToken);
+        task.RemovedAtDate = archived ? DateTime.UtcNow : null;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return true;

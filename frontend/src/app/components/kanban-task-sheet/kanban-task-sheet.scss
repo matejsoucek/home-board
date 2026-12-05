@@ -17,18 +17,8 @@
   }
 }
 
-@keyframes save-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(110 231 183 / 0.8);
-  }
-  50% {
-    box-shadow: 0 0 0 7px rgb(110 231 183 / 0);
-  }
-}
-
 .task-sheet {
-  @apply w-full overflow-x-hidden overflow-y-auto border-l-4 border-l-transparent p-6 text-base transition-colors sm:max-w-md;
+  @apply w-full overflow-x-hidden overflow-y-auto p-6 text-base sm:max-w-md;
 
   &__inner {
     @apply flex min-h-full flex-col;
@@ -36,10 +26,6 @@
     &.is-nudging {
       animation: sheet-nudge 420ms ease-in-out;
     }
-  }
-
-  &.has-warning {
-    @apply border-l-rose-300 bg-rose-50;
   }
 
   &__header {
@@ -71,15 +57,11 @@
   }
 
   &__footer {
-    @apply sticky -bottom-6 -mx-6 mt-2 -mb-6 flex-row items-center gap-2 border-t bg-popover px-6 pt-4 pb-6;
-  }
-
-  &.has-warning &__footer {
-    @apply bg-rose-50;
+    @apply mt-2 flex-row items-center gap-2 border-t pt-4;
   }
 
   &__status {
-    @apply ml-auto text-sm text-muted-foreground;
+    @apply ml-auto text-sm whitespace-nowrap text-muted-foreground;
 
     &.is-dirty {
       @apply font-medium text-amber-700;
@@ -88,10 +70,6 @@
     &.is-warning {
       @apply font-semibold text-rose-700;
     }
-  }
-
-  &__save.is-highlighted {
-    animation: save-glow 1.8s ease-in-out infinite;
   }
 }
 

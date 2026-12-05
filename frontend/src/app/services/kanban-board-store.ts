@@ -1,8 +1,10 @@
 // Author: xbondao00
 
-import { computed, inject, Service, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { computed, inject, Service, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import { KanbanTask, KanbanTaskDraft, KanbanUser } from '../models/kanban.model';
+import { API_URL } from '../tokens/api-url.token';
 import { AuthService } from './auth-service';
 import { KanbanApiService } from './kanban-api-service';
 
@@ -10,33 +12,54 @@ import { KanbanApiService } from './kanban-api-service';
 export class KanbanBoardStore {
   private api = inject(KanbanApiService);
   private auth = inject(AuthService);
+  private apiUrl = inject(API_URL);
 
-  readonly tasks = signal<KanbanTask[]>([]);
-  readonly members = signal<KanbanUser[]>([]);
-  readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly archiveOpen = signal(false);
+
+  private readonly tasksResource = httpResource<KanbanTask[]>(() => `${this.apiUrl}/kanban/tasks`, {
+    defaultValue: [],
+  });
+
+  private readonly archiveResource = httpResource<KanbanTask[]>(
+    () => (this.archiveOpen() ? `${this.apiUrl}/kanban/tasks?archived=true` : undefined),
+    { defaultValue: [] },
+  );
+
+  private readonly membersResource = httpResource<KanbanUser[]>(
+    () => `${this.apiUrl}/kanban/members`,
+    { defaultValue: [] },
+  );
+
+  readonly tasks = computed(() =>
+    this.tasksResource.hasValue() ? this.tasksResource.value() : [],
+  );
+  readonly archived = computed(() =>
+    this.archiveResource.hasValue() ? this.archiveResource.value() : [],
+  );
+  readonly members = computed(() =>
+    this.membersResource.hasValue() ? this.membersResource.value() : [],
+  );
+  readonly loading = computed(() =>
+    this.archiveOpen()
+      ? this.archiveResource.isLoading()
+      : this.tasksResource.isLoading() || this.membersResource.isLoading(),
+  );
+  readonly error = computed(() => {
+    const failed = this.archiveOpen()
+      ? this.archiveResource.error()
+      : this.tasksResource.error() || this.membersResource.error();
+    return failed ? 'Úkoly se nepodařilo načíst.' : null;
+  });
   readonly actionError = signal<string | null>(null);
 
   readonly currentUserId = computed(() =>
     this.auth.isUserLoggedIn() ? this.auth.user().id : null,
   );
 
-  async load(): Promise<void> {
-    this.loading.set(true);
-    this.error.set(null);
-
-    try {
-      const [tasks, members] = await Promise.all([
-        firstValueFrom(this.api.getTasks()),
-        firstValueFrom(this.api.getMembers()),
-      ]);
-      this.tasks.set(tasks);
-      this.members.set(members);
-    } catch {
-      this.error.set('Úkoly se nepodařilo načíst.');
-    } finally {
-      this.loading.set(false);
-    }
+  reload(): void {
+    this.tasksResource.reload();
+    this.archiveResource.reload();
+    this.membersResource.reload();
   }
 
   async createTask(draft: KanbanTaskDraft): Promise<boolean> {
@@ -47,7 +70,7 @@ export class KanbanBoardStore {
 
     try {
       const task = await firstValueFrom(this.api.createTask({ ...draft, createdById }));
-      this.tasks.update((tasks) => [...tasks, task]);
+      this.tasksResource.value.update((tasks) => [...tasks, task]);
       return true;
     } catch {
       this.actionError.set('Úkol se nepodařilo vytvořit.');
@@ -60,7 +83,9 @@ export class KanbanBoardStore {
 
     try {
       const updated = await firstValueFrom(this.api.updateTask(taskId, draft));
-      this.tasks.update((tasks) => tasks.map((task) => (task.id === updated.id ? updated : task)));
+      this.tasksResource.value.update((tasks) =>
+        tasks.map((task) => (task.id === updated.id ? updated : task)),
+      );
       return true;
     } catch {
       this.actionError.set('Úkol se nepodařilo upravit.');
@@ -68,32 +93,41 @@ export class KanbanBoardStore {
     }
   }
 
-  completeTask(taskId: string): Promise<boolean> {
+  archiveTask(taskId: string): Promise<boolean> {
     return this.removeTask(
+      this.tasksResource.value,
       taskId,
-      this.api.completeTask(taskId),
-      'Úkol se nepodařilo označit jako hotový.',
+      this.api.archiveTask(taskId),
+      'Úkol se nepodařilo přesunout do archivu.',
     );
   }
 
-  deleteTask(taskId: string): Promise<boolean> {
-    return this.removeTask(taskId, this.api.deleteTask(taskId), 'Úkol se nepodařilo smazat.');
+  async restoreTask(taskId: string): Promise<boolean> {
+    const restored = await this.removeTask(
+      this.archiveResource.value,
+      taskId,
+      this.api.restoreTask(taskId),
+      'Úkol se nepodařilo obnovit.',
+    );
+    if (restored) this.tasksResource.reload();
+    return restored;
   }
 
   private async removeTask(
+    list: WritableSignal<KanbanTask[]>,
     taskId: string,
     request: Observable<void>,
     errorMessage: string,
   ): Promise<boolean> {
-    const snapshot = this.tasks();
+    const snapshot = list();
     this.actionError.set(null);
-    this.tasks.set(snapshot.filter((task) => task.id !== taskId));
+    list.set(snapshot.filter((task) => task.id !== taskId));
 
     try {
       await firstValueFrom(request);
       return true;
     } catch {
-      this.tasks.set(snapshot);
+      list.set(snapshot);
       this.actionError.set(errorMessage);
       return false;
     }

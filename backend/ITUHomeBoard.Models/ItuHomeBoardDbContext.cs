@@ -74,8 +74,6 @@ public sealed class ItuHomeBoardDbContext(DbContextOptions<ItuHomeBoardDbContext
 
         modelBuilder.Entity<KanbanTask>(entity =>
         {
-            entity.Ignore(task => task.RemovedAtDate);
-
             entity.HasOne(task => task.CreatedBy)
                 .WithMany()
                 .HasForeignKey(task => task.CreatedById)

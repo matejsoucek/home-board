@@ -13,10 +13,6 @@ namespace ITUHomeBoard.Models.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "RemovedAtDate",
-                table: "KanbanTasks");
-
             migrationBuilder.CreateTable(
                 name: "KanbanTaskAssignees",
                 columns: table => new
@@ -52,12 +48,6 @@ namespace ITUHomeBoard.Models.Migrations
         {
             migrationBuilder.DropTable(
                 name: "KanbanTaskAssignees");
-
-            migrationBuilder.AddColumn<DateTime>(
-                name: "RemovedAtDate",
-                table: "KanbanTasks",
-                type: "timestamp with time zone",
-                nullable: true);
         }
     }
 }

@@ -24,7 +24,5 @@ public sealed class KanbanTask : IEntity
 
     public UserEntity? CreatedBy { get; set; }
 
-    public DateTime? CompletedAt { get; set; }
-
     public List<KanbanTaskAssignee> Assignees { get; set; } = [];
 }

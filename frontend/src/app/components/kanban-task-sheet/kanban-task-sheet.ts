@@ -1,7 +1,7 @@
 // Author: xbondao00
 
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, model, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, required } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideTrash2, lucideX } from '@ng-icons/lucide';
@@ -10,16 +10,9 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
-import { KanbanTask, KanbanTaskDraft, KanbanUser } from '../../models/kanban.model';
+import { KanbanTask } from '../../models/kanban.model';
+import { KanbanBoardStore } from '../../services/kanban-board-store';
 import { KanbanAvatar } from '../kanban-avatar/kanban-avatar';
-import { KanbanCardPreviewState, KanbanCardTask } from '../kanban-task-card/kanban-task-card';
-
-export const DRAFT_TASK_ID = 'draft';
-
-export interface KanbanTaskPreview {
-  state: KanbanCardPreviewState;
-  task: KanbanCardTask;
-}
 
 interface KanbanTaskFormModel {
   title: string;
@@ -28,9 +21,6 @@ interface KanbanTaskFormModel {
 }
 
 type FormKey = keyof KanbanTaskFormModel;
-
-const IGNORED_OUTSIDE_TARGETS =
-  'button, a, input, select, textarea, label, [role="button"], app-kanban-task-card';
 
 @Component({
   imports: [
@@ -49,20 +39,16 @@ const IGNORED_OUTSIDE_TARGETS =
   selector: 'app-kanban-task-sheet',
   templateUrl: './kanban-task-sheet.html',
   styleUrl: './kanban-task-sheet.scss',
-  host: {
-    '(document:click)': 'onDocumentClick($event)',
-  },
 })
 export class KanbanTaskSheet {
-  readonly open = input(false);
-  readonly task = input<KanbanTask | null>(null);
-  readonly members = input<KanbanUser[]>([]);
-  readonly currentUserId = input<string | null>(null);
-  readonly saving = input(false);
+  private readonly store = inject(KanbanBoardStore);
 
-  readonly saved = output<KanbanTaskDraft>();
-  readonly deleted = output<void>();
-  readonly closed = output<void>();
+  readonly open = model(false);
+  readonly task = input<KanbanTask | null>(null);
+
+  protected readonly members = this.store.members;
+  protected readonly currentUserId = this.store.currentUserId;
+  protected readonly saving = signal(false);
 
   protected readonly isEdit = computed(() => this.task() !== null);
 
@@ -103,23 +89,6 @@ export class KanbanTaskSheet {
 
   protected readonly nudging = signal(false);
 
-  readonly preview = computed<KanbanTaskPreview | null>(() => {
-    if (!this.open()) return null;
-
-    const model = this.model();
-    const task = this.task();
-
-    return {
-      state: !task ? 'new' : this.isDirty() ? 'dirty' : 'editing',
-      task: {
-        id: task?.id ?? DRAFT_TASK_ID,
-        title: model.title.trim(),
-        description: model.description.trim() || null,
-        assignees: this.members().filter((member) => model.assigneeIds.includes(member.id)),
-      },
-    };
-  });
-
   protected isChanged(key: FormKey): boolean {
     return normalize(this.model(), key) !== normalize(this.initialModel(), key);
   }
@@ -142,7 +111,7 @@ export class KanbanTaskSheet {
       this.nudge();
       return;
     }
-    this.closed.emit();
+    this.open.set(false);
   }
 
   nudge(): void {
@@ -153,7 +122,7 @@ export class KanbanTaskSheet {
 
   protected discard(): void {
     this.model.set(this.initialModel());
-    this.closed.emit();
+    this.open.set(false);
   }
 
   protected onNudgeEnd(event: AnimationEvent): void {
@@ -161,36 +130,39 @@ export class KanbanTaskSheet {
   }
 
   protected onEscape(event: Event): void {
-    if (event.defaultPrevented) return;
-
     event.preventDefault();
     this.requestClose();
   }
 
-  protected onDocumentClick(event: MouseEvent): void {
-    if (!this.open()) return;
-
-    const target = event.target as HTMLElement | null;
-    if (!target?.isConnected || target.closest('.cdk-overlay-container')) return;
-
-    if (this.isDirty()) {
-      this.nudge();
-      return;
-    }
-
-    if (!target.closest(IGNORED_OUTSIDE_TARGETS)) this.closed.emit();
-  }
-
-  protected onSubmit(event: Event): void {
+  protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (!this.canSave() || this.saving()) return;
 
     const model = this.model();
-    this.saved.emit({
+    const draft = {
       title: model.title.trim(),
       description: model.description.trim() || null,
       assigneeIds: model.assigneeIds,
-    });
+    };
+    const task = this.task();
+
+    this.saving.set(true);
+    try {
+      const saved = task
+        ? await this.store.updateTask(task.id, draft)
+        : await this.store.createTask(draft);
+      if (saved) this.open.set(false);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async onDelete(): Promise<void> {
+    const task = this.task();
+    if (!task) return;
+
+    this.open.set(false);
+    await this.store.archiveTask(task.id);
   }
 }
 

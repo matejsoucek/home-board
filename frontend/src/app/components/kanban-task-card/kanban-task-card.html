@@ -1,13 +1,7 @@
 <!-- Author: xbondao00 -->
 <div class="task-card">
-  <button type="button" class="task-card__open" (click)="opened.emit()">
-    @if (previewState() === 'new') {
-      <span class="task-card__badge">Nový · neuloženo</span>
-    } @else if (previewState() === 'dirty') {
-      <span class="task-card__badge">Neuložené změny</span>
-    }
-
-    <span class="task-card__title">{{ task().title || 'Bez názvu' }}</span>
+  <button type="button" class="task-card__open" [disabled]="archived()" (click)="opened.emit()">
+    <span class="task-card__title">{{ task().title }}</span>
 
     @if (task().description) {
       <span class="task-card__description">{{ task().description }}</span>
@@ -15,24 +9,25 @@
 
     @if (task().assignees.length > 0) {
       <span class="task-card__assignees">
-        @for (user of visibleAssignees(); track user.id) {
+        @for (user of task().assignees; track user.id) {
           <app-kanban-avatar [user]="user" />
-        }
-        @if (hiddenAssigneeCount() > 0) {
-          <span class="task-card__more">+{{ hiddenAssigneeCount() }}</span>
         }
       </span>
     }
   </button>
 
-  @if (!previewState()) {
+  @if (archived()) {
+    <button type="button" class="task-card__restore" (click)="restored.emit()">
+      <ng-icon name="lucideRotateCcw" />
+      Obnovit
+    </button>
+  } @else {
     <button
       type="button"
       class="task-card__check"
       title="Hotovo"
       aria-label="Označit jako hotové"
-      [disabled]="completing()"
-      (click)="complete()"
+      (click)="completed.emit()"
     >
       <ng-icon name="lucideCheck" />
     </button>

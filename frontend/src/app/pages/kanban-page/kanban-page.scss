@@ -17,16 +17,12 @@
     @apply truncate text-2xl font-bold tracking-tight sm:text-3xl;
   }
 
-  &__action {
-    @apply transition-transform duration-200 ease-in-out motion-reduce:transition-none;
+  &__actions {
+    @apply flex gap-2;
   }
 
   &__button-label {
     @apply hidden sm:inline;
-  }
-
-  &__kbd {
-    @apply ml-1 hidden rounded border border-primary-foreground/30 px-1.5 text-xs font-medium opacity-70 sm:inline;
   }
 
   &__error {
@@ -37,10 +33,6 @@
 .board {
   @apply mt-4 min-h-0 flex-1 overflow-x-hidden overflow-y-scroll px-1 pt-1 pb-3 sm:mt-6;
   scrollbar-gutter: stable;
-
-  &__content {
-    @apply origin-top-left transition-transform duration-200 ease-in-out motion-reduce:transition-none;
-  }
 
   &__grid {
     @apply grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-3;

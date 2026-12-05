@@ -4,7 +4,6 @@
     *hlmSheetPortal
     class="task-sheet"
     [showCloseButton]="false"
-    [class.has-warning]="showWarning()"
     (keydown.escape)="onEscape($event)"
   >
     <div
@@ -91,9 +90,9 @@
               type="button"
               variant="ghost"
               class="h-11 w-11 px-0"
-              title="Smazat úkol"
-              aria-label="Smazat úkol"
-              (click)="deleted.emit()"
+              title="Přesunout do archivu"
+              aria-label="Přesunout do archivu"
+              (click)="onDelete()"
             >
               <ng-icon name="lucideTrash2" />
             </button>
@@ -111,13 +110,7 @@
               Zrušit
             </button>
           }
-          <button
-            hlmBtn
-            type="submit"
-            class="task-sheet__save h-11"
-            [class.is-highlighted]="canSave()"
-            [disabled]="!canSave() || saving()"
-          >
+          <button hlmBtn type="submit" class="h-11" [disabled]="!canSave() || saving()">
             {{ isEdit() ? 'Uložit změny' : 'Přidat úkol' }}
           </button>
         </hlm-sheet-footer>

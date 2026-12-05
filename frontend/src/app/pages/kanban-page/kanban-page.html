@@ -1,64 +1,58 @@
 <!-- Author: xbondao00 -->
 <section class="kanban">
-  <header #header class="kanban__header">
-    <h1 class="kanban__title">Úkoly</h1>
-    <button
-      hlmBtn
-      class="kanban__action h-11 gap-2 px-4 text-base sm:px-5"
-      title="Zkratka: klávesa N"
-      [style.transform]="'translateX(' + actionShift() + 'px)'"
-      (click)="openNewTask()"
-    >
-      <ng-icon name="lucidePlus" />
-      <span class="kanban__button-label">Nový úkol</span>
-      <kbd class="kanban__kbd">N</kbd>
-    </button>
+  <header class="kanban__header">
+    <h1 class="kanban__title">{{ store.archiveOpen() ? 'Archiv' : 'Úkoly' }}</h1>
+    <div class="kanban__actions">
+      <button hlmBtn variant="outline" class="h-11 gap-2 px-4 text-base" (click)="toggleArchive()">
+        <ng-icon [name]="store.archiveOpen() ? 'lucideArrowLeft' : 'lucideArchive'" />
+        <span class="kanban__button-label">{{ store.archiveOpen() ? 'Zpět' : 'Archiv' }}</span>
+      </button>
+      @if (!store.archiveOpen()) {
+        <button hlmBtn class="h-11 gap-2 px-4 text-base sm:px-5" (click)="openNewTask()">
+          <ng-icon name="lucidePlus" />
+          <span class="kanban__button-label">Nový úkol</span>
+        </button>
+      }
+    </div>
   </header>
 
-  @if (store.loading() && store.tasks().length === 0) {
+  @if (store.loading() && shownTasks().length === 0) {
     <p class="mt-6 text-muted-foreground">Načítám…</p>
   } @else if (store.error()) {
     <div class="mt-6 flex items-center gap-3">
       <p class="text-red-600">{{ store.error() }}</p>
-      <button hlmBtn variant="outline" size="sm" (click)="store.load()">Zkusit znovu</button>
+      <button hlmBtn variant="outline" size="sm" (click)="store.reload()">Zkusit znovu</button>
     </div>
   } @else {
     @if (store.actionError()) {
       <p class="kanban__error">{{ store.actionError() }}</p>
     }
 
-    <div #board class="board">
-      <div class="board__content" [style.transform]="'scale(' + boardScale() + ')'">
-        @if (boardTasks().length > 0) {
-          <div class="board__grid">
-            @for (task of boardTasks(); track task.id) {
-              <app-kanban-task-card
-                [task]="task"
-                [style.view-transition-name]="'task-' + task.id"
-                [previewState]="previewStateOf(task.id)"
-                (opened)="openTask(task.id)"
-                (completed)="onTaskCompleted(task.id)"
-              />
-            }
-          </div>
-        } @else {
-          <div class="board__empty">
+    <div class="board">
+      @if (shownTasks().length > 0) {
+        <div class="board__grid">
+          @for (task of shownTasks(); track task.id) {
+            <app-kanban-task-card
+              [task]="task"
+              [archived]="store.archiveOpen()"
+              (opened)="openTask(task.id)"
+              (completed)="onTaskCompleted(task.id)"
+              (restored)="onTaskRestored(task.id)"
+            />
+          }
+        </div>
+      } @else {
+        <div class="board__empty">
+          @if (store.archiveOpen()) {
+            <p class="text-base font-medium text-foreground">Archiv je prázdný</p>
+          } @else {
             <p class="text-base font-medium text-foreground">Zatím tu nejsou žádné úkoly</p>
-            <p>Přidej první tlačítkem Nový úkol nebo klávesou N.</p>
-          </div>
-        }
-      </div>
+            <p>Přidej první tlačítkem Nový úkol.</p>
+          }
+        </div>
+      }
     </div>
   }
 </section>
 
-<app-kanban-task-sheet
-  [open]="isSheetOpen()"
-  [saving]="savingTask()"
-  [task]="editingTask()"
-  [members]="store.members()"
-  [currentUserId]="store.currentUserId()"
-  (saved)="onTaskSaved($event)"
-  (deleted)="onTaskDeleted()"
-  (closed)="closeSheet()"
-/>
+<app-kanban-task-sheet [(open)]="isSheetOpen" [task]="editingTask()" />

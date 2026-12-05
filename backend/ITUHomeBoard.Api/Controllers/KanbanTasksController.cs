@@ -14,9 +14,11 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
 {
     [HttpGet]
     [ProducesResponseType<List<KanbanTaskResponse>>(statusCode: StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTasks(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetTasks(
+        [FromQuery] bool archived,
+        CancellationToken cancellationToken)
     {
-        var tasks = await facade.GetTasks(cancellationToken);
+        var tasks = await facade.GetTasks(archived, cancellationToken);
         return Ok(tasks);
     }
 
@@ -47,27 +49,27 @@ public sealed class KanbanTasksController(KanbanTasksFacade facade) : Controller
         return Ok(task);
     }
 
-    [HttpPut("{taskId:guid}/complete")]
+    [HttpPut("{taskId:guid}/archive")]
     [ProducesResponseType(statusCode: StatusCodes.Status204NoContent)]
     [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> CompleteTask(
+    public async Task<IActionResult> ArchiveTask(
         Guid taskId,
         CancellationToken cancellationToken)
     {
-        var completed = await facade.CompleteTask(taskId, cancellationToken);
-        if (!completed) return NotFound($"Task with id {taskId} not found");
+        var found = await facade.SetArchived(taskId, true, cancellationToken);
+        if (!found) return NotFound($"Task with id {taskId} not found");
         return NoContent();
     }
 
-    [HttpDelete("{taskId:guid}")]
+    [HttpPut("{taskId:guid}/restore")]
     [ProducesResponseType(statusCode: StatusCodes.Status204NoContent)]
     [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteTask(
+    public async Task<IActionResult> RestoreTask(
         Guid taskId,
         CancellationToken cancellationToken)
     {
-        var deleted = await facade.DeleteTask(taskId, cancellationToken);
-        if (!deleted) return NotFound($"Task with id {taskId} not found");
+        var found = await facade.SetArchived(taskId, false, cancellationToken);
+        if (!found) return NotFound($"Task with id {taskId} not found");
         return NoContent();
     }
 }

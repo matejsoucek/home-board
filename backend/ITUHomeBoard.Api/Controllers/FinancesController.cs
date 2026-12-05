@@ -31,17 +31,18 @@ public class FinancesController(FinancesFacade facade) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(statusCode: StatusCodes.Status202Accepted)]
+    [ProducesResponseType<PaymentDetailResponse>(statusCode: StatusCodes.Status200OK)]
     [ProducesResponseType(statusCode: StatusCodes.Status400BadRequest)]
     [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdatePayment(
         Guid id,
         [FromBody] UpdatePaymentRequest request,
+        [FromQuery] Guid? requestUserId = null,
         CancellationToken cancellationToken = default)
     {
-        var updated = await facade.UpdatePayment(id, request, cancellationToken);
-        if (updated is false) return NotFound($"Payment with id {id} or specified users not found.");
-        return Accepted();
+        var updated = await facade.UpdatePayment(id, request, requestUserId, cancellationToken);
+        if (updated is null) return NotFound($"Payment with id {id} or specified users not found.");
+        return Ok(updated);
     }
 
     [HttpGet("users")]
@@ -63,13 +64,16 @@ public class FinancesController(FinancesFacade facade) : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(statusCode: StatusCodes.Status204NoContent)]
+    [ProducesResponseType<PaymentDetailResponse>(statusCode: StatusCodes.Status201Created)]
     [ProducesResponseType(statusCode: StatusCodes.Status400BadRequest)]
     [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> CreatePayment([FromBody] CreatePaymentRequest request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> CreatePayment(
+        [FromBody] CreatePaymentRequest request,
+        [FromQuery] Guid? requestUserId = null,
+        CancellationToken cancellationToken = default)
     {
-        var created = await facade.CreatePayment(request, cancellationToken);
-        if (!created) return NotFound("User not found or invalid user list.");
-        return NoContent();
+        var created = await facade.CreatePayment(request, requestUserId, cancellationToken);
+        if (created is null) return NotFound("User not found or invalid user list.");
+        return StatusCode(StatusCodes.Status201Created, created);
     }
 }

@@ -38,19 +38,20 @@ public sealed class FinancesFacade(
         return payment.Adapt<PaymentDetailResponse>();
     }
 
-    public async Task<bool> UpdatePayment(
+    public async Task<PaymentDetailResponse?> UpdatePayment(
         Guid id,
         UpdatePaymentRequest request,
+        Guid? requestUserId = null,
         CancellationToken cancellationToken = default)
     {
         PaymentEntity? payment = await paymentRepository.GetPaymentDetailAsync(id, trackChanges: true, cancellationToken);
-        if (payment is null) return false;
+        if (payment is null) return null;
 
         var paidByUser = await userRepository.GetByIdAsync(request.PaidById, cancellationToken: cancellationToken);
-        if (paidByUser is null) return false;
+        if (paidByUser is null) return null;
 
         var distinctUserIds = request.UserIds.Distinct().ToList();
-        if (distinctUserIds.Count == 0) return false;
+        if (distinctUserIds.Count == 0) return null;
 
         if (!string.IsNullOrWhiteSpace(request.Name))
         {
@@ -83,7 +84,7 @@ public sealed class FinancesFacade(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return true;
+        return await GetPaymentDetail(payment.Id, requestUserId, cancellationToken);
     }
 
     public async Task<List<UserBalanceResponse>> GetUsersWithBalance(CancellationToken cancellationToken = default)
@@ -98,13 +99,16 @@ public sealed class FinancesFacade(
         return result?.Adapt<UserBalanceDetailResponse>();
     }
 
-    public async Task<bool> CreatePayment(CreatePaymentRequest request, CancellationToken cancellationToken = default)
+    public async Task<PaymentDetailResponse?> CreatePayment(
+        CreatePaymentRequest request,
+        Guid? requestUserId = null,
+        CancellationToken cancellationToken = default)
     {
         var paidByUser = await userRepository.GetByIdAsync(request.PaidById, cancellationToken: cancellationToken);
-        if (paidByUser is null) return false;
+        if (paidByUser is null) return null;
 
         var distinctUserIds = request.UserIds.Distinct().ToList();
-        if (distinctUserIds.Count == 0) return false;
+        if (distinctUserIds.Count == 0) return null;
 
         var paymentId = Guid.NewGuid();
         var now = DateTime.UtcNow;
@@ -136,6 +140,6 @@ public sealed class FinancesFacade(
         await paymentRepository.InsertAsync(payment, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return true;
+        return await GetPaymentDetail(paymentId, requestUserId, cancellationToken);
     }
 }

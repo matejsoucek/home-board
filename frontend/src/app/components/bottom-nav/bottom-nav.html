@@ -20,13 +20,13 @@
       align="center"
       sideOffset="12"
       [attachTo]="navBar"
-      [state]="navPopoverState()"
-      (stateChanged)="onNavPopoverStateChange($event)"
+      [state]="openPopover() === 'nav' ? 'open' : 'closed'"
+      (stateChanged)="onPopoverStateChange('nav', $event)"
     >
       <button
         type="button"
         class="bottom-nav__page-trigger"
-        [attr.aria-expanded]="navPopoverState() === 'open'"
+        [attr.aria-expanded]="openPopover() === 'nav'"
         aria-label="Přepnout stránku"
         (click)="onNavTriggerClick($event)"
         (pointerdown)="onNavPointerDown($event)"
@@ -83,14 +83,14 @@
         align="center"
         sideOffset="12"
         [attachTo]="navBar"
-        [state]="userPopoverState()"
-        (stateChanged)="onUserPopoverStateChange($event)"
+        [state]="openPopover() === 'user' ? 'open' : 'closed'"
+        (stateChanged)="onPopoverStateChange('user', $event)"
       >
         <button
           hlmPopoverTrigger
           type="button"
           class="bottom-nav__user"
-          [attr.aria-expanded]="userPopoverState() === 'open'"
+          [attr.aria-expanded]="openPopover() === 'user'"
           aria-label="Uživatelský profil a odhlášení"
         >
           <span class="bottom-nav__user-avatar">

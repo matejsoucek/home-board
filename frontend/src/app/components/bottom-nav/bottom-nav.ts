@@ -39,6 +39,22 @@ interface NavSlideItem {
   page: NavPageItem;
 }
 
+type PopoverKind = 'nav' | 'user';
+
+interface PointerDrag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  swiping: boolean;
+}
+
+type TrackState =
+  | { phase: 'idle' }
+  | { phase: 'dragging'; dx: number }
+  | { phase: 'rebounding' }
+  | { phase: 'snapping'; startIndex: number; targetIndex: number; step: -1 | 1; navigated: boolean }
+  | { phase: 'navigating'; targetIndex: number };
+
 const SWIPE_START_THRESHOLD_PX = 8;
 const SWIPE_COMMIT_THRESHOLD_PX = 28;
 
@@ -112,11 +128,34 @@ export class BottomNav {
     return index >= 0 ? index : 0;
   });
 
-  private readonly overridePageIndex: WritableSignal<number | null> = signal<number | null>(null);
-
-  protected readonly displayedPageIndex: Signal<number> = computed<number>(
-    () => this.overridePageIndex() ?? this.currentPageIndex(),
+  protected readonly openPopover: WritableSignal<PopoverKind | null> = signal<PopoverKind | null>(
+    null,
   );
+  private readonly track: WritableSignal<TrackState> = signal<TrackState>({ phase: 'idle' });
+  private drag: PointerDrag | null = null;
+  private suppressNextClick = false;
+
+  protected readonly displayedPageIndex: Signal<number> = computed<number>(() => {
+    const state: TrackState = this.track();
+    if (state.phase === 'snapping') return state.startIndex;
+    if (state.phase === 'navigating') return state.targetIndex;
+    return this.currentPageIndex();
+  });
+
+  protected readonly dragX: Signal<number> = computed<number>(() => {
+    const state: TrackState = this.track();
+    return state.phase === 'dragging' ? state.dx : 0;
+  });
+
+  protected readonly snapStep: Signal<-1 | 0 | 1> = computed<-1 | 0 | 1>(() => {
+    const state: TrackState = this.track();
+    return state.phase === 'snapping' ? state.step : 0;
+  });
+
+  protected readonly isTrackAnimating: Signal<boolean> = computed<boolean>(() => {
+    const phase: TrackState['phase'] = this.track().phase;
+    return phase === 'rebounding' || phase === 'snapping';
+  });
 
   protected readonly currentPage: Signal<NavPageItem> = computed<NavPageItem>(
     () => this.pages[this.displayedPageIndex()],
@@ -135,31 +174,11 @@ export class BottomNav {
     ];
   });
 
-  protected readonly navPopoverState: WritableSignal<BrnOverlayState> = signal<BrnOverlayState>('closed');
-  protected readonly userPopoverState: WritableSignal<BrnOverlayState> = signal<BrnOverlayState>('closed');
-  protected readonly dragX: WritableSignal<number> = signal<number>(0);
-  protected readonly snapStep: WritableSignal<-1 | 0 | 1> = signal<-1 | 0 | 1>(0);
-  protected readonly isTrackAnimating: WritableSignal<boolean> = signal<boolean>(false);
-
-  private activePointerId: number | null = null;
-  private pointerStartX = 0;
-  private pointerStartY = 0;
-  private isHorizontalSwipe = false;
-  private suppressNextClick = false;
-  private pendingTargetIndex: number | null = null;
-  private pendingNavigationDone = true;
-
-  protected onNavPopoverStateChange(state: BrnOverlayState): void {
-    this.navPopoverState.set(state);
+  protected onPopoverStateChange(popover: PopoverKind, state: BrnOverlayState): void {
     if (state === 'open') {
-      this.userPopoverState.set('closed');
-    }
-  }
-
-  protected onUserPopoverStateChange(state: BrnOverlayState): void {
-    this.userPopoverState.set(state);
-    if (state === 'open') {
-      this.navPopoverState.set('closed');
+      this.openPopover.set(popover);
+    } else if (this.openPopover() === popover) {
+      this.openPopover.set(null);
     }
   }
 
@@ -169,9 +188,8 @@ export class BottomNav {
       return;
     }
 
-    this.userPopoverState.set('closed');
-    this.navPopoverState.update((state: BrnOverlayState): BrnOverlayState =>
-      state === 'open' ? 'closed' : 'open',
+    this.openPopover.update((open: PopoverKind | null): PopoverKind | null =>
+      open === 'nav' ? null : 'nav',
     );
   }
 
@@ -184,46 +202,48 @@ export class BottomNav {
       this.finalizeSnapAnimation();
     }
 
-    this.activePointerId = event.pointerId;
-    this.pointerStartX = event.clientX;
-    this.pointerStartY = event.clientY;
-    this.isHorizontalSwipe = false;
+    this.drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      swiping: false,
+    };
     this.suppressNextClick = false;
   }
 
   protected onDocumentPointerMove(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointerId) {
+    if (!this.drag || event.pointerId !== this.drag.pointerId) {
       return;
     }
 
-    const dx: number = event.clientX - this.pointerStartX;
-    const dy: number = event.clientY - this.pointerStartY;
+    const dx: number = event.clientX - this.drag.startX;
+    const dy: number = event.clientY - this.drag.startY;
 
     if (
-      !this.isHorizontalSwipe &&
+      !this.drag.swiping &&
       Math.abs(dx) > SWIPE_START_THRESHOLD_PX &&
       Math.abs(dx) > Math.abs(dy)
     ) {
-      this.isHorizontalSwipe = true;
-      this.navPopoverState.set('closed');
+      this.drag.swiping = true;
+      this.openPopover.set(null);
     }
 
-    if (this.isHorizontalSwipe) {
-      this.dragX.set(dx);
+    if (this.drag.swiping) {
+      this.track.set({ phase: 'dragging', dx });
     }
   }
 
   protected onDocumentPointerUp(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointerId) {
+    if (!this.drag || event.pointerId !== this.drag.pointerId) {
       return;
     }
 
-    const dx: number = event.clientX - this.pointerStartX;
-    const dy: number = event.clientY - this.pointerStartY;
-    const wasSwiping: boolean = this.isHorizontalSwipe;
+    const dx: number = event.clientX - this.drag.startX;
+    const dy: number = event.clientY - this.drag.startY;
+    const wasSwiping: boolean = this.drag.swiping;
     const shouldSwitchPage: boolean = Math.abs(dx) >= SWIPE_COMMIT_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy);
 
-    this.resetPointerState();
+    this.drag = null;
 
     if (wasSwiping || shouldSwitchPage) {
       this.suppressNextClick = true;
@@ -237,12 +257,12 @@ export class BottomNav {
   }
 
   protected onDocumentPointerCancel(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointerId) {
+    if (!this.drag || event.pointerId !== this.drag.pointerId) {
       return;
     }
 
-    const wasSwiping: boolean = this.isHorizontalSwipe;
-    this.resetPointerState();
+    const wasSwiping: boolean = this.drag.swiping;
+    this.drag = null;
 
     if (wasSwiping) {
       this.reboundTrack();
@@ -259,19 +279,13 @@ export class BottomNav {
   }
 
   protected navigateToPage(route: string): void {
-    this.navPopoverState.set('closed');
-    this.pendingTargetIndex = null;
-    this.pendingNavigationDone = true;
-    this.overridePageIndex.set(null);
-    this.isTrackAnimating.set(false);
-    this.dragX.set(0);
-    this.snapStep.set(0);
+    this.openPopover.set(null);
+    this.track.set({ phase: 'idle' });
     void this.router.navigateByUrl(route);
   }
 
   protected onLogout(): void {
-    this.userPopoverState.set('closed');
-    this.navPopoverState.set('closed');
+    this.openPopover.set(null);
     void this.router.navigateByUrl('/').then((navigated: boolean) => {
       if (navigated) {
         this.authService.logout();
@@ -284,45 +298,38 @@ export class BottomNav {
     const count: number = this.pages.length;
     const targetIndex: number = (startIndex + direction + count) % count;
 
-    this.overridePageIndex.set(startIndex);
-    this.pendingTargetIndex = targetIndex;
-    this.pendingNavigationDone = false;
-
-    this.isTrackAnimating.set(true);
-    this.dragX.set(0);
-    this.snapStep.set(direction > 0 ? -1 : 1);
+    this.track.set({
+      phase: 'snapping',
+      startIndex,
+      targetIndex,
+      step: direction > 0 ? -1 : 1,
+      navigated: false,
+    });
 
     void this.router.navigateByUrl(this.pages[targetIndex].route).finally(() => {
-      this.pendingNavigationDone = true;
-      if (this.pendingTargetIndex === null && this.overridePageIndex() === targetIndex) {
-        this.overridePageIndex.set(null);
-      }
+      this.track.update((state: TrackState): TrackState => {
+        if (state.phase === 'snapping' && state.targetIndex === targetIndex) {
+          return { ...state, navigated: true };
+        }
+        if (state.phase === 'navigating' && state.targetIndex === targetIndex) {
+          return { phase: 'idle' };
+        }
+        return state;
+      });
     });
   }
 
   private finalizeSnapAnimation(): void {
-    this.isTrackAnimating.set(false);
-    this.dragX.set(0);
-    this.snapStep.set(0);
-
-    if (this.pendingTargetIndex !== null && !this.pendingNavigationDone) {
-      this.overridePageIndex.set(this.pendingTargetIndex);
+    const state: TrackState = this.track();
+    if (state.phase === 'snapping' && !state.navigated) {
+      this.track.set({ phase: 'navigating', targetIndex: state.targetIndex });
     } else {
-      this.overridePageIndex.set(null);
+      this.track.set({ phase: 'idle' });
     }
-
-    this.pendingTargetIndex = null;
   }
 
   private reboundTrack(): void {
     if (this.dragX() === 0) return;
-    this.isTrackAnimating.set(true);
-    this.dragX.set(0);
-    this.snapStep.set(0);
-  }
-
-  private resetPointerState(): void {
-    this.activePointerId = null;
-    this.isHorizontalSwipe = false;
+    this.track.set({ phase: 'rebounding' });
   }
 }

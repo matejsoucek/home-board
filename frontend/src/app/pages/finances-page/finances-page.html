@@ -192,7 +192,7 @@
               <!-- Group of daily payments -->
               <hlm-accordion class="payments-group__accordion">
                 @for (payment of group.payments; track payment.id) {
-                  <hlm-accordion-item>
+                  <hlm-accordion-item #item="brnAccordionItem">
 
                     <!-- Payment item header-->
                     <hlm-accordion-trigger>
@@ -241,7 +241,10 @@
 
                     <!-- Payment item detail -->
                     <hlm-accordion-content>
-                      <app-payment-detail [paymentId]="payment.id" />
+                      <app-payment-detail
+                        [paymentId]="payment.id"
+                        [opened]="item.state() === 'open'"
+                      />
                     </hlm-accordion-content>
                   </hlm-accordion-item>
                 }

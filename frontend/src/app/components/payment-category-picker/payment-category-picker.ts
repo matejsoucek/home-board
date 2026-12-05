@@ -36,7 +36,7 @@ import {
 })
 export class PaymentCategoryPicker implements FormValueControl<PaymentCategoryValue> {
   /* Inputs & Outputs */
-  readonly value: ModelSignal<PaymentCategoryValue> = model.required<PaymentCategoryValue>();
+  readonly value: ModelSignal<PaymentCategoryValue> = model<PaymentCategoryValue>(PaymentCategoryValue.Other);
   readonly title: InputSignal<string> = input<string>('Vybrat kategorii');
   readonly confirmLabel: InputSignal<string> = input<string>('Potvrdit kategorii');
   readonly showBackButton: InputSignal<boolean> = input<boolean>(false);

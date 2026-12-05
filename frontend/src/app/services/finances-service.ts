@@ -10,13 +10,7 @@ import {
   UserBalanceResponse,
 } from '../models/finances.model';
 import { PaymentCategoryValue } from '../models/payment-category.model';
-import { User } from '../models/user.model';
 import { API_URL } from '../tokens/api-url.token';
-
-export interface GetPaymentDetailRequest {
-  paymentId: string;
-  userId?: string;
-}
 
 export interface CreatePaymentRequest {
   name: string;
@@ -54,10 +48,25 @@ export class FinancesService {
     );
   }
 
-  public getPaymentDetail(request: GetPaymentDetailRequest): Observable<PaymentDetailResponse> {
-    return this.http.get<PaymentDetailResponse>(`${this.apiUrl}/finances/${request.paymentId}`, {
-      params: request.userId ? { requestUserId: request.userId } : {},
-    });
+  public createPaymentDetailResource(
+    paymentId: Signal<string>,
+    requestUserId: Signal<string>,
+    enabled?: Signal<boolean>,
+  ): HttpResourceRef<PaymentDetailResponse | null> {
+    return httpResource<PaymentDetailResponse | null>(
+      () => {
+        if (enabled && !enabled()) return undefined;
+        return {
+          url: `${this.apiUrl}/finances/${paymentId()}`,
+          params: {
+            requestUserId: requestUserId(),
+          },
+        };
+      },
+      {
+        defaultValue: null,
+      },
+    );
   }
 
   public createPayment(request: CreatePaymentRequest, requestUserId?: string): Observable<PaymentDetailResponse> {

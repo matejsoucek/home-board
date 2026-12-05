@@ -1,8 +1,8 @@
 // Author: Filip Vondrák (xvondr00)
 
 import {HttpResourceRef} from '@angular/common/http';
-import {computed, inject, Service, signal, Signal, WritableSignal} from '@angular/core';
-import {firstValueFrom, Observable, tap} from 'rxjs';
+import {computed, inject, Service, Signal} from '@angular/core';
+import {Observable, tap} from 'rxjs';
 import {PaymentDetailResponse, PaymentResponse, UserBalanceDetailResponse, UserBalanceResponse,} from '../models/finances.model';
 import {AuthService} from './auth-service';
 import {CreatePaymentRequest, FinancesService, UpdatePaymentRequest} from './finances-service';
@@ -22,9 +22,6 @@ export class FinancesStore {
   private readonly usersBalancesResource: HttpResourceRef<UserBalanceResponse[]> = this.financesService.createUsersBalancesResource();
   private readonly currentUserBalanceResource: HttpResourceRef<UserBalanceDetailResponse | null> = this.financesService.createUserDetailedBalanceResource(this.currentUserId);
 
-  /* Cached data */
-  private readonly paymentDetailsCache: WritableSignal<Record<string, PaymentDetailResponse>> = signal<Record<string, PaymentDetailResponse>>({});
-
   /* Processed data */
   public readonly payments: ResourceView<PaymentResponse[]> = toResourceView(this.paymentsResource, []);
   public readonly usersBalances: ResourceView<UserBalanceResponse[]> = toResourceView(this.usersBalancesResource, []);
@@ -40,29 +37,6 @@ export class FinancesStore {
     if (this.paymentsResource.error()) this.paymentsResource.reload();
     if (this.usersBalancesResource.error()) this.usersBalancesResource.reload();
     if (this.currentUserBalanceResource.error()) this.currentUserBalanceResource.reload();
-  }
-
-  public getCachedPaymentDetail(paymentId: string): PaymentDetailResponse | null {
-    return this.paymentDetailsCache()[paymentId] ?? null;
-  }
-
-  public async loadPaymentDetail(paymentId: string): Promise<PaymentDetailResponse> {
-    const cached: PaymentDetailResponse | undefined = this.paymentDetailsCache()[paymentId];
-    if (cached) return cached;
-
-    const detail: PaymentDetailResponse = await firstValueFrom(
-      this.financesService.getPaymentDetail({
-        paymentId,
-        userId: this.currentUserId(),
-      }),
-    );
-
-    this.paymentDetailsCache.update((cache: Record<string, PaymentDetailResponse>) => ({
-      ...cache,
-      [paymentId]: detail,
-    }));
-
-    return detail;
   }
 
   public createPayment(request: CreatePaymentRequest): Observable<PaymentDetailResponse> {
@@ -102,11 +76,6 @@ export class FinancesStore {
   }
 
   private applyCreatedPayment(createdDetail: PaymentDetailResponse): void {
-    this.paymentDetailsCache.update((cache: Record<string, PaymentDetailResponse>) => ({
-      ...cache,
-      [createdDetail.id]: createdDetail,
-    }));
-
     if (!this.paymentsResource.hasValue()) {
       this.paymentsResource.reload();
       return;
@@ -119,11 +88,6 @@ export class FinancesStore {
   }
 
   private applyUpdatedPayment(updatedDetail: PaymentDetailResponse): void {
-    this.paymentDetailsCache.update((cache: Record<string, PaymentDetailResponse>) => ({
-      ...cache,
-      [updatedDetail.id]: updatedDetail,
-    }));
-
     if (!this.paymentsResource.hasValue()) {
       this.paymentsResource.reload();
       return;

@@ -392,6 +392,10 @@ export class CalendarPage {
     this.eventsResource.reload();
   }
 
+  protected isOwnEvent(event: CalendarEventResponse): boolean {
+    return event.createdById === this.authService.user()?.id;
+  }
+
   protected formatEventTime(event: CalendarEventResponse, groupDateKey: string): string {
     const start = new Date(event.startTime);
     const startKey = this.toDateKey(start);

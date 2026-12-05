@@ -93,3 +93,11 @@
     @apply hidden sm:block;
   }
 }
+
+.event-author-avatar {
+  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground;
+
+  &--own {
+    @apply bg-primary/15 text-primary;
+  }
+}

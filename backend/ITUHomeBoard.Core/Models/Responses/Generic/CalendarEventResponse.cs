@@ -6,7 +6,9 @@ public sealed record CalendarEventResponse
 {
     public required Guid ID { get; init; }
 
-    public required Guid CreatedByID { get; init; }
+    public required Guid CreatedById { get; init; }
+
+    public string CreatedByName { get; init; } = string.Empty;
 
     public required string Title { get; init; }
 

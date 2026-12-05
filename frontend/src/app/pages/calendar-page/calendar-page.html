@@ -245,22 +245,42 @@
                       } @else {
                         <div class="flex items-start justify-between gap-2">
                           <div class="flex flex-col items-start min-w-0 flex-1">
-                            <button
-                              type="button"
-                              class="inline-editable font-medium truncate"
-                              title="Kliknutím upravíte název"
-                              (click)="startEdit(event, 'title', $event)"
-                            >
-                              {{ event.title }}
-                            </button>
-                            <button
-                              type="button"
-                              class="inline-editable text-sm font-semibold text-primary mt-0.5"
-                              title="Kliknutím upravíte datum a čas"
-                              (click)="startEdit(event, 'time', $event)"
-                            >
-                              {{ formatEventTime(event, group.dateLabel) }}
-                            </button>
+                            <div class="flex items-center gap-2 min-w-0 max-w-full">
+                              <span
+                                class="event-author-avatar"
+                                [class.event-author-avatar--own]="isOwnEvent(event)"
+                                [title]="'Autor: ' + (event.createdByName || 'Neznámý uživatel') + (isOwnEvent(event) ? ' (Já)' : '')"
+                              >
+                                {{ (event.createdByName || '?').slice(0, 1).toUpperCase() }}
+                              </span>
+                              <button
+                                type="button"
+                                class="inline-editable font-medium truncate"
+                                title="Kliknutím upravíte název"
+                                (click)="startEdit(event, 'title', $event)"
+                              >
+                                {{ event.title }}
+                              </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-x-1.5 mt-0.5 max-w-full">
+                              <button
+                                type="button"
+                                class="inline-editable text-sm font-semibold text-primary"
+                                title="Kliknutím upravíte datum a čas"
+                                (click)="startEdit(event, 'time', $event)"
+                              >
+                                {{ formatEventTime(event, group.dateLabel) }}
+                              </button>
+                              @if (event.createdByName) {
+                                <span class="text-xs text-muted-foreground truncate">
+                                  · {{ event.createdByName }}
+                                  @if (isOwnEvent(event)) {
+                                    <span class="font-medium text-primary">(Já)</span>
+                                  }
+                                </span>
+                              }
+                            </div>
                           </div>
 
                           @if (eventToDeleteId() === event.id) {

@@ -7,8 +7,6 @@ using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
 
-using Mapster;
-
 namespace ITUHomeBoard.Core.Services.CalendarEvents;
 
 public sealed class CalendarEventsFacade(
@@ -34,7 +32,12 @@ public sealed class CalendarEventsFacade(
             events = allEvents.OrderBy(e => e.StartTime).ToList();
         }
 
-        return events.Adapt<List<CalendarEventResponse>>();
+        var users = await userRepository.GetAllAsync(cancellationToken: cancellationToken);
+        var userNamesById = users.ToDictionary(u => u.Id, u => u.Username);
+
+        return events
+            .Select(ev => MapToResponse(ev, userNamesById.GetValueOrDefault(ev.CreatedById)))
+            .ToList();
     }
 
     public async Task<CalendarEventResponse?> GetCalendarEventById(
@@ -44,7 +47,8 @@ public sealed class CalendarEventsFacade(
         var ev = await calendarEventRepository.GetByIdAsync(id, cancellationToken: cancellationToken);
         if (ev is null) return null;
 
-        return ev.Adapt<CalendarEventResponse>();
+        var user = await userRepository.GetByIdAsync(ev.CreatedById, cancellationToken: cancellationToken);
+        return MapToResponse(ev, user?.Username);
     }
 
     public async Task<CalendarEventResponse?> CreateCalendarEvent(
@@ -67,7 +71,7 @@ public sealed class CalendarEventsFacade(
         await calendarEventRepository.InsertAsync(ev, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return ev.Adapt<CalendarEventResponse>();
+        return MapToResponse(ev, user.Username);
     }
 
     public async Task<CalendarEventResponse?> UpdateCalendarEvent(
@@ -85,7 +89,8 @@ public sealed class CalendarEventsFacade(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return ev.Adapt<CalendarEventResponse>();
+        var user = await userRepository.GetByIdAsync(ev.CreatedById, cancellationToken: cancellationToken);
+        return MapToResponse(ev, user?.Username);
     }
 
     public async Task<bool> DeleteCalendarEvent(
@@ -100,4 +105,16 @@ public sealed class CalendarEventsFacade(
 
         return true;
     }
+
+    private static CalendarEventResponse MapToResponse(CalendarEvent ev, string? createdByName) =>
+        new()
+        {
+            ID = ev.Id,
+            CreatedById = ev.CreatedById,
+            CreatedByName = string.IsNullOrWhiteSpace(createdByName) ? "Neznámý uživatel" : createdByName,
+            Title = ev.Title,
+            Description = ev.Description,
+            StartTime = ev.StartTime,
+            EndTime = ev.EndTime
+        };
 }

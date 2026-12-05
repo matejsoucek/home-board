@@ -8,7 +8,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { finalize, Observable } from 'rxjs';
+import { finalize } from 'rxjs';
 import { DataState } from '../../enums/data-state.model';
 import {
   SHOPPING_UNIT_LABELS,
@@ -25,6 +25,24 @@ const DEFAULT_CATEGORY_NAME = 'Ostatní';
 const UNDO_TIMEOUT_MS = 5000;
 
 type EditableField = 'name' | 'quantity';
+
+interface NewItemModel {
+  name: string;
+  quantity: number;
+  unit: ShoppingUnit;
+}
+
+interface NewCategoryModel {
+  name: string;
+}
+
+function createNewItemModel(): NewItemModel {
+  return { name: '', quantity: 1, unit: 'Piece' };
+}
+
+function createNewCategoryModel(): NewCategoryModel {
+  return { name: '' };
+}
 
 const QUANTITY_STEPS: Record<ShoppingUnit, number> = {
   Piece: 1,
@@ -81,11 +99,7 @@ export class ListPage {
   protected readonly unitLabels = SHOPPING_UNIT_LABELS;
   protected readonly units = Object.keys(SHOPPING_UNIT_LABELS) as ShoppingUnit[];
 
-  protected readonly itemModel = signal({
-    name: '',
-    quantity: 1,
-    unit: 'Piece' as ShoppingUnit,
-  });
+  protected readonly itemModel = signal(createNewItemModel());
 
   protected readonly itemForm = form(this.itemModel, (schema) => {
     min(schema.quantity, 0.01);
@@ -143,7 +157,7 @@ export class ListPage {
 
   private undoTimer?: ReturnType<typeof setTimeout>;
 
-  protected readonly categoryModel = signal({ name: '' });
+  protected readonly categoryModel = signal(createNewCategoryModel());
 
   protected readonly categoryForm = form(this.categoryModel);
 
@@ -174,9 +188,11 @@ export class ListPage {
       unit: model.unit,
     };
 
-    this.runAction(this.store.addItem(request), 'Položku se nepodařilo přidat.', () =>
-      this.resetNewItem(),
-    );
+    this.actionError.set(null);
+    this.store.addItem(request).subscribe({
+      next: () => this.resetNewItem(),
+      error: () => this.actionError.set('Položku se nepodařilo přidat.'),
+    });
   }
 
   protected openAddRow(categoryId: string): void {
@@ -206,9 +222,13 @@ export class ListPage {
     if (!this.canCreateCategory()) return;
 
     const name = this.categoryModel().name.trim();
-    this.runAction(this.store.addCategory(name), 'Kategorii se nepodařilo vytvořit.', (category) => {
-      this.closeCategoryForm();
-      this.openAddRow(category.id);
+    this.actionError.set(null);
+    this.store.addCategory(name).subscribe({
+      next: (category) => {
+        this.closeCategoryForm();
+        this.openAddRow(category.id);
+      },
+      error: () => this.actionError.set('Kategorii se nepodařilo vytvořit.'),
     });
   }
 
@@ -264,10 +284,14 @@ export class ListPage {
   }
 
   protected deleteItem(item: ShoppingItem): void {
-    this.runAction(this.store.deleteItem(item.id), 'Položku se nepodařilo smazat.', () => {
-      clearTimeout(this.undoTimer);
-      this.deletedItem.set(item);
-      this.undoTimer = setTimeout(() => this.deletedItem.set(null), UNDO_TIMEOUT_MS);
+    this.actionError.set(null);
+    this.store.deleteItem(item.id).subscribe({
+      next: () => {
+        clearTimeout(this.undoTimer);
+        this.deletedItem.set(item);
+        this.undoTimer = setTimeout(() => this.deletedItem.set(null), UNDO_TIMEOUT_MS);
+      },
+      error: () => this.actionError.set('Položku se nepodařilo smazat.'),
     });
   }
 
@@ -285,7 +309,10 @@ export class ListPage {
       unit: item.unit,
     };
 
-    this.runAction(this.store.addItem(request), 'Položku se nepodařilo vrátit.');
+    this.actionError.set(null);
+    this.store.addItem(request).subscribe({
+      error: () => this.actionError.set('Položku se nepodařilo vrátit.'),
+    });
   }
 
   protected openPurchaseConfirm(): void {
@@ -323,38 +350,35 @@ export class ListPage {
         }
       : undefined;
 
+    this.actionError.set(null);
     this.purchasing.set(true);
-    this.runAction(
-      this.store.completePurchase(payment).pipe(finalize(() => this.purchasing.set(false))),
-      'Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.',
-      () => this.isPurchaseConfirmOpen.set(false),
-    );
+    this.store
+      .completePurchase(payment)
+      .pipe(finalize(() => this.purchasing.set(false)))
+      .subscribe({
+        next: () => this.isPurchaseConfirmOpen.set(false),
+        error: () =>
+          this.actionError.set(
+            'Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.',
+          ),
+      });
   }
 
   protected closeCategoryForm(): void {
-    this.categoryModel.set({ name: '' });
+    this.categoryModel.set(createNewCategoryModel());
     this.categoryForm().reset();
     this.isCategoryFormOpen.set(false);
   }
 
   private updateItem(itemId: string, changes: Partial<UpdateShoppingItemRequest>): void {
-    this.runAction(this.store.updateItem(itemId, changes), 'Položku se nepodařilo upravit.');
-  }
-
-  private runAction<T>(
-    action: Observable<T>,
-    errorMessage: string,
-    onSuccess?: (result: T) => void,
-  ): void {
     this.actionError.set(null);
-    action.subscribe({
-      next: (result) => onSuccess?.(result),
-      error: () => this.actionError.set(errorMessage),
+    this.store.updateItem(itemId, changes).subscribe({
+      error: () => this.actionError.set('Položku se nepodařilo upravit.'),
     });
   }
 
   private resetNewItem(): void {
-    this.itemModel.set({ name: '', quantity: 1, unit: 'Piece' });
+    this.itemModel.set(createNewItemModel());
     this.itemForm().reset();
   }
 }

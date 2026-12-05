@@ -6,6 +6,7 @@ using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
+
 using Mapster;
 
 namespace ITUHomeBoard.Core.Services.CalendarEvents;

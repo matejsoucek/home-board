@@ -60,13 +60,17 @@ export class FinancesService {
     });
   }
 
-  public createPayment(request: CreatePaymentRequest): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/finances`, request);
+  public createPayment(request: CreatePaymentRequest, requestUserId?: string): Observable<PaymentDetailResponse> {
+    return this.http.post<PaymentDetailResponse>(`${this.apiUrl}/finances`, request, {
+      params: requestUserId ? { requestUserId } : {},
+    });
   }
 
-  public updatePayment(request: UpdatePaymentRequest): Observable<void> {
+  public updatePayment(request: UpdatePaymentRequest, requestUserId?: string): Observable<PaymentDetailResponse> {
     const { paymentId, ...body } = request;
-    return this.http.put<void>(`${this.apiUrl}/finances/${paymentId}`, body, {});
+    return this.http.put<PaymentDetailResponse>(`${this.apiUrl}/finances/${paymentId}`, body, {
+      params: requestUserId ? { requestUserId } : {},
+    });
   }
 
   public createUsersBalancesResource(): HttpResourceRef<UserBalanceResponse[]> {

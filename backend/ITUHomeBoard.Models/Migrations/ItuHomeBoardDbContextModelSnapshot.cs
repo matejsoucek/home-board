@@ -26,6 +26,43 @@ namespace ITUHomeBoard.Models.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "user_gender", new[] { "male", "female", "other" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RemovedAtDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("CalendarEvents");
+                });
+
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanColumn", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,43 +178,6 @@ namespace ITUHomeBoard.Models.Migrations
                         .IsUnique();
 
                     b.ToTable("KanbanTaskAssignees");
-                });
-
-            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("CreatedById")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<DateTime?>("EndTime")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("RemovedAtDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("StartTime")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedById");
-
-                    b.ToTable("CalendarEvents");
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
@@ -368,6 +368,17 @@ namespace ITUHomeBoard.Models.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
+                {
+                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "CreatedBy")
+                        .WithMany("CalendarEvents")
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTask", b =>
                 {
                     b.HasOne("ITUHomeBoard.Models.Models.KanbanColumn", "Column")
@@ -404,15 +415,6 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Navigation("Task");
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("ITUHomeBoard.Models.Models.CalendarEvent", b =>
-                {
-                    b.HasOne("ITUHomeBoard.Models.Models.UserEntity", null)
-                        .WithMany()
-                        .HasForeignKey("CreatedById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.PaymentEntity", b =>
@@ -477,6 +479,8 @@ namespace ITUHomeBoard.Models.Migrations
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.UserEntity", b =>
                 {
+                    b.Navigation("CalendarEvents");
+
                     b.Navigation("PaymentShares");
                 });
 #pragma warning restore 612, 618

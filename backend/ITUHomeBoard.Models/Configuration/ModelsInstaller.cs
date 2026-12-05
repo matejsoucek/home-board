@@ -38,7 +38,6 @@ public static class ModelsInstaller
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
         services.AddScoped<IShoppingItemRepository, ShoppingItemRepository>();
 
-        services.AddScoped<IKanbanColumnRepository, KanbanColumnRepository>();
         services.AddScoped<IKanbanTaskRepository, KanbanTaskRepository>();
 
         services.AddScoped<ICalendarEventRepository, CalendarEventRepository>();

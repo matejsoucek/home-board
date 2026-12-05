@@ -8,13 +8,11 @@ import { KanbanUser } from '../../models/kanban.model';
   templateUrl: './kanban-avatar.html',
   styleUrl: './kanban-avatar.scss',
   host: {
-    '[class]': "'kanban-avatar kanban-avatar--' + size()",
     '[attr.title]': 'user().displayName',
   },
 })
 export class KanbanAvatar {
   readonly user = input.required<KanbanUser>();
-  readonly size = input<'sm' | 'md'>('sm');
 
   protected readonly initials = computed(() =>
     this.user()

@@ -17,18 +17,8 @@
   }
 }
 
-@keyframes save-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(110 231 183 / 0.8);
-  }
-  50% {
-    box-shadow: 0 0 0 7px rgb(110 231 183 / 0);
-  }
-}
-
 .task-sheet {
-  @apply w-full overflow-x-hidden overflow-y-auto border-l-4 border-l-transparent p-6 text-base transition-colors sm:max-w-md;
+  @apply w-full overflow-x-hidden overflow-y-auto p-6 text-base sm:max-w-md;
 
   &__inner {
     @apply flex min-h-full flex-col;
@@ -38,12 +28,8 @@
     }
   }
 
-  &.has-warning {
-    @apply border-l-rose-300 bg-rose-50;
-  }
-
   &__header {
-    @apply gap-1 p-0 pb-6 text-left;
+    @apply p-0 pb-6;
   }
 
   &__form {
@@ -62,106 +48,43 @@
     @apply rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 content-['změněno'];
   }
 
-  &__deadline {
-    @apply flex items-center gap-2;
-  }
-
-  &__chips {
+  &__people {
     @apply flex flex-wrap gap-2;
   }
 
   &__textarea {
-    @apply h-auto min-h-28 resize-y py-2 text-base;
+    @apply min-h-28 resize-y py-2 text-base;
   }
 
   &__footer {
-    @apply sticky -bottom-6 -mx-6 mt-2 -mb-6 flex-col gap-3 border-t bg-popover p-0 px-6 pt-4 pb-6;
-  }
-
-  &.has-warning &__footer {
-    @apply bg-rose-50;
-  }
-
-  &__warning {
-    @apply w-full rounded-lg border border-rose-200 bg-white/70 px-3 py-2 text-rose-700;
+    @apply mt-2 flex-row items-center gap-2 border-t pt-4;
   }
 
   &__status {
-    @apply ml-auto text-sm text-muted-foreground;
+    @apply ml-auto text-sm whitespace-nowrap text-muted-foreground;
 
     &.is-dirty {
       @apply font-medium text-amber-700;
     }
-  }
 
-  &__save.is-highlighted {
-    animation: save-glow 1.8s ease-in-out infinite;
+    &.is-warning {
+      @apply font-semibold text-rose-700;
+    }
   }
 }
 
 .person-chip {
-  @apply inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background pr-4 pl-1.5 text-base transition-colors;
+  @apply inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background pr-3.5 pl-1 text-sm transition-colors;
   @apply hover:bg-muted;
+  @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
 
   &.is-selected {
     @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90;
   }
 }
 
-.preset-chip {
-  @apply h-10 rounded-full border border-dashed border-border px-4 text-sm font-medium text-muted-foreground transition-colors;
-  @apply hover:border-solid hover:border-foreground/30 hover:text-foreground;
-
-  &.is-active {
-    @apply border-solid border-primary bg-primary text-primary-foreground;
-  }
-
-  &--ghost {
-    @apply border-transparent text-muted-foreground hover:border-transparent hover:text-rose-600;
-  }
-}
-
-.column-picker {
-  @apply flex flex-wrap items-center gap-1.5;
-
-  &__option {
-    @apply inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl border border-border bg-background px-4 text-base font-medium text-muted-foreground transition-all;
-    @apply hover:-translate-y-px hover:border-foreground/25 hover:text-foreground;
-    @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
-
-    &.is-selected {
-      @apply border-primary bg-primary text-primary-foreground shadow-sm hover:text-primary-foreground;
-    }
-
-    &.is-done:not(.is-selected) {
-      @apply text-emerald-700;
-    }
-
-    &.is-done.is-selected {
-      @apply border-emerald-300 bg-emerald-50 text-emerald-700;
-    }
-  }
-
-  &__now {
-    @apply rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground;
-  }
-
-  &__arrow {
-    @apply text-sm text-muted-foreground/50;
-  }
-}
-
-.task-sheet__hint {
-  @apply text-sm text-muted-foreground;
-}
-
 .task-sheet {
-  button:not(:disabled),
-  [role='radio'] {
+  button:not(:disabled) {
     @apply cursor-pointer;
-  }
-
-  button:disabled {
-    @apply cursor-not-allowed;
   }
 }

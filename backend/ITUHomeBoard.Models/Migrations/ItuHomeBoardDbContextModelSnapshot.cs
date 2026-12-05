@@ -63,51 +63,11 @@ namespace ITUHomeBoard.Models.Migrations
                     b.ToTable("CalendarEvents");
                 });
 
-            modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanColumn", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int?>("AutoArchiveAfterMinutes")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsDone")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("RemovedAtDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("KanbanColumns");
-                });
-
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTask", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("ArchivedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("ColumnId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -115,22 +75,9 @@ namespace ITUHomeBoard.Models.Migrations
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("Deadline")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("Price")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("numeric(10,2)");
 
                     b.Property<DateTime?>("RemovedAtDate")
                         .HasColumnType("timestamp with time zone");
@@ -140,12 +87,7 @@ namespace ITUHomeBoard.Models.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
-                    b.Property<int>("Weight")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("ColumnId");
 
                     b.HasIndex("CreatedById");
 
@@ -154,28 +96,15 @@ namespace ITUHomeBoard.Models.Migrations
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTaskAssignee", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("RemovedAtDate")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.HasKey("Id");
+                    b.HasKey("TaskId", "UserId");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("TaskId", "UserId")
-                        .IsUnique();
 
                     b.ToTable("KanbanTaskAssignees");
                 });
@@ -381,19 +310,11 @@ namespace ITUHomeBoard.Models.Migrations
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTask", b =>
                 {
-                    b.HasOne("ITUHomeBoard.Models.Models.KanbanColumn", "Column")
-                        .WithMany("Tasks")
-                        .HasForeignKey("ColumnId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("ITUHomeBoard.Models.Models.UserEntity", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Column");
 
                     b.Navigation("CreatedBy");
                 });
@@ -460,11 +381,6 @@ namespace ITUHomeBoard.Models.Migrations
                         .HasForeignKey("ShoppingListId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanColumn", b =>
-                {
-                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("ITUHomeBoard.Models.Models.KanbanTask", b =>

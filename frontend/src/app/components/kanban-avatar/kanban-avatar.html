@@ -1,6 +1,6 @@
 <!-- Author: xbondao00 -->
-@if (user().profilePictureUrl) {
-  <img [src]="user().profilePictureUrl" [alt]="user().displayName" />
+@if (user().profilePictureUrl; as url) {
+  <img [src]="url" [alt]="user().displayName" />
 } @else {
-  <span>{{ initials() }}</span>
+  {{ initials() }}
 }

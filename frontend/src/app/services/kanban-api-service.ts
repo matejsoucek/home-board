@@ -1,15 +1,13 @@
 // Author: xbondao00
 
-import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
+import { inject, Service, Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CreateKanbanTaskRequest,
-  KanbanColumn,
   KanbanTask,
+  KanbanTaskDraft,
   KanbanUser,
-  MoveKanbanTaskRequest,
-  UpdateKanbanTaskRequest,
 } from '../models/kanban.model';
 import { API_URL } from '../tokens/api-url.token';
 
@@ -18,69 +16,34 @@ export class KanbanApiService {
   private http = inject(HttpClient);
   private apiUrl = inject(API_URL);
 
-  getBoard(): Observable<KanbanColumn[]> {
-    return this.http.get<KanbanColumn[]>(`${this.apiUrl}/kanban/board`);
+  createTasksResource(): HttpResourceRef<KanbanTask[]> {
+    return httpResource<KanbanTask[]>(() => `${this.apiUrl}/kanban/tasks`, { defaultValue: [] });
   }
 
-  getArchive(): Observable<KanbanTask[]> {
-    return this.http.get<KanbanTask[]>(`${this.apiUrl}/kanban/archive`);
+  createArchiveResource(open: Signal<boolean>): HttpResourceRef<KanbanTask[]> {
+    return httpResource<KanbanTask[]>(
+      () => (open() ? `${this.apiUrl}/kanban/tasks?archived=true` : undefined),
+      { defaultValue: [] },
+    );
   }
 
-  archiveTask(taskId: string, isArchived: boolean): Observable<KanbanTask> {
-    return this.http.put<KanbanTask>(`${this.apiUrl}/kanban/tasks/${taskId}/archive`, {
-      isArchived,
-    });
-  }
-
-  archiveColumnTasks(columnId: string): Observable<number> {
-    return this.http.post<number>(`${this.apiUrl}/kanban/columns/${columnId}/archive`, {});
-  }
-
-  setAutoArchive(columnId: string, minutes: number | null): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/kanban/columns/${columnId}/auto-archive`, {
-      minutes,
-    });
-  }
-
-  getMembers(): Observable<KanbanUser[]> {
-    return this.http.get<KanbanUser[]>(`${this.apiUrl}/kanban/members`);
-  }
-
-  createColumn(name: string, position: number): Observable<KanbanColumn> {
-    return this.http.post<KanbanColumn>(`${this.apiUrl}/kanban/columns`, { name, position });
-  }
-
-  renameColumn(columnId: string, name: string): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/kanban/columns/${columnId}`, { name });
-  }
-
-  markColumnDone(columnId: string, isDone: boolean): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/kanban/columns/${columnId}/done`, { isDone });
-  }
-
-  moveColumn(columnId: string, position: number): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/kanban/columns/${columnId}/position`, { position });
-  }
-
-  deleteColumn(columnId: string, moveTasksTo: string | null): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/kanban/columns/${columnId}`, {
-      params: moveTasksTo ? { moveTasksTo } : {},
-    });
+  createMembersResource(): HttpResourceRef<KanbanUser[]> {
+    return httpResource<KanbanUser[]>(() => `${this.apiUrl}/kanban/members`, { defaultValue: [] });
   }
 
   createTask(request: CreateKanbanTaskRequest): Observable<KanbanTask> {
     return this.http.post<KanbanTask>(`${this.apiUrl}/kanban/tasks`, request);
   }
 
-  updateTask(taskId: string, request: UpdateKanbanTaskRequest): Observable<KanbanTask> {
+  updateTask(taskId: string, request: KanbanTaskDraft): Observable<KanbanTask> {
     return this.http.put<KanbanTask>(`${this.apiUrl}/kanban/tasks/${taskId}`, request);
   }
 
-  moveTask(taskId: string, request: MoveKanbanTaskRequest): Observable<KanbanTask> {
-    return this.http.put<KanbanTask>(`${this.apiUrl}/kanban/tasks/${taskId}/move`, request);
+  archiveTask(taskId: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/kanban/tasks/${taskId}/archive`, {});
   }
 
-  deleteTask(taskId: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/kanban/tasks/${taskId}`);
+  restoreTask(taskId: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/kanban/tasks/${taskId}/restore`, {});
   }
 }

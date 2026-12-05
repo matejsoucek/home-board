@@ -2,6 +2,17 @@
 \textit{Autor: Oleksandr Bondar, xbondao00}
 
 \begin{itemize}
-  \item \textbf{Stručný přehled provedených změn:} [Doplňte úpravy, odchylky a posuny v UI nebo architektuře Kanban boardu oproti návrhu z Fáze~I.]
-  \item \textbf{Věcné zdůvodnění:} [Doplňte stručné a jasné odůvodnění jednotlivých změn.]
+  \item \textbf{Stručný přehled provedených změn:}
+  \begin{itemize}
+    \item Sloupce a přetahování karet nahradila jedna nástěnka. Úkol je nehotový, nebo hotový – hotový se odškrtne kliknutím na kartě.
+    \item Odstraněna byla obtížnost, cena, termín, správa sloupců, filtry, statistiky a automatická archivace.
+    \item Úkol se nemaže natrvalo: odškrtnutí i koš ho přesunou do archivu, odkud jde obnovit (sloupec \texttt{RemovedAtDate}).
+    \item Dialog „uložit, nebo zahodit“ nahradily štítky „změněno“ u polí a varování v panelu.
+  \end{itemize}
+  \item \textbf{Věcné zdůvodnění:}
+  \begin{itemize}
+    \item Připomínka z prezentace: domácnost nikdo nebude řídit jako vývojový tým, aplikace musí být jednoduchá.
+    \item Při testování původní verze uživatelé obtížnost, cenu ani termíny nevyplňovali – jednou dvakrát je zkusili, ale u každého úkolu je vyplňovat nechtěli. Typické použití je otevřít, rychle zapsat úkol, zavřít.
+    \item Archiv zůstal v jednoduché podobě, aby šel omylem odškrtnutý úkol vrátit.
+  \end{itemize}
 \end{itemize}

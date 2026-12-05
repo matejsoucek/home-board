@@ -2,7 +2,68 @@
 \textit{Autor: Oleksandr Bondar, xbondao00}
 
 \begin{itemize}
-  \item \textbf{Snímky obrazovek (Screenshots):} [Vložte finální snímky reálné implementace Kanban boardu, detailu úkolu a archivu s popisky.]
-  \item \textbf{Detailní popis funkčních prvků:} [Popište sloupce, karty úkolů, drag \& drop, filtry, boční panel detailu, hlídání neuložených změn, archiv, stavy (\textit{empty state}, \textit{loading}, \textit{error}) a reakce rozhraní.]
-  \item \textbf{Zdůvodnění návrhu:} [Propojte finální podobu UI s potřebami z Fáze~I (přehlednost domácích povinností bez složitosti nástrojů typu Jira/Azure DevOps).]
+  \item \textbf{Snímky obrazovek (Screenshots):} obrázky~\ref{fig:kanban-prehled}–\ref{fig:kanban-mobil}.
+  \item \textbf{Detailní popis funkčních prvků:}
+  \begin{itemize}
+    \item \textbf{Nástěnka:} nehotové úkoly jako čtvercové karty (název, začátek popisu, avatary řešitelů, tlačítko „Hotovo“), nové na konci.
+    \item \textbf{Odškrtnutí:} kliknutí na kolečko přesune úkol do archivu, hned bez čekání na server.
+    \item \textbf{Vytvoření a úprava:} tlačítko „Nový úkol“ nebo klik na kartu otevře boční panel s poli Název, Kdo to udělá (čipy členů, „Já“) a Popis. Koš přesune úkol do archivu.
+    \item \textbf{Neuložené změny:} změněná pole mají štítek „změněno“. Při pokusu panel zavřít nebo otevřít jiný úkol panel zatřese a text „Neuložené změny“ zčervená, tlačítko „Zrušit“ změny zahodí.
+    \item \textbf{Archiv:} tlačítko „Archiv“ ukáže odškrtnuté a smazané úkoly, „Obnovit“ je vrátí na nástěnku.
+    \item \textbf{Stavy:} načítání, chyba načtení s „Zkusit znovu“, prázdná nástěnka a chybová hláška při neúspěšné akci. Na telefonu má panel celou šířku obrazovky.
+  \end{itemize}
+  \item \textbf{Zdůvodnění návrhu:}
+  \begin{itemize}
+    \item Respondenti ve Fázi~I chtěli nástěnku s lístečky „úkol + kdo ho udělá“ – karty to přenáší přímo.
+    \item Rychlé označení splnění je jedno kliknutí na kartě.
+    \item Historii splněných úkolů pokrývá archiv.
+    \item Místo dialogu o neuložených změnách upozorní přímo panel, takže uživatele nic nepřeruší.
+  \end{itemize}
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-prehled}
+  \caption{Přehled nástěnky}
+  \label{fig:kanban-prehled}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-uprava}
+  \caption{Úprava úkolu se štítky „změněno“}
+  \label{fig:kanban-uprava}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-varovani}
+  \caption{Varování po pokusu zavřít panel s neuloženými změnami}
+  \label{fig:kanban-varovani}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-novy}
+  \caption{Vytvoření nového úkolu}
+  \label{fig:kanban-novy}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kanban-archiv}
+  \caption{Archiv s tlačítkem „Obnovit“}
+  \label{fig:kanban-archiv}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.24\textwidth]{kanban-mobil-prehled}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-mobil-panel}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-stav-prazdny}\hfill
+  \includegraphics[width=0.24\textwidth]{kanban-stav-chyba}
+  \caption{Telefon: přehled, panel, prázdná nástěnka a chyba načtení}
+  \label{fig:kanban-mobil}
+\end{figure}
+
+\clearpage

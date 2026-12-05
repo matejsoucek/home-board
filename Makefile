@@ -8,6 +8,8 @@ DEPLOY_DIR ?= deploy
 -include $(ENV_FILE)
 export
 
+.PHONY: deploy run-deploy
+
 install:
 	test -f .env || cp .env.example .env
 	dotnet restore && dotnet workload restore && dotnet tool restore
@@ -51,9 +53,7 @@ seed-db: clean-db run-db db-update
 	cd backend && dotnet run --project $(API_PROJECT) --seed
 	make stop-db
 
-.PHONY: deploy
 deploy:
-	rm -rf $(DEPLOY_DIR)
 	mkdir -p $(DEPLOY_DIR)/wwwroot
 	cd frontend && pnpm run build
 	cp -r frontend/dist/itu-home-board/browser/. $(DEPLOY_DIR)/wwwroot/
@@ -66,6 +66,9 @@ deploy:
 		-p:DebugType=None \
 		-p:DebugSymbols=false \
 		-o $(DEPLOY_DIR)
+
+run-deploy: run-db deploy
+	$(DEPLOY_DIR)/$(API_PROJECT)
 
 build-docs:
 	cd docs && latexmk -lualatex -interaction=nonstopmode -outdir=out ITU-phase-2-report.tex

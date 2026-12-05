@@ -2,7 +2,7 @@
 
 <nav class="bottom-nav" aria-label="Mobilní navigace">
   <div #navBar class="bottom-nav__bar">
-    <!-- Left: Home (index page) -->
+    <!-- Home (index page) -->
     <a
       routerLink="/"
       hlmBtn
@@ -14,7 +14,7 @@
       <ng-icon name="lucideHouse" class="size-5" />
     </a>
 
-    <!-- Center: Current page switcher (click for menu, swipe left/right to slide between pages) -->
+    <!-- Current page switcher (click for menu, swipe left/right to slide between pages) -->
     <hlm-popover
       class="flex shrink-0"
       align="center"
@@ -76,7 +76,7 @@
       </hlm-popover-content>
     </hlm-popover>
 
-    <!-- Right: User info pill with logout popover -->
+    <!-- User info pill with logout popover -->
     @if (authService.isUserLoggedIn()) {
       <hlm-popover
         class="flex shrink-0"

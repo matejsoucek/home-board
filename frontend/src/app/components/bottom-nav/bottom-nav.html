@@ -28,14 +28,16 @@
         class="bottom-nav__page-trigger"
         [attr.aria-expanded]="navPopoverState() === 'open'"
         aria-label="Přepnout stránku"
-        (click)="onNavTriggerClick()"
+        (click)="onNavTriggerClick($event)"
+        (pointerdown)="onNavPointerDown($event)"
       >
         <span class="bottom-nav__page-viewport">
           <span
-            #pageTrack
             class="bottom-nav__page-track"
-            (scroll)="onTrackScroll()"
-            (scrollend)="onTrackScrollEnd()"
+            [class.is-animating]="isTrackAnimating()"
+            [style.--drag-x]="dragX()"
+            [style.--snap-step]="snapStep()"
+            (transitionend)="onTrackTransitionEnd($event)"
           >
             @for (slide of visibleSlides(); track slide.slot) {
               <span class="bottom-nav__page-slide" [attr.aria-hidden]="slide.slot !== 'current' ? 'true' : null">

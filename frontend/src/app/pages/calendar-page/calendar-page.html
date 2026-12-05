@@ -133,7 +133,6 @@
                                   [formField]="eventForm.title"
                                   placeholder="Název události"
                                   class="h-8 w-full text-sm font-medium"
-                                  [attr.autofocus]="editingTarget()?.field === 'title' || editingTarget()?.field === 'all' ? '' : null"
                                 />
                               } @else {
                                 <button
@@ -187,7 +186,6 @@
                                   type="datetime-local"
                                   [formField]="eventForm.startTime"
                                   class="h-8 text-xs"
-                                  [attr.autofocus]="editingTarget()?.field === 'time' ? '' : null"
                                 />
                               </div>
                               <div class="flex flex-col gap-1">
@@ -221,7 +219,6 @@
                               [formField]="eventForm.description"
                               placeholder="Popis události (nepovinné)..."
                               class="h-8 w-full text-sm"
-                              [attr.autofocus]="editingTarget()?.field === 'description' ? '' : null"
                             />
                           } @else {
                             <button

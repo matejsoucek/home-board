@@ -6,8 +6,8 @@
       <h1 class="calendar-header__title">Kalendář a rezervace</h1>
       <p class="calendar-header__subtitle">Přehled sdílených událostí a rezervací v domácnosti</p>
     </div>
-    <button hlmBtn type="button" (click)="openAddPanel()">
-      + Nová událost
+    <button hlmBtn type="button" [disabled]="isCreateActionLoading()" (click)="createInlineEvent()">
+      {{ isCreateActionLoading() ? 'Vytvářím…' : '+ Nová událost' }}
     </button>
   </div>
 
@@ -156,7 +156,6 @@
                                 class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
                                 aria-label="Uložit změny"
                                 title="Uložit změny (Enter)"
-                                [disabled]="eventForm.invalid || isEditSaving()"
                               >
                                 ✓
                               </button>
@@ -168,7 +167,6 @@
                                 class="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 aria-label="Zrušit úpravy"
                                 title="Zrušit úpravy (Esc)"
-                                [disabled]="isEditSaving()"
                                 (click)="cancelInlineEdit($event)"
                               >
                                 ✕
@@ -276,7 +274,6 @@
                                 class="text-emerald-600 hover:bg-emerald-500/15 hover:text-emerald-700"
                                 aria-label="Potvrdit smazání"
                                 title="Potvrdit smazání"
-                                [disabled]="isDeleteActionLoading()"
                                 (click)="confirmDelete($event)"
                               >
                                 ✓
@@ -289,7 +286,6 @@
                                 class="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 aria-label="Zrušit smazání"
                                 title="Zrušit smazání"
-                                [disabled]="isDeleteActionLoading()"
                                 (click)="cancelDelete($event)"
                               >
                                 ✕
@@ -347,56 +343,3 @@
 
   </div>
 </section>
-
-@if (isAddEventPanelOpen()) {
-  <button
-    type="button"
-    class="fixed inset-0 z-40 cursor-default bg-black/20"
-    aria-label="Zavřít panel"
-    (click)="isAddEventPanelOpen.set(false)"
-  ></button>
-
-  <aside class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 bg-background p-6 shadow-xl">
-    <div class="flex items-center justify-between">
-      <h2 class="text-2xl font-bold">{{ panelTitle() }}</h2>
-      <button hlmBtn variant="ghost" type="button" aria-label="Zavřít" (click)="isAddEventPanelOpen.set(false)">
-        ✕
-      </button>
-    </div>
-
-    <form class="flex flex-col gap-4 mt-2 h-full" [formGroup]="eventForm" (ngSubmit)="onSubmitEvent()">
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="event-title">Název události</label>
-        <input hlmInput id="event-title" type="text" formControlName="title" placeholder="Např. Rezervace pračky, Návštěva..." />
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="event-desc">Popis (nepovinné)</label>
-        <input hlmInput id="event-desc" type="text" formControlName="description" placeholder="Další detaily k události..." />
-      </div>
-
-      <div class="flex gap-4">
-        <div class="flex flex-col gap-1.5 flex-1">
-          <label hlmLabel for="event-start">Začátek</label>
-          <input hlmInput id="event-start" type="datetime-local" formControlName="startTime" />
-        </div>
-        <div class="flex flex-col gap-1.5 flex-1">
-          <label hlmLabel for="event-end">Konec (nepovinné)</label>
-          <input hlmInput id="event-end" type="datetime-local" formControlName="endTime" />
-        </div>
-      </div>
-      @if (eventForm.hasError('invalidRange')) {
-        <p class="text-sm text-destructive mt-1 font-medium">Datum konce nemůže být před začátkem.</p>
-      }
-
-      <div class="mt-auto flex gap-3 pt-6 border-t border-border/50">
-        <button hlmBtn variant="outline" type="button" class="flex-1" (click)="isAddEventPanelOpen.set(false)">
-          Zpět
-        </button>
-        <button hlmBtn type="submit" class="flex-1" [disabled]="eventForm.invalid">
-          {{ editingEventId() ? 'Uložit změny' : 'Vytvořit' }}
-        </button>
-      </div>
-    </form>
-  </aside>
-}

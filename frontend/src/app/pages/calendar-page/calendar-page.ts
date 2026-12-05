@@ -49,15 +49,13 @@ export class CalendarPage {
   protected readonly DataState: typeof DataState = DataState;
   protected readonly weekDays: readonly string[] = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 
-  protected readonly isAddEventPanelOpen = signal(false);
+  protected readonly newlyCreatedEventId = signal<string | null>(null);
+  protected readonly isCreateActionLoading = signal(false);
   protected readonly editingEventId = signal<string | null>(null);
   protected readonly editingField = signal<InlineEditField | null>(null);
   protected readonly editError = signal<string | null>(null);
   protected readonly isEditSaving = signal(false);
   private readonly injector = inject(Injector);
-  protected readonly panelTitle = computed(() =>
-    this.editingEventId() ? 'Upravit událost' : 'Přidat událost'
-  );
   protected readonly eventToDeleteId = signal<string | null>(null);
   protected readonly isDeleteActionLoading = signal(false);
 
@@ -92,11 +90,11 @@ export class CalendarPage {
   );
 
   protected readonly eventsState: Signal<DataState> = computed(() => {
+    if (this.events().length > 0) return DataState.Success;
     if (this.eventsResource.status() === 'idle' || this.eventsResource.isLoading()) {
       return DataState.Loading;
     }
     if (this.eventsResource.error()) return DataState.Error;
-    if (this.events().length > 0) return DataState.Success;
     return DataState.Empty;
   });
 
@@ -198,7 +196,7 @@ export class CalendarPage {
 
   selectDay(day: CalendarGridDay): void {
     this.eventToDeleteId.set(null);
-    this.cancelInlineEdit();
+    this.resetInlineEditState();
     if (!day.isCurrentMonth) {
       this.currentMonth.set(new Date(day.date.getFullYear(), day.date.getMonth(), 1));
     }
@@ -209,18 +207,45 @@ export class CalendarPage {
     }
   }
 
-  openAddPanel(): void {
+  createInlineEvent(): void {
+    const currentUser = this.authService.user();
+    if (!currentUser || this.isCreateActionLoading()) return;
+
     this.eventToDeleteId.set(null);
-    this.cancelInlineEdit();
+    this.resetInlineEditState();
 
-    const selectedKey = this.selectedDateKey();
-    if (selectedKey) {
-      this.eventForm.patchValue({
-        startTime: `${selectedKey}T12:00`,
-      });
-    }
+    const targetDateKey = this.selectedDateKey() ?? this.toDateKey(new Date());
+    const startDate = new Date(`${targetDateKey}T12:00`);
 
-    this.isAddEventPanelOpen.set(true);
+    const request: CreateCalendarEventRequest = {
+      createById: currentUser.id,
+      title: 'Nová událost',
+      description: null,
+      startTime: startDate.toISOString(),
+      endTime: null,
+    };
+
+    this.isCreateActionLoading.set(true);
+
+    this.calendarService.createCalendarEvent(request).subscribe({
+      next: (createdEvent) => {
+        this.eventsResource.update((events) =>
+          [...events, createdEvent].sort((a, b) => a.startTime.localeCompare(b.startTime))
+        );
+
+        if (!this.selectedDateKey()) {
+          this.currentMonth.set(new Date(startDate.getFullYear(), startDate.getMonth(), 1));
+        }
+
+        this.newlyCreatedEventId.set(createdEvent.id);
+        this.isCreateActionLoading.set(false);
+        this.startEdit(createdEvent, 'all', undefined, true);
+      },
+      error: (err: unknown) => {
+        console.error('Failed to create event:', err);
+        this.isCreateActionLoading.set(false);
+      },
+    });
   }
 
   protected isFieldEditing(eventId: string, field: 'title' | 'time' | 'description'): boolean {
@@ -232,13 +257,17 @@ export class CalendarPage {
   startEdit(
     event: CalendarEventResponse,
     field: InlineEditField = 'all',
-    eventObj?: Event
+    eventObj?: Event,
+    selectText = false
   ): void {
     eventObj?.stopPropagation();
     this.eventToDeleteId.set(null);
-    this.isAddEventPanelOpen.set(false);
+    this.editError.set(null);
 
     if (this.editingEventId() !== event.id) {
+      if (this.newlyCreatedEventId() !== event.id) {
+        this.newlyCreatedEventId.set(null);
+      }
       this.editingEventId.set(event.id);
       this.eventForm.patchValue({
         title: event.title,
@@ -249,15 +278,40 @@ export class CalendarPage {
     }
 
     this.editingField.set(field);
-    this.focusInlineInput();
+    this.focusInlineInput(selectText);
+  }
+
+  private resetInlineEditState(): void {
+    this.editingEventId.set(null);
+    this.editingField.set(null);
+    this.newlyCreatedEventId.set(null);
+    this.editError.set(null);
+    this.eventForm.reset();
   }
 
   cancelInlineEdit(eventObj?: Event): void {
-    this.editError.set(null);
     eventObj?.stopPropagation();
-    this.editingEventId.set(null);
-    this.editingField.set(null);
-    this.eventForm.reset();
+    if (this.isEditSaving()) return;
+
+    const newId = this.newlyCreatedEventId();
+    if (newId && this.editingEventId() === newId) {
+      this.isEditSaving.set(true);
+      this.calendarService.deleteCalendarEvent(newId).subscribe({
+        next: () => {
+          this.eventsResource.update((events) => events.filter((e) => e.id !== newId));
+          this.resetInlineEditState();
+          this.isEditSaving.set(false);
+        },
+        error: (err: unknown) => {
+          console.error('Failed to discard new event:', err);
+          this.editError.set('Nepodařilo se zrušit novou událost.');
+          this.isEditSaving.set(false);
+        },
+      });
+      return;
+    }
+
+    this.resetInlineEditState();
   }
 
   saveInlineEdit(eventObj?: Event): void {
@@ -286,7 +340,7 @@ export class CalendarPage {
     this.calendarService.updateCalendarEvent(editId, request).subscribe({
       next: () => {
         this.reloadEvents();
-        this.cancelInlineEdit();
+        this.resetInlineEditState();
         this.isEditSaving.set(false);
       },
       error: (err: unknown) => {
@@ -301,8 +355,7 @@ export class CalendarPage {
     eventObj.stopPropagation();
     eventObj.preventDefault();
 
-    this.isAddEventPanelOpen.set(false);
-    this.cancelInlineEdit();
+    this.resetInlineEditState();
     this.eventToDeleteId.set(id);
   }
 
@@ -331,41 +384,6 @@ export class CalendarPage {
       error: (err: unknown) => {
         console.error('Failed to delete event:', err);
         this.isDeleteActionLoading.set(false);
-      },
-    });
-  }
-
-  protected onSubmitEvent(): void {
-    if (this.eventForm.invalid) return;
-
-    const currentUser = this.authService.user();
-    if (!currentUser) return;
-
-    const formValues = this.eventForm.getRawValue();
-
-    const request: CreateCalendarEventRequest = {
-      createById: currentUser.id,
-      title: formValues.title,
-      description: formValues.description,
-      startTime: new Date(formValues.startTime).toISOString(),
-      endTime: formValues.endTime ? new Date(formValues.endTime).toISOString() : null,
-    };
-
-    const editId = this.editingEventId();
-    const request$ = editId
-      ? this.calendarService.updateCalendarEvent(editId, request)
-      : this.calendarService.createCalendarEvent(request);
-
-    request$.subscribe({
-      next: () => {
-        this.reloadEvents();
-        this.isAddEventPanelOpen.set(false);
-        this.eventForm.reset();
-        this.editingEventId.set(null);
-      },
-      error: (err: unknown) => {
-        console.error('API Error:', err);
-        alert('Chyba při ukládání.');
       },
     });
   }
@@ -429,11 +447,16 @@ export class CalendarPage {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
 
-  private focusInlineInput(): void {
+  private focusInlineInput(selectText = false): void {
     afterNextRender(
       () => {
         const el = document.querySelector<HTMLInputElement>('[data-inline-focus="true"]');
-        el?.focus();
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        el.focus();
+        if (selectText) {
+          el.select();
+        }
       },
       { injector: this.injector }
     );

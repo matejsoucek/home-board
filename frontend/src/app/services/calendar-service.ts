@@ -28,8 +28,8 @@ export class CalendarService {
     return this.http.get<CalendarEventResponse>(`${this.apiUrl}/calendar-events/${eventId}`);
   }
 
-  public createCalendarEvent(request: CreateCalendarEventRequest): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/calendar-events`, request);
+  public createCalendarEvent(request: CreateCalendarEventRequest): Observable<CalendarEventResponse> {
+    return this.http.post<CalendarEventResponse>(`${this.apiUrl}/calendar-events`, request);
   }
 
   public updateCalendarEvent(eventId: string, request: UpdateCalendarEventRequest): Observable<void> {

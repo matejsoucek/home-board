@@ -1,10 +1,8 @@
 // Author: xbondao00
 
-import { httpResource } from '@angular/common/http';
 import { computed, inject, Service, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
-import { KanbanTask, KanbanTaskDraft, KanbanUser } from '../models/kanban.model';
-import { API_URL } from '../tokens/api-url.token';
+import { KanbanTask, KanbanTaskDraft } from '../models/kanban.model';
 import { AuthService } from './auth-service';
 import { KanbanApiService } from './kanban-api-service';
 
@@ -12,23 +10,12 @@ import { KanbanApiService } from './kanban-api-service';
 export class KanbanBoardStore {
   private api = inject(KanbanApiService);
   private auth = inject(AuthService);
-  private apiUrl = inject(API_URL);
 
   readonly archiveOpen = signal(false);
 
-  private readonly tasksResource = httpResource<KanbanTask[]>(() => `${this.apiUrl}/kanban/tasks`, {
-    defaultValue: [],
-  });
-
-  private readonly archiveResource = httpResource<KanbanTask[]>(
-    () => (this.archiveOpen() ? `${this.apiUrl}/kanban/tasks?archived=true` : undefined),
-    { defaultValue: [] },
-  );
-
-  private readonly membersResource = httpResource<KanbanUser[]>(
-    () => `${this.apiUrl}/kanban/members`,
-    { defaultValue: [] },
-  );
+  private readonly tasksResource = this.api.createTasksResource();
+  private readonly archiveResource = this.api.createArchiveResource(this.archiveOpen);
+  private readonly membersResource = this.api.createMembersResource();
 
   readonly tasks = computed(() =>
     this.tasksResource.hasValue() ? this.tasksResource.value() : [],

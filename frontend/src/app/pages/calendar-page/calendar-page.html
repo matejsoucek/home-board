@@ -116,8 +116,8 @@
                 </h3>
                 <ul class="events-group__list flex flex-col gap-2.5">
                   @for (event of group.events; track event.id) {
-                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id" [class.is-editing]="editingEventId() === event.id">
-                      @if (editingEventId() === event.id) {
+                    <li class="group" [class.is-deleting]="eventToDeleteId() === event.id" [class.is-editing]="editState()?.eventId === event.id">
+                      @if (editState()?.eventId === event.id) {
                         <form
                           class="flex flex-col gap-2"
                           [formGroup]="eventForm"
@@ -133,7 +133,7 @@
                                   formControlName="title"
                                   placeholder="Název události"
                                   class="h-8 w-full text-sm font-medium"
-                                  [attr.data-inline-focus]="editingField() === 'title' || editingField() === 'all'"
+                                  [attr.data-inline-focus]="editState()?.field === 'title' || editState()?.field === 'all'"
                                 />
                               } @else {
                                 <button
@@ -186,7 +186,7 @@
                                   type="datetime-local"
                                   formControlName="startTime"
                                   class="h-8 text-xs"
-                                  [attr.data-inline-focus]="editingField() === 'time'"
+                                  [attr.data-inline-focus]="editState()?.field === 'time'"
                                 />
                               </div>
                               <div class="flex flex-col gap-1">
@@ -214,7 +214,7 @@
                               title="Kliknutím upravíte datum a čas"
                               (click)="startEdit(event, 'time', $event)"
                             >
-                              {{ formatEventTime(event, group.dateLabel) }}
+                              {{ event | eventTimeRange: group.dateLabel }}
                             </button>
                           }
 
@@ -225,7 +225,7 @@
                               formControlName="description"
                               placeholder="Popis události (nepovinné)..."
                               class="h-8 w-full text-sm"
-                              [attr.data-inline-focus]="editingField() === 'description'"
+                              [attr.data-inline-focus]="editState()?.field === 'description'"
                             />
                           } @else {
                             <button
@@ -238,8 +238,8 @@
                               {{ eventForm.controls.description.value || '+ Přidat popis' }}
                             </button>
                           }
-                          @if (editError()) {
-                            <p class="text-xs text-destructive font-medium">{{ editError() }}</p>
+                          @if (editState()?.error) {
+                            <p class="text-xs text-destructive font-medium">{{ editState()?.error }}</p>
                           }
                         </form>
                       } @else {
@@ -270,7 +270,7 @@
                                 title="Kliknutím upravíte datum a čas"
                                 (click)="startEdit(event, 'time', $event)"
                               >
-                                {{ formatEventTime(event, group.dateLabel) }}
+                                {{ event | eventTimeRange: group.dateLabel }}
                               </button>
                               @if (event.createdByName) {
                                 <span class="text-xs text-muted-foreground truncate">
@@ -360,6 +360,5 @@
         }
       }
     </div>
-
   </div>
 </section>

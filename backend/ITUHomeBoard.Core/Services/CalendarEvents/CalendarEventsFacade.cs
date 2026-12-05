@@ -6,6 +6,7 @@ using ITUHomeBoard.Core.Models.Responses.Generic;
 using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
+using Mapster;
 
 namespace ITUHomeBoard.Core.Services.CalendarEvents;
 
@@ -107,14 +108,8 @@ public sealed class CalendarEventsFacade(
     }
 
     private static CalendarEventResponse MapToResponse(CalendarEvent ev, string? createdByName) =>
-        new()
+        ev.Adapt<CalendarEventResponse>() with
         {
-            ID = ev.Id,
-            CreatedById = ev.CreatedById,
-            CreatedByName = string.IsNullOrWhiteSpace(createdByName) ? "Neznámý uživatel" : createdByName,
-            Title = ev.Title,
-            Description = ev.Description,
-            StartTime = ev.StartTime,
-            EndTime = ev.EndTime
+            CreatedByName = string.IsNullOrWhiteSpace(createdByName) ? "Neznámý uživatel" : createdByName
         };
 }

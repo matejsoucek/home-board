@@ -2,17 +2,18 @@
 
 import { DatePipe } from '@angular/common';
 import { HttpResourceRef } from '@angular/common/http';
-import { afterNextRender, Component, computed, inject, Injector, signal, Signal } from '@angular/core';
+import { Component, computed, inject, signal, Signal, ElementRef, effect, viewChild, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { DataState } from '../../enums/data-state.model';
-import { CalendarEventResponse, CreateCalendarEventRequest } from '../../models/calendar.model';
+import { CalendarEventResponse, CreateCalendarEventRequest, UpdateCalendarEventRequest} from '../../models/calendar.model';
 import { CalendarService } from '../../services/calendar-service';
 import { AuthService } from '../../services/auth-service';
 import { dateRangeValidator } from '../../validators/date-range.validator';
+import { EventTimeRangePipe } from '../../pipes/event-time-range.pipe';
 
 export interface CalendarDayGroup {
   dateLabel: string;
@@ -29,6 +30,14 @@ export interface CalendarGridDay {
 }
 
 export type InlineEditField = 'title' | 'time' | 'description' | 'all';
+interface InlineEditState {
+  eventId: string;
+  field: InlineEditField;
+  isNew: boolean;
+  saving: boolean;
+  error: string | null;
+}
+
 @Component({
   imports: [
     HlmButtonImports,
@@ -37,6 +46,7 @@ export type InlineEditField = 'title' | 'time' | 'description' | 'all';
     HlmLabelImports,
     ReactiveFormsModule,
     DatePipe,
+    EventTimeRangePipe
   ],
   selector: 'app-calendar-page',
   styleUrl: './calendar-page.scss',
@@ -49,13 +59,8 @@ export class CalendarPage {
   protected readonly DataState: typeof DataState = DataState;
   protected readonly weekDays: readonly string[] = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 
-  protected readonly newlyCreatedEventId = signal<string | null>(null);
+  protected readonly editState = signal<InlineEditState | null>(null);
   protected readonly isCreateActionLoading = signal(false);
-  protected readonly editingEventId = signal<string | null>(null);
-  protected readonly editingField = signal<InlineEditField | null>(null);
-  protected readonly editError = signal<string | null>(null);
-  protected readonly isEditSaving = signal(false);
-  private readonly injector = inject(Injector);
   protected readonly eventToDeleteId = signal<string | null>(null);
   protected readonly isDeleteActionLoading = signal(false);
 
@@ -98,34 +103,6 @@ export class CalendarPage {
     return DataState.Empty;
   });
 
-  private readonly eventsByDateMap = computed(() => {
-    const map = new Map<string, CalendarEventResponse[]>();
-    for (const event of this.events()) {
-      const start = new Date(event.startTime);
-      const end = event.endTime ? new Date(event.endTime) : start;
-
-      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-      const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-      const lastDay = endDay >= startDay ? endDay : startDay;
-
-      const current = new Date(startDay);
-      let safetyLimit = 0;
-
-      while (current <= lastDay && safetyLimit < 366) {
-        const dateKey = this.toDateKey(current);
-        const existing = map.get(dateKey);
-        if (existing) {
-          existing.push(event);
-        } else {
-          map.set(dateKey, [event]);
-        }
-        current.setDate(current.getDate() + 1);
-        safetyLimit++;
-      }
-    }
-    return map;
-  });
-
   protected readonly calendarDays: Signal<CalendarGridDay[]> = computed(() => {
     const viewDate = this.currentMonth();
     const year = viewDate.getFullYear();
@@ -136,7 +113,7 @@ export class CalendarPage {
     const gridStartDate = new Date(year, month, 1 - startOffset);
 
     const todayKey = this.toDateKey(new Date());
-    const map = this.eventsByDateMap();
+    const allEvents = this.events();
     const days: CalendarGridDay[] = [];
 
     for (let i = 0; i < 42; i++) {
@@ -152,10 +129,9 @@ export class CalendarPage {
         dayNumber: cellDate.getDate(),
         isCurrentMonth: cellDate.getMonth() === month,
         isToday: dateKey === todayKey,
-        events: map.get(dateKey) ?? [],
+        events: allEvents.filter((e) => this.occursOnDate(e, dateKey)),
       });
     }
-
     return days;
   });
 
@@ -163,7 +139,7 @@ export class CalendarPage {
     const selectedKey = this.selectedDateKey();
 
     if (selectedKey) {
-      const dayEvents = this.eventsByDateMap().get(selectedKey);
+      const dayEvents = this.events().filter((e) => this.occursOnDate(e, selectedKey));
       if (!dayEvents || dayEvents.length === 0) return [];
       return [{ dateLabel: selectedKey, events: dayEvents }];
     }
@@ -183,6 +159,22 @@ export class CalendarPage {
     entries.sort((a, b) => a[0].localeCompare(b[0]));
     return entries.map(([dateLabel, events]) => ({ dateLabel, events }));
   });
+
+  private readonly inlineInput = viewChild<ElementRef<HTMLInputElement>>('inlineInput');
+
+  constructor() {
+    effect(() => {
+      const el = this.inlineInput()?.nativeElement;
+      if (!el) return;
+
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      el.focus();
+
+      if (untracked(() => this.editState()?.isNew)) {
+        el.select();
+      }
+    });
+  }
 
   previousMonth(): void {
     const current = this.currentMonth();
@@ -237,9 +229,11 @@ export class CalendarPage {
           this.currentMonth.set(new Date(startDate.getFullYear(), startDate.getMonth(), 1));
         }
 
-        this.newlyCreatedEventId.set(createdEvent.id);
         this.isCreateActionLoading.set(false);
-        this.startEdit(createdEvent, 'all', undefined, true);
+        this.startEdit(createdEvent, 'all');
+        this.isCreateActionLoading.set(false);
+        this.startEdit(createdEvent, 'all');
+        this.editState.update((state) => (state ? { ...state, isNew: true } : null));
       },
       error: (err: unknown) => {
         console.error('Failed to create event:', err);
@@ -249,26 +243,22 @@ export class CalendarPage {
   }
 
   protected isFieldEditing(eventId: string, field: 'title' | 'time' | 'description'): boolean {
-    if (this.editingEventId() !== eventId) return false;
-    const activeField = this.editingField();
-    return activeField === 'all' || activeField === field;
+    const state = this.editState();
+    return state?.eventId === eventId && (state.field === 'all' || state.field === field);
   }
 
   startEdit(
     event: CalendarEventResponse,
     field: InlineEditField = 'all',
-    eventObj?: Event,
-    selectText = false
+    eventObj?: Event
   ): void {
     eventObj?.stopPropagation();
     this.eventToDeleteId.set(null);
-    this.editError.set(null);
 
-    if (this.editingEventId() !== event.id) {
-      if (this.newlyCreatedEventId() !== event.id) {
-        this.newlyCreatedEventId.set(null);
-      }
-      this.editingEventId.set(event.id);
+    const current = this.editState();
+    const isSameEvent = current?.eventId === event.id;
+
+    if (!isSameEvent) {
       this.eventForm.patchValue({
         title: event.title,
         description: event.description ?? '',
@@ -277,35 +267,37 @@ export class CalendarPage {
       });
     }
 
-    this.editingField.set(field);
-    this.focusInlineInput(selectText);
+    this.editState.set({
+      eventId: event.id,
+      field,
+      isNew: isSameEvent ? current.isNew : false,
+      saving: false,
+      error: null,
+    });
   }
 
   private resetInlineEditState(): void {
-    this.editingEventId.set(null);
-    this.editingField.set(null);
-    this.newlyCreatedEventId.set(null);
-    this.editError.set(null);
+    this.editState.set(null);
     this.eventForm.reset();
   }
 
   cancelInlineEdit(eventObj?: Event): void {
     eventObj?.stopPropagation();
-    if (this.isEditSaving()) return;
+    const state = this.editState();
+    if (!state || state.saving) return;
 
-    const newId = this.newlyCreatedEventId();
-    if (newId && this.editingEventId() === newId) {
-      this.isEditSaving.set(true);
-      this.calendarService.deleteCalendarEvent(newId).subscribe({
+    if (state.isNew) {
+      this.editState.set({ ...state, saving: true, error: null });
+      this.calendarService.deleteCalendarEvent(state.eventId).subscribe({
         next: () => {
-          this.eventsResource.update((events) => events.filter((e) => e.id !== newId));
+          this.eventsResource.update((events) => events.filter((e) => e.id !== state.eventId));
           this.resetInlineEditState();
-          this.isEditSaving.set(false);
         },
         error: (err: unknown) => {
           console.error('Failed to discard new event:', err);
-          this.editError.set('Nepodařilo se zrušit novou událost.');
-          this.isEditSaving.set(false);
+          this.editState.update((s) =>
+            s ? { ...s, saving: false, error: 'Nepodařilo se zrušit novou událost.' } : null
+          );
         },
       });
       return;
@@ -314,39 +306,68 @@ export class CalendarPage {
     this.resetInlineEditState();
   }
 
-  saveInlineEdit(eventObj?: Event): void {
-    this.editError.set(null);
+  saveInlineEdit(event: CalendarEventResponse, eventObj?: Event): void {
     eventObj?.stopPropagation();
-    if (this.eventForm.invalid || this.isEditSaving()) return;
+    const state = this.editState();
+    if (!state || state.saving) return;
 
-    const editId = this.editingEventId();
-    const currentUser = this.authService.user();
-    if (!editId || !currentUser) return;
+    const raw = this.eventForm.getRawValue();
+    const title = (raw.title ?? '').trim();
 
-    const formValues = this.eventForm.getRawValue();
-    const trimmedTitle = formValues.title.trim();
-    if (!trimmedTitle) return;
+    if (!title) {
+      this.editState.update((s) => (s ? { ...s, error: 'Název události je povinný.' } : null));
+      return;
+    }
 
-    const request: CreateCalendarEventRequest = {
-      createById: currentUser.id,
-      title: trimmedTitle,
-      description: formValues.description?.trim() || null,
-      startTime: new Date(formValues.startTime).toISOString(),
-      endTime: formValues.endTime ? new Date(formValues.endTime).toISOString() : null,
+    if (!raw.startTime) {
+      this.editState.update((s) => (s ? { ...s, error: 'Začátek události je povinný.' } : null));
+      return;
+    }
+
+    const startDate = new Date(raw.startTime);
+    const endDate = raw.endTime ? new Date(raw.endTime) : null;
+
+    if (endDate && endDate < startDate) {
+      this.editState.update((s) =>
+        s ? { ...s, error: 'Konec události nemůže být před začátkem.' } : null
+      );
+      return;
+    }
+
+    const request: UpdateCalendarEventRequest = {
+      createById: event.createdById,
+      title,
+      description: raw.description?.trim() ? raw.description.trim() : null,
+      startTime: startDate.toISOString(),
+      endTime: endDate ? endDate.toISOString() : null,
     };
 
-    this.isEditSaving.set(true);
+    this.editState.update((s) => (s ? { ...s, saving: true, error: null } : null));
 
-    this.calendarService.updateCalendarEvent(editId, request).subscribe({
+    this.calendarService.updateCalendarEvent(state.eventId, request).subscribe({
       next: () => {
-        this.reloadEvents();
+        this.eventsResource.update((events) =>
+          events
+            .map((e) =>
+              e.id === state.eventId
+                ? {
+                  ...e,
+                  title: request.title,
+                  description: request.description,
+                  startTime: request.startTime,
+                  endTime: request.endTime,
+                }
+                : e
+            )
+            .sort((a, b) => a.startTime.localeCompare(b.startTime))
+        );
         this.resetInlineEditState();
-        this.isEditSaving.set(false);
       },
       error: (err: unknown) => {
         console.error('Failed to update event:', err);
-        this.editError.set('Nepodařilo se uložit změny. Zkuste to prosím znovu.');
-        this.isEditSaving.set(false);
+        this.editState.update((s) =>
+          s ? { ...s, saving: false, error: 'Nepodařilo se uložit změny.' } : null
+        );
       },
     });
   }
@@ -396,47 +417,10 @@ export class CalendarPage {
     return event.createdById === this.authService.user()?.id;
   }
 
-  protected formatEventTime(event: CalendarEventResponse, groupDateKey: string): string {
-    const start = new Date(event.startTime);
-    const startKey = this.toDateKey(start);
-    const startTime = this.formatTime(start);
-
-    if (!event.endTime) {
-      return startTime;
-    }
-
-    const end = new Date(event.endTime);
-    const endKey = this.toDateKey(end);
-    const endTime = this.formatTime(end);
-
-    if (startKey === endKey) {
-      return `${startTime} – ${endTime}`;
-    }
-
-    const includeYear = start.getFullYear() !== end.getFullYear();
-    const endLabel = `${this.formatShortDate(end, includeYear)} ${endTime}`;
-
-    if (groupDateKey === startKey) {
-      return `${startTime} – ${endLabel}`;
-    }
-
-    const startLabel = `${this.formatShortDate(start, includeYear)} ${startTime}`;
-    return `${startLabel} – ${endLabel}`;
-  }
-
-  private formatTime(date: Date): string {
-    return new Intl.DateTimeFormat('cs-CZ', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
-  }
-
-  private formatShortDate(date: Date, includeYear: boolean): string {
-    return new Intl.DateTimeFormat('cs-CZ', {
-      day: 'numeric',
-      month: 'numeric',
-      ...(includeYear ? { year: 'numeric' } : {}),
-    }).format(date);
+  private occursOnDate(event: CalendarEventResponse, dateKey: string): boolean {
+    const startKey = this.toDateKey(new Date(event.startTime));
+    const endKey = event.endTime ? this.toDateKey(new Date(event.endTime)) : startKey;
+    return dateKey >= startKey && dateKey <= (endKey >= startKey ? endKey : startKey);
   }
 
   private toDateKey(date: Date): string {
@@ -449,20 +433,5 @@ export class CalendarPage {
   private toLocalDatetime(dateString: string): string {
     const d = new Date(dateString);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  }
-
-  private focusInlineInput(selectText = false): void {
-    afterNextRender(
-      () => {
-        const el = document.querySelector<HTMLInputElement>('[data-inline-focus="true"]');
-        if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        el.focus();
-        if (selectText) {
-          el.select();
-        }
-      },
-      { injector: this.injector }
-    );
   }
 }

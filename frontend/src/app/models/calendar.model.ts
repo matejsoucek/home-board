@@ -7,6 +7,7 @@ export interface CalendarEventResponse {
   startTime: string;
   endTime?: string | null;
   createdById: string;
+  createdByName: string;
 }
 
 export interface CreateCalendarEventRequest {

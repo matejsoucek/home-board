@@ -4,7 +4,7 @@
 
 /* Global layout */
 .calendar-container {
-  @apply mx-auto flex h-dvh max-w-4xl flex-col p-4 sm:p-6;
+  @apply mx-auto flex w-full max-w-7xl flex-col p-4 sm:px-6 sm:py-4 lg:h-dvh lg:min-h-[640px];
 }
 
 .calendar-header {
@@ -21,7 +21,7 @@
 
 /* Events list container */
 .events-list {
-  @apply min-h-0 flex-1 overflow-y-auto pr-1 rounded-2xl border border-border/60 bg-muted/40 p-4 shadow-2xs dark:bg-black/20 sm:p-5;
+  @apply min-h-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-muted/40 p-4 shadow-2xs dark:bg-black/20;
 }
 
 .events-groups {
@@ -40,8 +40,20 @@
 
     li {
       @apply flex w-full flex-col bg-card px-4 py-3.5 text-left transition-colors hover:bg-muted/40 rounded-xl shadow-xs border border-border/60;
+
+      &.is-deleting {
+        @apply border-destructive/50 bg-destructive/5 hover:bg-destructive/5;
+      }
+
+      &.is-editing {
+        @apply border-primary/60 bg-card ring-2 ring-primary/15 hover:bg-card;
+      }
     }
   }
+}
+
+.inline-editable {
+  @apply -mx-1.5 max-w-full cursor-text rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/80;
 }
 
 /* States */
@@ -55,4 +67,37 @@
 
 .empty-state {
   @apply rounded-xl border border-dashed border-border/80 bg-background/50 p-8 text-center text-sm text-muted-foreground;
+}
+
+/* Calendar day cells */
+.calendar-day {
+  @apply flex h-full min-h-[60px] min-w-0 overflow-hidden flex-col items-start justify-between rounded-xl border border-border/50 p-1.5 sm:p-2 text-left transition-all hover:bg-muted/50;
+
+  &--outside {
+    @apply opacity-40;
+  }
+
+  &--selected {
+    @apply border-primary ring-2 ring-primary/30;
+  }
+}
+
+.calendar-day-badge {
+  @apply mt-auto inline-flex max-w-full items-center gap-1 sm:gap-1.5 rounded-full bg-primary/12 px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-primary;
+}
+
+.calendar-day-dot {
+  @apply h-1.5 w-1.5 shrink-0 rounded-full bg-primary;
+
+  &:not(:first-child) {
+    @apply hidden sm:block;
+  }
+}
+
+.event-author-avatar {
+  @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground;
+
+  &--own {
+    @apply bg-primary/15 text-primary;
+  }
 }

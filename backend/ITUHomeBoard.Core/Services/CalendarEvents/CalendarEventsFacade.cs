@@ -2,7 +2,6 @@
 
 using ITUHomeBoard.Core.Models.Requests.CalendarEvents;
 using ITUHomeBoard.Core.Models.Responses.Generic;
-
 using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
@@ -21,18 +20,11 @@ public sealed class CalendarEventsFacade(
         DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
-        List<CalendarEvent> events;
-
-        if (startDate.HasValue && endDate.HasValue)
-        {
-            events = await calendarEventRepository.GetByDateRangeAsync(
-                startDate.Value, endDate.Value, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            var allEvents = await calendarEventRepository.GetAllAsync(cancellationToken: cancellationToken);
-            events = allEvents.OrderBy(e => e.StartTime).ToList();
-        }
+        var events = startDate.HasValue && endDate.HasValue
+            ? await calendarEventRepository.GetByDateRangeAsync(
+                startDate.Value, endDate.Value, cancellationToken: cancellationToken)
+            : await calendarEventRepository.GetAllCalendarEventsAsync(
+                cancellationToken: cancellationToken);
 
         return events.Adapt<List<CalendarEventResponse>>();
     }
@@ -41,10 +33,8 @@ public sealed class CalendarEventsFacade(
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var ev = await calendarEventRepository.GetByIdAsync(id, cancellationToken: cancellationToken);
-        if (ev is null) return null;
-
-        return ev.Adapt<CalendarEventResponse>();
+        var ev = await calendarEventRepository.GetCalendarEventByIdAsync(id, cancellationToken: cancellationToken);
+        return ev?.Adapt<CalendarEventResponse>();
     }
 
     public async Task<CalendarEventResponse?> CreateCalendarEvent(
@@ -67,6 +57,7 @@ public sealed class CalendarEventsFacade(
         await calendarEventRepository.InsertAsync(ev, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        ev.CreatedBy = user;
         return ev.Adapt<CalendarEventResponse>();
     }
 
@@ -75,7 +66,8 @@ public sealed class CalendarEventsFacade(
         UpdateCalendarRequest request,
         CancellationToken cancellationToken = default)
     {
-        var ev = await calendarEventRepository.GetByIdAsync(id, trackChanges: true, cancellationToken: cancellationToken);
+        var ev = await calendarEventRepository.GetCalendarEventByIdAsync(
+            id, trackChanges: true, cancellationToken: cancellationToken);
         if (ev is null) return null;
 
         ev.Title = request.Title.Trim();

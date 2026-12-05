@@ -29,16 +29,14 @@
         [attr.aria-expanded]="navPopoverState() === 'open'"
         aria-label="Přepnout stránku"
         (click)="onNavTriggerClick()"
-        (pointerdown)="onNavPointerDown($event)"
-        (pointermove)="onNavPointerMove($event)"
-        (pointerup)="onNavPointerUp($event)"
-        (pointercancel)="onNavPointerCancel($event)"
       >
         <span class="bottom-nav__page-viewport">
           <span
+            #pageTrack
             class="bottom-nav__page-track"
-            [class.is-animating]="isTrackAnimating()"
-            [style.transform]="trackTransform()">
+            (scroll)="onTrackScroll()"
+            (scrollend)="onTrackScrollEnd()"
+          >
             @for (slide of visibleSlides(); track slide.slot) {
               <span class="bottom-nav__page-slide" [attr.aria-hidden]="slide.slot !== 'current' ? 'true' : null">
                 <ng-icon [name]="slide.page.icon" class="size-4 shrink-0 text-primary" />

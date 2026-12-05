@@ -1,8 +1,8 @@
 // Author: Matěj Souček (xsoucem00)
 
-import { CdkDrag, CdkDragDrop, CdkDragEnd, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { form, FormField, FormRoot, min } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
@@ -13,10 +13,15 @@ import {
   ShoppingItem,
   ShoppingUnit,
 } from '../../models/shopping.model';
+import { AutofocusDirective } from '../../directives/autofocus.directive';
 import { AuthService } from '../../services/auth-service';
 import { ShoppingListStore } from '../../services/shopping-list-store';
 
+const DEFAULT_CATEGORY_NAME = 'Ostatní';
+
 const UNDO_TIMEOUT_MS = 5000;
+
+type EditableField = 'name' | 'quantity';
 
 const QUANTITY_STEPS: Record<ShoppingUnit, number> = {
   Piece: 1,
@@ -50,6 +55,7 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
     CdkDrag,
     CdkDragHandle,
     NgTemplateOutlet,
+    AutofocusDirective,
   ],
   providers: [provideIcons({ lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX })],
   selector: 'app-list-page',
@@ -75,13 +81,18 @@ export class ListPage implements OnInit {
 
   protected readonly addingToCategoryId = signal<string | null>(null);
 
-  private readonly addInput = viewChild<ElementRef<HTMLInputElement>>('addInput');
+  private readonly defaultCategoryId = computed(() => {
+    const categories = this.store.categories();
+    const defaultCategory =
+      categories.find((category) => category.name === DEFAULT_CATEGORY_NAME) ?? categories[0];
+    return defaultCategory?.id ?? null;
+  });
 
   protected readonly canAddItem = computed(
     () =>
       this.itemModel().name.trim() !== '' &&
       this.itemForm().valid() &&
-      (this.addingToCategoryId() ?? this.store.defaultCategoryId()) !== null,
+      (this.addingToCategoryId() ?? this.defaultCategoryId()) !== null,
   );
 
   protected readonly isCategoryFormOpen = signal(false);
@@ -108,21 +119,11 @@ export class ListPage implements OnInit {
     return `${names.slice(0, 3).join(', ')} a ${names.length - 3} další`;
   });
 
-  protected readonly editingItemId = signal<string | null>(null);
+  protected readonly editing = signal<{ itemId: string; field: EditableField } | null>(null);
 
-  protected readonly nameModel = signal({ name: '' });
+  protected readonly editModel = signal({ name: '', quantity: 1 });
 
-  protected readonly nameForm = form(this.nameModel);
-
-  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
-
-  protected readonly editingQuantityId = signal<string | null>(null);
-
-  protected readonly quantityModel = signal({ quantity: 1 });
-
-  protected readonly quantityForm = form(this.quantityModel);
-
-  private readonly quantityInput = viewChild<ElementRef<HTMLInputElement>>('quantityInput');
+  protected readonly editForm = form(this.editModel);
 
   protected readonly isDragging = signal(false);
 
@@ -130,53 +131,42 @@ export class ListPage implements OnInit {
 
   private undoTimer?: ReturnType<typeof setTimeout>;
 
-  private droppedOnTray = false;
-
   protected readonly categoryModel = signal({ name: '' });
 
   protected readonly categoryForm = form(this.categoryModel);
 
   protected readonly canCreateCategory = computed(() => this.categoryModel().name.trim() !== '');
 
-  private readonly categoryInput = viewChild<ElementRef<HTMLInputElement>>('categoryInput');
+  protected readonly emptyCategories = computed(() => {
+    const usedIds = new Set(this.store.items().map((item) => item.shoppingCategoryId));
+    return this.store.categories().filter((category) => !usedIds.has(category.id));
+  });
 
   protected readonly newEmptyCategory = computed(() => {
     const categoryId = this.addingToCategoryId();
-    return this.store.emptyCategories().find((category) => category.id === categoryId) ?? null;
+    return this.emptyCategories().find((category) => category.id === categoryId) ?? null;
   });
 
-  constructor() {
-    effect(() => this.nameInput()?.nativeElement.focus());
-    effect(() => this.quantityInput()?.nativeElement.select());
-    effect(() => this.categoryInput()?.nativeElement.focus());
-    effect(() => {
-      if (this.addingToCategoryId()) this.addInput()?.nativeElement.focus();
-    });
+  ngOnInit(): void {
+    this.store.load();
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.store.load();
-  }
-
-  protected async onAddItem(event: Event): Promise<void> {
+  protected onAddItem(event: Event): void {
     event.preventDefault();
     if (!this.canAddItem()) return;
 
     const model = this.itemModel();
-    const categoryId = this.addingToCategoryId() ?? this.store.defaultCategoryId();
+    const categoryId = this.addingToCategoryId() ?? this.defaultCategoryId();
     if (!categoryId) return;
 
-    const added = await this.store.addItem({
-      shoppingCategoryId: categoryId,
-      name: model.name.trim(),
-      quantity: model.quantity,
-      unit: model.unit,
-    });
-
-    if (added) {
-      this.resetNewItem();
-      this.addInput()?.nativeElement.focus();
-    }
+    this.store
+      .addItem({
+        shoppingCategoryId: categoryId,
+        name: model.name.trim(),
+        quantity: model.quantity,
+        unit: model.unit,
+      })
+      .subscribe(() => this.resetNewItem());
   }
 
   protected openAddRow(categoryId: string): void {
@@ -201,108 +191,90 @@ export class ListPage implements OnInit {
     this.itemModel.update((current) => ({ ...current, unit, quantity: DEFAULT_QUANTITIES[unit] }));
   }
 
-  protected async onCreateCategory(event: Event): Promise<void> {
+  protected onCreateCategory(event: Event): void {
     event.preventDefault();
     if (!this.canCreateCategory()) return;
 
-    const category = await this.store.addCategory(this.categoryModel().name.trim());
-
-    if (category) {
+    this.store.addCategory(this.categoryModel().name.trim()).subscribe((category) => {
       this.closeCategoryForm();
       this.openAddRow(category.id);
-    }
+    });
   }
 
-  protected startRename(item: ShoppingItem): void {
-    this.nameModel.set({ name: item.name });
-    this.editingItemId.set(item.id);
+  protected isEditing(item: ShoppingItem, field: EditableField): boolean {
+    const editing = this.editing();
+    return editing?.itemId === item.id && editing.field === field;
   }
 
-  protected cancelRename(): void {
-    this.editingItemId.set(null);
+  protected startEdit(item: ShoppingItem, field: EditableField): void {
+    this.editModel.set({ name: item.name, quantity: item.quantity });
+    this.editing.set({ itemId: item.id, field });
   }
 
-  protected startQuantityEdit(item: ShoppingItem): void {
-    this.quantityModel.set({ quantity: item.quantity });
-    this.editingQuantityId.set(item.id);
+  protected cancelEdit(): void {
+    this.editing.set(null);
   }
 
-  protected async saveQuantity(item: ShoppingItem): Promise<void> {
-    if (this.editingQuantityId() !== item.id) return;
-    this.editingQuantityId.set(null);
+  protected saveQuantity(item: ShoppingItem): void {
+    if (!this.isEditing(item, 'quantity')) return;
+    this.editing.set(null);
 
-    const quantity = Math.round(this.quantityModel().quantity * 100) / 100;
+    const quantity = Math.round(this.editModel().quantity * 100) / 100;
     if (!(quantity > 0) || quantity === item.quantity) return;
 
-    await this.store.updateItem(item.id, { quantity });
+    this.store.updateItem(item.id, { quantity }).subscribe();
   }
 
   protected quantityStep(unit: ShoppingUnit): number {
     return QUANTITY_STEPS[unit];
   }
 
-  protected async changeQuantity(item: ShoppingItem, direction: 1 | -1): Promise<void> {
+  protected changeQuantity(item: ShoppingItem, direction: 1 | -1): void {
     const step = this.quantityStep(item.unit);
     const quantity = Math.round((item.quantity + direction * step) * 100) / 100;
     if (quantity <= 0) return;
 
-    await this.store.updateItem(item.id, { quantity });
+    this.store.updateItem(item.id, { quantity }).subscribe();
   }
 
-  protected async saveName(item: ShoppingItem): Promise<void> {
-    if (this.editingItemId() !== item.id) return;
-    this.editingItemId.set(null);
+  protected saveName(item: ShoppingItem): void {
+    if (!this.isEditing(item, 'name')) return;
+    this.editing.set(null);
 
-    const name = this.nameModel().name.trim();
+    const name = this.editModel().name.trim();
     if (name === '' || name === item.name) return;
 
-    await this.store.updateItem(item.id, { name });
+    this.store.updateItem(item.id, { name }).subscribe();
   }
 
-  protected async onDrop(event: CdkDragDrop<string, string, ShoppingItem>): Promise<void> {
-    if (this.droppedOnTray || event.previousContainer === event.container) return;
-    await this.store.updateItem(event.item.data.id, { shoppingCategoryId: event.container.data });
+  protected onDrop(event: CdkDragDrop<string, string, ShoppingItem>): void {
+    if (event.previousContainer === event.container) return;
+    this.store.updateItem(event.item.data.id, { shoppingCategoryId: event.container.data }).subscribe();
   }
 
-  protected async onDragEnded(event: CdkDragEnd<ShoppingItem>): Promise<void> {
-    this.isDragging.set(false);
-
-    const target = document
-      .elementFromPoint(event.dropPoint.x, event.dropPoint.y)
-      ?.closest<HTMLElement>('[data-drop-target]');
-    this.droppedOnTray = !!target;
-    if (!target) return;
-
-    const item = event.source.data;
-    const dropTarget = target.dataset['dropTarget'];
-
-    if (dropTarget) {
-      await this.store.updateItem(item.id, { shoppingCategoryId: dropTarget });
-    }
+  protected deleteItem(item: ShoppingItem): void {
+    this.store.deleteItem(item.id).subscribe(() => {
+      clearTimeout(this.undoTimer);
+      this.deletedItem.set(item);
+      this.undoTimer = setTimeout(() => this.deletedItem.set(null), UNDO_TIMEOUT_MS);
+    });
   }
 
-  protected async deleteItem(item: ShoppingItem): Promise<void> {
-    const deleted = await this.store.deleteItem(item.id);
-    if (!deleted) return;
-
-    clearTimeout(this.undoTimer);
-    this.deletedItem.set(item);
-    this.undoTimer = setTimeout(() => this.deletedItem.set(null), UNDO_TIMEOUT_MS);
-  }
-
-  protected async undoDelete(): Promise<void> {
+  protected undoDelete(): void {
     const item = this.deletedItem();
     if (!item) return;
 
     clearTimeout(this.undoTimer);
     this.deletedItem.set(null);
 
-    await this.store.addItem({
-      shoppingCategoryId: item.shoppingCategoryId,
-      name: item.name,
-      quantity: item.quantity,
-      unit: item.unit,
-    });
+    this.store
+      .addItem({
+        shoppingCategoryId: item.shoppingCategoryId,
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+      })
+      .subscribe();
   }
 
   protected openPurchaseConfirm(): void {
@@ -328,7 +300,7 @@ export class ListPage implements OnInit {
     }));
   }
 
-  protected async onCompletePurchase(): Promise<void> {
+  protected onCompletePurchase(): void {
     if (!this.canCompletePurchase()) return;
 
     const model = this.paymentModel();
@@ -340,11 +312,7 @@ export class ListPage implements OnInit {
         }
       : undefined;
 
-    const completed = await this.store.completePurchase(payment);
-
-    if (completed) {
-      this.isPurchaseConfirmOpen.set(false);
-    }
+    this.store.completePurchase(payment).subscribe(() => this.isPurchaseConfirmOpen.set(false));
   }
 
   protected closeCategoryForm(): void {

@@ -15,7 +15,6 @@
       <form class="flex flex-col gap-2" [formRoot]="itemForm" (submit)="onAddItem($event)">
         <div class="flex flex-wrap items-center gap-1">
           <input
-            #addInput
             hlmInput
             type="text"
             class="w-full min-w-0 sm:w-auto sm:flex-1"
@@ -130,7 +129,7 @@
                   cdkDragLockAxis="y"
                   class="flex items-center gap-1 rounded-md bg-muted pr-1"
                   [cdkDragData]="item"
-                  (cdkDragEnded)="onDragEnded($event)"
+                  (cdkDragEnded)="isDragging.set(false)"
                 >
                   <label class="flex cursor-pointer items-center self-stretch pl-3 pr-1">
                     <input
@@ -142,16 +141,16 @@
                     />
                   </label>
 
-                  @if (editingItemId() === item.id) {
+                  @if (isEditing(item, 'name')) {
                     <input
-                      #nameInput
+                      appAutofocus
                       hlmInput
                       type="text"
                       class="mx-1 h-8 min-w-0 flex-1"
                       aria-label="Název položky"
-                      [formField]="nameForm.name"
+                      [formField]="editForm.name"
                       (keydown.enter)="saveName(item)"
-                      (keydown.escape)="cancelRename()"
+                      (keydown.escape)="cancelEdit()"
                       (blur)="saveName(item)"
                     />
                   } @else {
@@ -159,7 +158,7 @@
                       type="button"
                       class="min-w-0 flex-1 truncate px-2 py-2 text-left font-medium"
                       [attr.aria-label]="'Přejmenovat ' + item.name"
-                      (click)="startRename(item)"
+                      (click)="startEdit(item, 'name')"
                     >
                       {{ item.name }}
                     </button>
@@ -176,18 +175,18 @@
                   >
                     <ng-icon name="lucideMinus" class="size-4" />
                   </button>
-                  @if (editingQuantityId() === item.id) {
+                  @if (isEditing(item, 'quantity')) {
                     <span class="flex min-w-14 items-center justify-center gap-1 text-sm">
                       <input
-                        #quantityInput
+                        appAutofocus
                         type="number"
                         step="any"
                         inputmode="decimal"
                         class="w-14 rounded-md border bg-background px-1 text-right tabular-nums"
                         [attr.aria-label]="'Množství ' + item.name"
-                        [formField]="quantityForm.quantity"
+                        [formField]="editForm.quantity"
                         (keydown.enter)="saveQuantity(item)"
-                        (keydown.escape)="editingQuantityId.set(null)"
+                        (keydown.escape)="cancelEdit()"
                         (blur)="saveQuantity(item)"
                       />
                       {{ unitLabels[item.unit] }}
@@ -197,7 +196,7 @@
                       type="button"
                       class="min-w-14 text-center text-sm tabular-nums"
                       [attr.aria-label]="'Změnit množství ' + item.name"
-                      (click)="startQuantityEdit(item)"
+                      (click)="startEdit(item, 'quantity')"
                     >
                       {{ item.quantity }} {{ unitLabels[item.unit] }}
                     </button>
@@ -243,6 +242,20 @@
               </div>
             }
           }
+
+          @if (isDragging()) {
+            @for (category of emptyCategories(); track category.id) {
+              <h3 class="mt-4 text-sm text-muted-foreground">{{ category.name }}</h3>
+              <ul
+                cdkDropList
+                class="mt-1 flex min-h-10 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground"
+                [cdkDropListData]="category.id"
+                (cdkDropListDropped)="onDrop($event)"
+              >
+                <li>Přetáhni sem</li>
+              </ul>
+            }
+          }
         </div>
       } @else {
         <p class="mt-4 text-muted-foreground">Seznam je prázdný.</p>
@@ -258,7 +271,7 @@
       @if (isCategoryFormOpen()) {
         <form class="mt-4 flex items-center gap-2" [formRoot]="categoryForm" (submit)="onCreateCategory($event)">
           <input
-            #categoryInput
+            appAutofocus
             hlmInput
             type="text"
             class="h-9 min-w-0 flex-1"
@@ -380,21 +393,6 @@
             <button hlmBtn type="button" (click)="openPurchaseConfirm()">Dokončit nákup</button>
           </div>
         }
-      </div>
-    }
-
-    @if (isDragging() && store.emptyCategories().length > 0) {
-      <div class="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 p-3 shadow-lg">
-        <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
-          @for (category of store.emptyCategories(); track category.id) {
-            <div
-              class="rounded-full border border-dashed px-4 py-2 text-sm hover:bg-muted"
-              [attr.data-drop-target]="category.id"
-            >
-              {{ category.name }}
-            </div>
-          }
-        </div>
       </div>
     }
   }

@@ -1,7 +1,7 @@
 // Author: Matěj Souček (xsoucem00)
 
 import { computed, inject, Service, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { catchError, EMPTY, finalize, forkJoin, Observable, of, switchMap, tap } from 'rxjs';
 import {
   CreateShoppingItemRequest,
   ShoppingCategory,
@@ -12,8 +12,6 @@ import {
 } from '../models/shopping.model';
 import { User } from '../models/user.model';
 import { ShoppingApiService } from './shopping-api-service';
-
-const DEFAULT_CATEGORY_NAME = 'Ostatní';
 
 export interface ShoppingCategoryGroup {
   category: ShoppingCategory;
@@ -57,74 +55,62 @@ export class ShoppingListStore {
       .filter((group) => group.items.length > 0);
   });
 
-  readonly emptyCategories = computed(() => {
-    const usedIds = new Set(this.items().map((item) => item.shoppingCategoryId));
-    return this.categories().filter((category) => !usedIds.has(category.id));
-  });
-
-  readonly defaultCategoryId = computed(() => {
-    const categories = this.categories();
-    const defaultCategory =
-      categories.find((category) => category.name === DEFAULT_CATEGORY_NAME) ?? categories[0];
-    return defaultCategory?.id ?? null;
-  });
-
-  async load(): Promise<void> {
+  load(): void {
     this.loading.set(true);
     this.error.set(null);
 
-    try {
-      const [lists, categories, users] = await Promise.all([
-        firstValueFrom(this.api.getLists()),
-        firstValueFrom(this.api.getCategories()),
-        firstValueFrom(this.api.getUsers()),
-      ]);
-
-      const list = lists[0] ?? null;
-      this.list.set(list);
-      this.categories.set(categories);
-      this.users.set(users);
-      this.items.set(list ? await firstValueFrom(this.api.getItems(list.id)) : []);
-    } catch {
-      this.error.set('Nákupní seznam se nepodařilo načíst.');
-    } finally {
-      this.loading.set(false);
-    }
+    forkJoin({
+      lists: this.api.getLists(),
+      categories: this.api.getCategories(),
+      users: this.api.getUsers(),
+    })
+      .pipe(
+        switchMap(({ lists, categories, users }) => {
+          const list = lists[0] ?? null;
+          this.list.set(list);
+          this.categories.set(categories);
+          this.users.set(users);
+          return list ? this.api.getItems(list.id) : of([]);
+        }),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (items) => this.items.set(items),
+        error: () => this.error.set('Nákupní seznam se nepodařilo načíst.'),
+      });
   }
 
-  async addItem(request: CreateShoppingItemRequest): Promise<boolean> {
+  addItem(request: CreateShoppingItemRequest): Observable<ShoppingItem> {
     const list = this.list();
-    if (!list) return false;
+    if (!list) return EMPTY;
 
     this.actionError.set(null);
 
-    try {
-      const item = await firstValueFrom(this.api.createItem(list.id, request));
-      this.items.update((items) => [...items, item]);
-      return true;
-    } catch {
-      this.actionError.set('Položku se nepodařilo přidat.');
-      return false;
-    }
+    return this.api.createItem(list.id, request).pipe(
+      tap((item) => this.items.update((items) => [...items, item])),
+      catchError(() => {
+        this.actionError.set('Položku se nepodařilo přidat.');
+        return EMPTY;
+      }),
+    );
   }
 
-  async addCategory(name: string): Promise<ShoppingCategory | null> {
+  addCategory(name: string): Observable<ShoppingCategory> {
     this.actionError.set(null);
 
-    try {
-      const category = await firstValueFrom(this.api.createCategory(name));
-      this.categories.update((categories) => [...categories, category]);
-      return category;
-    } catch {
-      this.actionError.set('Kategorii se nepodařilo vytvořit.');
-      return null;
-    }
+    return this.api.createCategory(name).pipe(
+      tap((category) => this.categories.update((categories) => [...categories, category])),
+      catchError(() => {
+        this.actionError.set('Kategorii se nepodařilo vytvořit.');
+        return EMPTY;
+      }),
+    );
   }
 
-  async updateItem(itemId: string, changes: Partial<UpdateShoppingItemRequest>): Promise<boolean> {
+  updateItem(itemId: string, changes: Partial<UpdateShoppingItemRequest>): Observable<ShoppingItem> {
     const list = this.list();
     const existing = this.items().find((item) => item.id === itemId);
-    if (!list || !existing) return false;
+    if (!list || !existing) return EMPTY;
 
     const request: UpdateShoppingItemRequest = {
       shoppingCategoryId: existing.shoppingCategoryId,
@@ -136,32 +122,30 @@ export class ShoppingListStore {
 
     this.actionError.set(null);
 
-    try {
-      const updated = await firstValueFrom(this.api.updateItem(list.id, itemId, request));
-      this.items.update((items) => items.map((item) => (item.id === itemId ? updated : item)));
-      return true;
-    } catch {
-      this.actionError.set('Položku se nepodařilo upravit.');
-      await this.refreshItems(list.id);
-      return false;
-    }
+    return this.api.updateItem(list.id, itemId, request).pipe(
+      tap((updated) => this.items.update((items) => items.map((item) => (item.id === itemId ? updated : item)))),
+      catchError(() => {
+        this.actionError.set('Položku se nepodařilo upravit.');
+        this.refreshItems(list.id);
+        return EMPTY;
+      }),
+    );
   }
 
-  async deleteItem(itemId: string): Promise<boolean> {
+  deleteItem(itemId: string): Observable<void> {
     const list = this.list();
-    if (!list) return false;
+    if (!list) return EMPTY;
 
     this.actionError.set(null);
 
-    try {
-      await firstValueFrom(this.api.deleteItem(list.id, itemId));
-      this.items.update((items) => items.filter((item) => item.id !== itemId));
-      return true;
-    } catch {
-      this.actionError.set('Položku se nepodařilo smazat.');
-      await this.refreshItems(list.id);
-      return false;
-    }
+    return this.api.deleteItem(list.id, itemId).pipe(
+      tap(() => this.items.update((items) => items.filter((item) => item.id !== itemId))),
+      catchError(() => {
+        this.actionError.set('Položku se nepodařilo smazat.');
+        this.refreshItems(list.id);
+        return EMPTY;
+      }),
+    );
   }
 
   isSelected(itemId: string): boolean {
@@ -186,30 +170,32 @@ export class ShoppingListStore {
     );
   }
 
-  async completePurchase(payment?: ShoppingPurchasePayment): Promise<boolean> {
+  completePurchase(payment?: ShoppingPurchasePayment): Observable<void> {
     const list = this.list();
     const purchasedIds = this.selectedItems().map((item) => item.id);
-    if (!list || purchasedIds.length === 0) return false;
+    if (!list || purchasedIds.length === 0) return EMPTY;
 
     this.purchasing.set(true);
     this.actionError.set(null);
 
-    try {
-      await firstValueFrom(this.api.completePurchase(list.id, purchasedIds, payment));
-      this.items.update((items) => items.filter((item) => !purchasedIds.includes(item.id)));
-      this.selectedIds.set(new Set());
-      return true;
-    } catch {
-      this.actionError.set('Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.');
-      await this.refreshItems(list.id);
-      return false;
-    } finally {
-      this.purchasing.set(false);
-    }
+    return this.api.completePurchase(list.id, purchasedIds, payment).pipe(
+      tap(() => {
+        this.items.update((items) => items.filter((item) => !purchasedIds.includes(item.id)));
+        this.selectedIds.set(new Set());
+      }),
+      catchError(() => {
+        this.actionError.set('Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.');
+        this.refreshItems(list.id);
+        return EMPTY;
+      }),
+      finalize(() => this.purchasing.set(false)),
+    );
   }
 
-  private async refreshItems(listId: string): Promise<void> {
-    const items = await firstValueFrom(this.api.getItems(listId)).catch(() => null);
-    if (items) this.items.set(items);
+  private refreshItems(listId: string): void {
+    this.api
+      .getItems(listId)
+      .pipe(catchError(() => EMPTY))
+      .subscribe((items) => this.items.set(items));
   }
 }

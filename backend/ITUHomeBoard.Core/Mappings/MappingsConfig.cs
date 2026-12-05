@@ -10,6 +10,7 @@ public static class MappingsConfig
         ShoppingCategoryToShoppingCategoryResponseMapping.Configure();
         ShoppingListToShoppingListResponseMapping.Configure();
         ShoppingItemToShoppingItemResponseMapping.Configure();
+        ShoppingPurchaseToCreatePaymentRequestMapping.Configure();
         PaymentToPaymentResponseMapping.Configure();
         UserToUserBalanceResponseMapping.Configure();
         KanbanToKanbanResponseMapping.Configure();

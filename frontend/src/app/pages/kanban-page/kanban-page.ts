@@ -72,7 +72,7 @@ export class KanbanPage implements OnInit {
     const preview = this.preview();
     if (!preview) return tasks;
 
-    if (!tasks.some((task) => task.id === preview.task.id)) return [preview.task, ...tasks];
+    if (!tasks.some((task) => task.id === preview.task.id)) return [...tasks, preview.task];
     return tasks.map((task) => (task.id === preview.task.id ? preview.task : task));
   });
 

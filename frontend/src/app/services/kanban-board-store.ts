@@ -47,7 +47,7 @@ export class KanbanBoardStore {
 
     try {
       const task = await firstValueFrom(this.api.createTask({ ...draft, createdById }));
-      this.tasks.update((tasks) => [task, ...tasks]);
+      this.tasks.update((tasks) => [...tasks, task]);
       return true;
     } catch {
       this.actionError.set('Úkol se nepodařilo vytvořit.');

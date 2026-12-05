@@ -19,8 +19,8 @@ public sealed class KanbanTaskRepository(ItuHomeBoardDbContext dbContext)
             .Include(task => task.Assignees)
                 .ThenInclude(assignee => assignee.User)
             .Where(task => task.CompletedAt == null)
-            .OrderByDescending(task => task.CreatedAt)
-            .ThenByDescending(task => task.Id)
+            .OrderBy(task => task.CreatedAt)
+            .ThenBy(task => task.Id)
             .ToListAsync(cancellationToken);
     }
 

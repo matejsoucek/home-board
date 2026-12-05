@@ -15,7 +15,7 @@ export class FinancesStore {
   private readonly authService: AuthService = inject(AuthService);
 
   /* Logged-in user ID */
-  private readonly currentUserId: Signal<string> = computed<string>(() => this.authService.user().id);
+  public readonly currentUserId: Signal<string> = computed<string>(() => this.authService.user().id);
 
   /* HTTP resources */
   private readonly paymentsResource: HttpResourceRef<PaymentResponse[]> = this.financesService.createPaymentsResource(this.currentUserId);

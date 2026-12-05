@@ -9,6 +9,7 @@ import {
   output,
   OutputEmitterRef,
 } from '@angular/core';
+import { FormValueControl } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucideCheck } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -33,9 +34,9 @@ import {
   templateUrl: './payment-category-picker.html',
   styleUrl: './payment-category-picker.scss',
 })
-export class PaymentCategoryPicker {
+export class PaymentCategoryPicker implements FormValueControl<PaymentCategoryValue> {
   /* Inputs & Outputs */
-  readonly selectedCategory: ModelSignal<PaymentCategoryValue> = model.required();
+  readonly value: ModelSignal<PaymentCategoryValue> = model.required<PaymentCategoryValue>();
   readonly title: InputSignal<string> = input<string>('Vybrat kategorii');
   readonly confirmLabel: InputSignal<string> = input<string>('Potvrdit kategorii');
   readonly showBackButton: InputSignal<boolean> = input<boolean>(false);
@@ -46,6 +47,6 @@ export class PaymentCategoryPicker {
   protected readonly categories: readonly PaymentCategoryMeta[] = PAYMENT_CATEGORIES;
 
   protected selectCategory(category: PaymentCategoryValue): void {
-    this.selectedCategory.set(category);
+    this.value.set(category);
   }
 }

@@ -22,15 +22,15 @@
       <button
         type="button"
         class="category-option"
-        [class.category-option--selected]="selectedCategory() === category.value"
-        [attr.aria-pressed]="selectedCategory() === category.value"
+        [class.category-option--selected]="value() === category.value"
+        [attr.aria-pressed]="value() === category.value"
         (click)="selectCategory(category.value)"
       >
         <div [class]="'category-option__icon ' + category.iconContainerClass">
           <ng-icon [name]="category.icon" class="size-5" />
         </div>
         <span class="category-option__label">{{ category.label }}</span>
-        @if (selectedCategory() === category.value) {
+        @if (value() === category.value) {
           <span class="category-option__check">
             <ng-icon name="lucideCheck" class="size-3.5" />
           </span>

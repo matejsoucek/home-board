@@ -90,26 +90,12 @@ export class AddPaymentSheet {
     return this.paymentForm().valid();
   });
 
-  protected onUserIdsChange(userIds: string[]): void {
-    this.paymentModel.update((m: AddPaymentFormModel): AddPaymentFormModel => ({
-      ...m,
-      userIds,
-    }));
-  }
-
   protected openCategoryPicker(): void {
     this.activeStep.set('category');
   }
 
   protected closeCategoryPicker(): void {
     this.activeStep.set('form');
-  }
-
-  protected selectCategory(category: PaymentCategoryValue): void {
-    this.paymentModel.update((m: AddPaymentFormModel): AddPaymentFormModel => ({
-      ...m,
-      category,
-    }));
   }
 
   protected onSheetClosed(): void {

@@ -1,7 +1,7 @@
 // Author: Matěj Souček (xsoucem00)
 
-import { inject, Service } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { inject, Service, Signal } from '@angular/core';
+import { HttpClient, HttpResourceRef, httpResource } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../tokens/api-url.token';
 import {
@@ -19,16 +19,28 @@ export class ShoppingApiService {
   private http = inject(HttpClient);
   private apiUrl = inject(API_URL);
 
-  getLists(): Observable<ShoppingList[]> {
-    return this.http.get<ShoppingList[]>(`${this.apiUrl}/shopping-lists`);
+  getLists(): HttpResourceRef<ShoppingList[]> {
+    return httpResource<ShoppingList[]>(() => `${this.apiUrl}/shopping-lists`, { defaultValue: [] });
   }
 
-  getCategories(): Observable<ShoppingCategory[]> {
-    return this.http.get<ShoppingCategory[]>(`${this.apiUrl}/shopping-categories`);
+  getCategories(): HttpResourceRef<ShoppingCategory[]> {
+    return httpResource<ShoppingCategory[]>(() => `${this.apiUrl}/shopping-categories`, {
+      defaultValue: [],
+    });
   }
 
-  getItems(listId: string): Observable<ShoppingItem[]> {
-    return this.http.get<ShoppingItem[]>(`${this.apiUrl}/shopping-lists/${listId}/items`);
+  getItems(listId: Signal<string | undefined>): HttpResourceRef<ShoppingItem[]> {
+    return httpResource<ShoppingItem[]>(
+      () => {
+        const id = listId();
+        return id ? `${this.apiUrl}/shopping-lists/${id}/items` : undefined;
+      },
+      { defaultValue: [] },
+    );
+  }
+
+  getUsers(): HttpResourceRef<User[]> {
+    return httpResource<User[]>(() => `${this.apiUrl}/users`, { defaultValue: [] });
   }
 
   createCategory(name: string): Observable<ShoppingCategory> {
@@ -66,9 +78,5 @@ export class ShoppingApiService {
       itemIds,
       payment,
     });
-  }
-
-  getUsers(): Observable<User[]> {
-    return this.http.get<User[]>(`${this.apiUrl}/users`);
   }
 }

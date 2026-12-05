@@ -1,16 +1,15 @@
 // Author: Matěj Souček (xsoucem00)
 
 import { computed, inject, Service, signal } from '@angular/core';
-import { catchError, EMPTY, finalize, forkJoin, Observable, of, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, tap } from 'rxjs';
+import { DataState } from '../enums/data-state.model';
 import {
   CreateShoppingItemRequest,
   ShoppingCategory,
   ShoppingItem,
-  ShoppingList,
   ShoppingPurchasePayment,
   UpdateShoppingItemRequest,
 } from '../models/shopping.model';
-import { User } from '../models/user.model';
 import { ShoppingApiService } from './shopping-api-service';
 
 export interface ShoppingCategoryGroup {
@@ -18,18 +17,36 @@ export interface ShoppingCategoryGroup {
   items: ShoppingItem[];
 }
 
-@Service()
+@Service({ autoProvided: false })
 export class ShoppingListStore {
   private api = inject(ShoppingApiService);
 
-  readonly list = signal<ShoppingList | null>(null);
-  readonly categories = signal<ShoppingCategory[]>([]);
-  readonly items = signal<ShoppingItem[]>([]);
-  readonly users = signal<User[]>([]);
-  readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly actionError = signal<string | null>(null);
-  readonly purchasing = signal(false);
+  private readonly listsResource = this.api.getLists();
+  private readonly categoriesResource = this.api.getCategories();
+  private readonly usersResource = this.api.getUsers();
+
+  readonly list = computed(() =>
+    this.listsResource.hasValue() ? (this.listsResource.value()[0] ?? null) : null,
+  );
+
+  private readonly itemsResource = this.api.getItems(computed(() => this.list()?.id));
+
+  readonly categories = computed(() => this.categoriesResource.value());
+  readonly items = computed(() => this.itemsResource.value());
+  readonly users = computed(() => this.usersResource.value());
+
+  readonly state = computed<DataState>(() => {
+    const resources = [
+      this.listsResource,
+      this.categoriesResource,
+      this.usersResource,
+      this.itemsResource,
+    ];
+    if (resources.some((resource) => resource.error())) return DataState.Error;
+    if (resources.some((resource) => resource.status() === 'loading')) return DataState.Loading;
+    return this.list() ? DataState.Success : DataState.Empty;
+  });
+
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
 
   readonly itemCount = computed(() => this.items().length);
@@ -55,55 +72,20 @@ export class ShoppingListStore {
       .filter((group) => group.items.length > 0);
   });
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    forkJoin({
-      lists: this.api.getLists(),
-      categories: this.api.getCategories(),
-      users: this.api.getUsers(),
-    })
-      .pipe(
-        switchMap(({ lists, categories, users }) => {
-          const list = lists[0] ?? null;
-          this.list.set(list);
-          this.categories.set(categories);
-          this.users.set(users);
-          return list ? this.api.getItems(list.id) : of([]);
-        }),
-        finalize(() => this.loading.set(false)),
-      )
-      .subscribe({
-        next: (items) => this.items.set(items),
-        error: () => this.error.set('Nákupní seznam se nepodařilo načíst.'),
-      });
-  }
-
   addItem(request: CreateShoppingItemRequest): Observable<ShoppingItem> {
     const list = this.list();
     if (!list) return EMPTY;
 
-    this.actionError.set(null);
-
-    return this.api.createItem(list.id, request).pipe(
-      tap((item) => this.items.update((items) => [...items, item])),
-      catchError(() => {
-        this.actionError.set('Položku se nepodařilo přidat.');
-        return EMPTY;
-      }),
-    );
+    return this.api
+      .createItem(list.id, request)
+      .pipe(tap((item) => this.itemsResource.update((items) => [...items, item])));
   }
 
   addCategory(name: string): Observable<ShoppingCategory> {
-    this.actionError.set(null);
-
     return this.api.createCategory(name).pipe(
-      tap((category) => this.categories.update((categories) => [...categories, category])),
-      catchError(() => {
-        this.actionError.set('Kategorii se nepodařilo vytvořit.');
-        return EMPTY;
-      }),
+      tap((category) =>
+        this.categoriesResource.update((categories) => [...categories, category]),
+      ),
     );
   }
 
@@ -120,14 +102,11 @@ export class ShoppingListStore {
       ...changes,
     };
 
-    this.actionError.set(null);
-
     return this.api.updateItem(list.id, itemId, request).pipe(
-      tap((updated) => this.items.update((items) => items.map((item) => (item.id === itemId ? updated : item)))),
-      catchError(() => {
-        this.actionError.set('Položku se nepodařilo upravit.');
-        this.refreshItems(list.id);
-        return EMPTY;
+      tap({
+        next: (updated) =>
+          this.itemsResource.update((items) => items.map((item) => (item.id === itemId ? updated : item))),
+        error: () => this.itemsResource.reload(),
       }),
     );
   }
@@ -136,14 +115,10 @@ export class ShoppingListStore {
     const list = this.list();
     if (!list) return EMPTY;
 
-    this.actionError.set(null);
-
     return this.api.deleteItem(list.id, itemId).pipe(
-      tap(() => this.items.update((items) => items.filter((item) => item.id !== itemId))),
-      catchError(() => {
-        this.actionError.set('Položku se nepodařilo smazat.');
-        this.refreshItems(list.id);
-        return EMPTY;
+      tap({
+        next: () => this.itemsResource.update((items) => items.filter((item) => item.id !== itemId)),
+        error: () => this.itemsResource.reload(),
       }),
     );
   }
@@ -175,27 +150,14 @@ export class ShoppingListStore {
     const purchasedIds = this.selectedItems().map((item) => item.id);
     if (!list || purchasedIds.length === 0) return EMPTY;
 
-    this.purchasing.set(true);
-    this.actionError.set(null);
-
     return this.api.completePurchase(list.id, purchasedIds, payment).pipe(
-      tap(() => {
-        this.items.update((items) => items.filter((item) => !purchasedIds.includes(item.id)));
-        this.selectedIds.set(new Set());
+      tap({
+        next: () => {
+          this.itemsResource.update((items) => items.filter((item) => !purchasedIds.includes(item.id)));
+          this.selectedIds.set(new Set());
+        },
+        error: () => this.itemsResource.reload(),
       }),
-      catchError(() => {
-        this.actionError.set('Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.');
-        this.refreshItems(list.id);
-        return EMPTY;
-      }),
-      finalize(() => this.purchasing.set(false)),
     );
-  }
-
-  private refreshItems(listId: string): void {
-    this.api
-      .getItems(listId)
-      .pipe(catchError(() => EMPTY))
-      .subscribe((items) => this.items.set(items));
   }
 }

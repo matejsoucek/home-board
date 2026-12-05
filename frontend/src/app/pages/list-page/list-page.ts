@@ -2,16 +2,19 @@
 
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, min } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { finalize, Observable } from 'rxjs';
+import { DataState } from '../../enums/data-state.model';
 import {
   SHOPPING_UNIT_LABELS,
   ShoppingItem,
   ShoppingUnit,
+  UpdateShoppingItemRequest,
 } from '../../models/shopping.model';
 import { AutofocusDirective } from '../../directives/autofocus.directive';
 import { AuthService } from '../../services/auth-service';
@@ -57,14 +60,23 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
     NgTemplateOutlet,
     AutofocusDirective,
   ],
-  providers: [provideIcons({ lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX })],
+  providers: [
+    ShoppingListStore,
+    provideIcons({ lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX }),
+  ],
   selector: 'app-list-page',
   styleUrl: './list-page.scss',
   templateUrl: './list-page.html',
 })
-export class ListPage implements OnInit {
+export class ListPage {
   protected readonly store = inject(ShoppingListStore);
   private readonly authService = inject(AuthService);
+
+  protected readonly DataState = DataState;
+
+  protected readonly actionError = signal<string | null>(null);
+
+  protected readonly purchasing = signal(false);
 
   protected readonly unitLabels = SHOPPING_UNIT_LABELS;
   protected readonly units = Object.keys(SHOPPING_UNIT_LABELS) as ShoppingUnit[];
@@ -147,10 +159,6 @@ export class ListPage implements OnInit {
     return this.emptyCategories().find((category) => category.id === categoryId) ?? null;
   });
 
-  ngOnInit(): void {
-    this.store.load();
-  }
-
   protected onAddItem(event: Event): void {
     event.preventDefault();
     if (!this.canAddItem()) return;
@@ -159,14 +167,16 @@ export class ListPage implements OnInit {
     const categoryId = this.addingToCategoryId() ?? this.defaultCategoryId();
     if (!categoryId) return;
 
-    this.store
-      .addItem({
-        shoppingCategoryId: categoryId,
-        name: model.name.trim(),
-        quantity: model.quantity,
-        unit: model.unit,
-      })
-      .subscribe(() => this.resetNewItem());
+    const request = {
+      shoppingCategoryId: categoryId,
+      name: model.name.trim(),
+      quantity: model.quantity,
+      unit: model.unit,
+    };
+
+    this.runAction(this.store.addItem(request), 'Položku se nepodařilo přidat.', () =>
+      this.resetNewItem(),
+    );
   }
 
   protected openAddRow(categoryId: string): void {
@@ -195,7 +205,8 @@ export class ListPage implements OnInit {
     event.preventDefault();
     if (!this.canCreateCategory()) return;
 
-    this.store.addCategory(this.categoryModel().name.trim()).subscribe((category) => {
+    const name = this.categoryModel().name.trim();
+    this.runAction(this.store.addCategory(name), 'Kategorii se nepodařilo vytvořit.', (category) => {
       this.closeCategoryForm();
       this.openAddRow(category.id);
     });
@@ -222,7 +233,7 @@ export class ListPage implements OnInit {
     const quantity = Math.round(this.editModel().quantity * 100) / 100;
     if (!(quantity > 0) || quantity === item.quantity) return;
 
-    this.store.updateItem(item.id, { quantity }).subscribe();
+    this.updateItem(item.id, { quantity });
   }
 
   protected quantityStep(unit: ShoppingUnit): number {
@@ -234,7 +245,7 @@ export class ListPage implements OnInit {
     const quantity = Math.round((item.quantity + direction * step) * 100) / 100;
     if (quantity <= 0) return;
 
-    this.store.updateItem(item.id, { quantity }).subscribe();
+    this.updateItem(item.id, { quantity });
   }
 
   protected saveName(item: ShoppingItem): void {
@@ -244,16 +255,16 @@ export class ListPage implements OnInit {
     const name = this.editModel().name.trim();
     if (name === '' || name === item.name) return;
 
-    this.store.updateItem(item.id, { name }).subscribe();
+    this.updateItem(item.id, { name });
   }
 
   protected onDrop(event: CdkDragDrop<string, string, ShoppingItem>): void {
     if (event.previousContainer === event.container) return;
-    this.store.updateItem(event.item.data.id, { shoppingCategoryId: event.container.data }).subscribe();
+    this.updateItem(event.item.data.id, { shoppingCategoryId: event.container.data });
   }
 
   protected deleteItem(item: ShoppingItem): void {
-    this.store.deleteItem(item.id).subscribe(() => {
+    this.runAction(this.store.deleteItem(item.id), 'Položku se nepodařilo smazat.', () => {
       clearTimeout(this.undoTimer);
       this.deletedItem.set(item);
       this.undoTimer = setTimeout(() => this.deletedItem.set(null), UNDO_TIMEOUT_MS);
@@ -267,14 +278,14 @@ export class ListPage implements OnInit {
     clearTimeout(this.undoTimer);
     this.deletedItem.set(null);
 
-    this.store
-      .addItem({
-        shoppingCategoryId: item.shoppingCategoryId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-      })
-      .subscribe();
+    const request = {
+      shoppingCategoryId: item.shoppingCategoryId,
+      name: item.name,
+      quantity: item.quantity,
+      unit: item.unit,
+    };
+
+    this.runAction(this.store.addItem(request), 'Položku se nepodařilo vrátit.');
   }
 
   protected openPurchaseConfirm(): void {
@@ -312,13 +323,34 @@ export class ListPage implements OnInit {
         }
       : undefined;
 
-    this.store.completePurchase(payment).subscribe(() => this.isPurchaseConfirmOpen.set(false));
+    this.purchasing.set(true);
+    this.runAction(
+      this.store.completePurchase(payment).pipe(finalize(() => this.purchasing.set(false))),
+      'Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.',
+      () => this.isPurchaseConfirmOpen.set(false),
+    );
   }
 
   protected closeCategoryForm(): void {
     this.categoryModel.set({ name: '' });
     this.categoryForm().reset();
     this.isCategoryFormOpen.set(false);
+  }
+
+  private updateItem(itemId: string, changes: Partial<UpdateShoppingItemRequest>): void {
+    this.runAction(this.store.updateItem(itemId, changes), 'Položku se nepodařilo upravit.');
+  }
+
+  private runAction<T>(
+    action: Observable<T>,
+    errorMessage: string,
+    onSuccess?: (result: T) => void,
+  ): void {
+    this.actionError.set(null);
+    action.subscribe({
+      next: (result) => onSuccess?.(result),
+      error: () => this.actionError.set(errorMessage),
+    });
   }
 
   private resetNewItem(): void {

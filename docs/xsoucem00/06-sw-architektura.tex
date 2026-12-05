@@ -1,9 +1,38 @@
 \subsubsection{SW Architektura a implementace: Interaktivní nákupní seznam (Matěj Souček)}
 \textit{Autor: Matěj Souček, xsoucem00}
 
+\begingroup
+\raggedright
 \begin{itemize}
-  \item \textbf{Popis autorských tříd a modulů:} [Popište komponentu \texttt{ListPage}, store \texttt{ShoppingListStore}, službu \texttt{ShoppingApiService} a backendové controllery, fasády (\texttt{ShoppingListsFacade}, \texttt{ShoppingCategoriesFacade}, \texttt{ShoppingItemsFacade}) a repozitáře.]
-  \item \textbf{Specifikace API / Rozhraní datového modelu:} [Uveďte entity (\texttt{ShoppingList}, \texttt{ShoppingCategory}, \texttt{ShoppingItem}, výčet \texttt{ShoppingUnit}), endpointy API a transakční dokončení nákupu.]
-  \item \textbf{Propojení GUI s logikou:} [Popište komunikaci komponenty přes \texttt{ShoppingListStore}, odvozené hodnoty v signálech a reaktivní překreslování.]
-  \item \textbf{Seznam autorských souborů:} [Uveďte aktuální finální výčet zdrojových souborů odevzdaných v archivu.]
+  \item \textbf{Popis autorských tříd a modulů:}
+  \begin{itemize}
+    \item \textbf{\texttt{ListPage} (komponenta):} Zobrazuje seznam a předává akce uživatele storu. Drží pouze stav zobrazení: rozpracovaný řádek pro přidání, právě upravovaný název nebo množství, místo otevřeného řádku pro přidání, probíhající přetažení, naposledy smazanou položku pro vrácení a rozbalenou lištu nákupu s cenou, plátcem a výběrem členů.
+    \item \textbf{\texttt{ShoppingListStore} (model):} Drží data modulu v Angular signálech (seznam, kategorie, položky, uživatelé, výběr, stav načítání a chyby). Z nich počítá odvozené hodnoty (položky seskupené podle kategorií, prázdné a výchozí kategorie, počet a souhrn vybraných položek) a obsahuje všechny operace: načtení, přidání položky a kategorie, úpravu, smazání, výběr a dokončení nákupu. Úprava přijímá jen změněné hodnoty a celý požadavek sestaví sama. Po neúspěšné akci store znovu načte položky ze serveru.
+    \item \textbf{\texttt{ShoppingApiService}:} Posílá HTTP požadavky na backend a nemá vlastní stav.
+    \item \textbf{Backend:} Controllery \texttt{ShoppingListsController}, \texttt{ShoppingCategoriesController} a \texttt{ShoppingItemsController} přijímají požadavky a validují vstupy. Fasády \texttt{ShoppingListsFacade}, \texttt{ShoppingCategoriesFacade} a \texttt{ShoppingItemsFacade} obsahují aplikační logiku (kontrola existence seznamu a kategorie, příslušnost položek k seznamu, uložení změn) a repozitáře zajišťují přístup k databázi přes Entity Framework Core. Při dokončení nákupu se zápisem do financí volá \texttt{ShoppingItemsFacade} fasádu \texttt{FinancesFacade} z modulu financí.
+  \end{itemize}
+  \item \textbf{Specifikace API / Rozhraní datového modelu:}
+  \begin{itemize}
+    \item \textbf{Entity:} \texttt{ShoppingList}, \texttt{ShoppingCategory} a \texttt{ShoppingItem}. Položka má název, množství, jednotku a kategorii a patří do jednoho seznamu. Jednotka je výčet \texttt{ShoppingUnit} (kus, gram, kilogram, mililitr, litr, balení, role). Smazáním seznamu se smažou jeho položky, kategorii s položkami smazat nelze.
+    \item \textbf{Endpointy:}
+    \begin{itemize}
+      \item \texttt{GET}, \texttt{POST /shopping-lists} – načtení a vytvoření seznamu,
+      \item \texttt{GET}, \texttt{POST /shopping-categories} – načtení a vytvoření kategorie,
+      \item \texttt{GET}, \texttt{POST /shopping-lists/\{id\}/items} – načtení a vytvoření položky,
+      \item \texttt{PUT}, \texttt{DELETE /shopping-lists/\{id\}/items/\{itemId\}} – úprava a smazání položky,
+      \item \texttt{POST /shopping-lists/\{id\}/items/purchase} – dokončení nákupu.
+    \end{itemize}
+    \item \textbf{Dokončení nákupu:} Požadavek obsahuje seznam ID vybraných položek a volitelně platbu (cena, plátce, členové, mezi které se útrata dělí). Fasáda ověří, že všechny položky existují a patří do seznamu, a připraví jejich smazání. Pokud je platba vyplněná, vytvoří ji přes \texttt{FinancesFacade}. Obě fasády sdílejí jeden \texttt{DbContext}, takže smazání položek i zápis platby se uloží jedním voláním \texttt{SaveChanges} v jedné transakci. Pokud některá položka nebo plátce neexistuje, neuloží se nic.
+    \item \textbf{Chyby:} Neplatné vstupy vrací 400, neexistující seznam, kategorie, položka nebo plátce 404.
+  \end{itemize}
+  \item \textbf{Propojení GUI s logikou:} Komponenta nikdy nevolá API přímo. Například při změně množství zavolá \texttt{store.updateItem} jen s novým množstvím, store doplní ostatní údaje položky, odešle požadavek přes API službu a vrácenou položku uloží do signálu \texttt{items}. Odvozené hodnoty, například seskupení podle kategorií, se přepočítají automaticky a šablona se překreslí bez znovunačtení stránky. Data se v modelu mění až po úspěšné odpovědi serveru, takže obrazovka vždy odpovídá uloženému stavu. Při chybě store nastaví chybovou hlášku a znovu načte položky.
+  \item \textbf{Seznam autorských souborů:}
+  \begin{itemize}
+    \item \textbf{Frontend} (\texttt{frontend/src/app/}): \texttt{list-page.ts}, \texttt{list-page.html}, \texttt{list-page.scss}, \texttt{shopping-list-store.ts}, \texttt{shopping-api-service.ts}, \texttt{shopping.model.ts}.
+    \item \textbf{Controllery} (\texttt{ITUHomeBoard.Api}): \texttt{ShoppingListsController}, \texttt{ShoppingCategoriesController}, \texttt{ShoppingItemsController}.
+    \item \textbf{Fasády} (\texttt{ITUHomeBoard.Core}): \texttt{ShoppingListsFacade}, \texttt{ShoppingCategoriesFacade}, \texttt{ShoppingItemsFacade}.
+    \item \textbf{Požadavky, odpovědi a mapování} (\texttt{ITUHomeBoard.Core}): \texttt{CreateShoppingListRequest}, \texttt{CreateShoppingCategoryRequest}, \texttt{CreateShoppingItemRequest}, \texttt{UpdateShoppingItemRequest}, \texttt{CompleteShoppingPurchaseRequest}, \texttt{ShoppingPurchasePaymentRequest}, \texttt{ShoppingListResponse}, \texttt{ShoppingCategoryResponse}, \texttt{ShoppingItemResponse} a tři mapování \texttt{Shopping*To*ResponseMapping}.
+    \item \textbf{Datová vrstva} (\texttt{ITUHomeBoard.Models}): entity \texttt{ShoppingList}, \texttt{ShoppingCategory}, \texttt{ShoppingItem}, výčet \texttt{ShoppingUnit}, repozitáře \texttt{ShoppingListRepository}, \texttt{ShoppingCategoryRepository}, \texttt{ShoppingItemRepository} s rozhraními a migrace \texttt{AddShoppingTables}.
+  \end{itemize}
 \end{itemize}
+\endgroup

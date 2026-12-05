@@ -2,7 +2,63 @@
 \textit{Autor: Matěj Souček, xsoucem00}
 
 \begin{itemize}
-  \item \textbf{Snímky obrazovek (Screenshots):} [Vložte finální snímky reálné implementace nákupního seznamu a panelu dokončení nákupu s popisky.]
-  \item \textbf{Detailní popis funkčních prvků:} [Popište horní formulář pro rychlé přidání, seskupení dle kategorií, režim úpravy a smazání, výběr položek, dokončení nákupu (včetně napojení na finance, je-li implementováno), stavy (\textit{empty state}, \textit{loading}, \textit{error}) a reakce rozhraní.]
-  \item \textbf{Zdůvodnění návrhu:} [Propojte finální podobu UI s potřebami z Fáze~I (okamžité přidání položky, přehledné rozdělení podle oddělení obchodu, zamezení rušivého obsahu).]
+  \item \textbf{Snímky obrazovek (Screenshots):} Přehled seznamu ukazuje obrázek~\ref{fig:nakup-prehled}, přidávání a úpravy v řádku obrázky~\ref{fig:nakup-pridani-uprava} a~\ref{fig:nakup-pretazeni-vratit}, dokončení nákupu obrázek~\ref{fig:nakup-dokonceni} a stavy rozhraní na telefonu obrázek~\ref{fig:nakup-stavy}.
+  \item \textbf{Detailní popis funkčních prvků:}
+  \begin{itemize}
+    \item \textbf{Přidání položky:} Nahoře je jedno pole pro název, tlačítka −/+ pro množství a tlačítko „Přidat“. Po začátku psaní se zobrazí čipy jednotek (ks, g, kg, ml, l, balení, role), výběr jednotky nastaví výchozí množství. Položka bez zvolené kategorie se zařadí do „Ostatní“. Tlačítkem + u kategorie se řádek pro přidání přesune pod ni a položky se přidávají rovnou do ní. Po přidání se pole vyčistí a kurzor v něm zůstane.
+    \item \textbf{Seznam:} Položky jsou seskupené podle kategorií, prázdné kategorie se nezobrazují. Každý řádek obsahuje zaškrtávací pole, název, množství s jednotkou, tlačítka −/+, koš a úchyt pro přetažení. Nadpis ukazuje počet položek k nákupu.
+    \item \textbf{Úpravy v řádku:} Kliknutí na název ho změní na textové pole (Enter nebo kliknutí mimo uloží, Esc zruší). Kliknutí na množství otevře pole pro přesnou hodnotu, tlačítka −/+ mění množství o krok podle jednotky. Přetažením za úchyt se položka přesune do jiné kategorie. Během tažení se u spodního okraje zobrazí i prázdné kategorie, do kterých lze položku pustit.
+    \item \textbf{Smazání:} Koš položku okamžitě smaže a ve spodní liště se na pět sekund zobrazí hláška s tlačítkem „Vrátit“.
+    \item \textbf{Výběr a dokončení nákupu:} Zaškrtnutím položek (nebo „Vybrat vše“) se u spodního okraje zobrazí lišta s počtem vybraných položek. Tlačítko „Dokončit nákup“ ji rozbalí: zobrazí souhrn položek a volbu „Zapsat do financí“ s cenou, plátcem (výchozí je přihlášený uživatel) a výběrem členů, mezi které se útrata rozdělí. Po uložení vybrané položky zmizí ze seznamu.
+    \item \textbf{Stavy rozhraní:} Při načítání se zobrazí „Načítám…“, při chybě načtení červená hláška místo seznamu a u prázdného seznamu text „Seznam je prázdný.“ s řádkem pro přidání. Když selže úprava, smazání nebo dokončení nákupu, zobrazí se chybová hláška, data na obrazovce se nezmění a seznam se znovu načte ze serveru.
+    \item \textbf{Reakce rozhraní:} Každá změna se projeví okamžitě bez znovunačtení stránky. Počty, seskupení podle kategorií a souhrn výběru se přepočítávají automaticky.
+  \end{itemize}
+  \item \textbf{Zdůvodnění návrhu:}
+  \begin{itemize}
+    \item \textbf{Vědět, jaké množství nebo druh koupit:} Každá položka má množství a jednotku, které jsou vidět přímo v řádku a dají se rychle upravit.
+    \item \textbf{Přidat položku ve chvíli, kdy si na ni uživatel vzpomene:} Přidání vyžaduje jen název a Enter. Na telefonu má pole celou šířku obrazovky.
+    \item \textbf{Mít přehled a položky rozdělené:} Seskupení podle kategorií odpovídá oddělením v obchodě a přetažení umožňuje položky snadno přeřadit. Prázdné kategorie seznam nezahlcují.
+    \item \textbf{Ponaučení z analýzy konkurence:} Nákup je propojený s výdaji ve financích a seznam neobsahuje obsah, který s nákupem nesouvisí.
+  \end{itemize}
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{nakup-prehled}
+  \caption{Přehled nákupního seznamu s položkami podle kategorií a lištou vybraných položek}
+  \label{fig:nakup-prehled}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{nakup-pridani}\hfill
+  \includegraphics[width=0.49\textwidth]{nakup-prejmenovani}
+  \caption{Přidání položky do kategorie s volbou jednotky (vlevo) a přejmenování položky přímo v řádku (vpravo)}
+  \label{fig:nakup-pridani-uprava}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{nakup-pretazeni}\hfill
+  \includegraphics[width=0.49\textwidth]{nakup-vratit}
+  \caption{Přetažení položky do jiné kategorie (vlevo) a smazání s možností vrácení (vpravo)}
+  \label{fig:nakup-pretazeni-vratit}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{nakup-dokonceni}
+  \caption{Dokončení nákupu se zápisem útraty do financí}
+  \label{fig:nakup-dokonceni}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.19\textwidth]{nakup-stav-nacitani}\hfill
+  \includegraphics[width=0.19\textwidth]{nakup-stav-chyba-nacteni}\hfill
+  \includegraphics[width=0.19\textwidth]{nakup-stav-prazdny}\hfill
+  \includegraphics[width=0.19\textwidth]{nakup-stav-chyba-nakupu}\hfill
+  \includegraphics[width=0.19\textwidth]{nakup-mobil-dokonceni}
+  \caption{Zobrazení na telefonu: načítání, chyba načtení, prázdný seznam, chyba při dokončení nákupu a dokončení nákupu}
+  \label{fig:nakup-stavy}
+\end{figure}

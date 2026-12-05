@@ -2,6 +2,26 @@
 \textit{Autor: Matěj Souček, xsoucem00}
 
 \begin{itemize}
-  \item \textbf{Stručný přehled provedených změn:} [Doplňte úpravy, odchylky a posuny v UI nebo architektuře nákupního seznamu oproti návrhu z Fáze~I.]
-  \item \textbf{Věcné zdůvodnění:} [Doplňte stručné a jasné odůvodnění jednotlivých změn.]
+  \item \textbf{Stručný přehled provedených změn:}
+  \begin{itemize}
+    \item Postranní panel „Dokončit nákup“ nahradila lišta přilepená ke spodnímu okraji obrazovky, která se po kliknutí rozbalí přímo na stránce. Místo seznamu vybraných položek ukazuje jejich souhrn na jednom řádku.
+    \item Formulář pro přidání s pěti poli (název, množství, jednotka, kategorie, nová kategorie) nahradil jeden řádek s názvem, tlačítky −/+ pro množství a čipy jednotek. Položku lze přidat i přímo do kategorie tlačítkem + u jejího názvu.
+    \item Režim úpravy otevíraný ikonou tužky zmizel. Název se přepíše kliknutím na něj, množství se mění tlačítky −/+ nebo kliknutím na číslo a kategorie přetažením položky. Každá změna se uloží okamžitě.
+    \item Smazání je dostupné přímo v řádku ikonou koše a během pěti sekund ho lze vrátit.
+    \item Nová kategorie se vytváří na konci seznamu a pod ní se rovnou otevře řádek pro přidání položky.
+    \item Seznam se už neposouvá samostatně. Posouvá se celá stránka a lišta nákupu zůstává u spodního okraje.
+    \item Bylo dokončeno napojení na finance: při dokončení nákupu lze zadat cenu, plátce a členy domácnosti, mezi které se útrata rozdělí.
+    \item Jednotku položky nelze v řádku měnit, nastavuje se pouze při přidání.
+    \item V architektuře přijímá úprava položky ve storu jen změněné hodnoty a odvozené hodnoty (prázdné a výchozí kategorie) se přesunuly z komponenty do storu. Dokončení nákupu nově volitelně vytváří i platbu ve financích ve stejné transakci.
+  \end{itemize}
+  \item \textbf{Věcné zdůvodnění:}
+  \begin{itemize}
+    \item Panel i formuláře pro přidání a úpravu odpovídaly vzoru „seznam a formulář ve vyskakovacím okně“, který zadání označuje za zastaralý a na který upozornila i kontrolní prezentace. Úpravy přímo v seznamu jsou rychlejší a uživatel při nich neztrácí přehled.
+    \item Jedno pole pro přidání odpovídá potřebě zapsat položku ve chvíli, kdy si na ni uživatel vzpomene. U většiny položek stačí napsat název a stisknout Enter.
+    \item Smazání s možností vrácení nahrazuje potvrzovací dialog a zároveň chrání před omylem. Koš je na opačné straně řádku než zaškrtávací pole, aby se smazání nezaměnilo s označením položky jako koupené.
+    \item Jeden posuvník pro celou stránku je pohodlnější na telefonu, kde dva vnořené posuvníky působily nepřehledně.
+    \item Jednotka se po přidání mění jen výjimečně a její výběr v každém řádku zbytečně zabíral místo.
+    \item Napojení na finance vychází z analýzy konkurence ve Fázi~I (propojení nákupu s výdaji) a z potřeby rozdělit nákup jen mezi ty, kterých se týká.
+    \item Přesunem odvozených hodnot a sestavení požadavku na úpravu do storu zůstala v komponentě jen data o stavu zobrazení, což zpřehlednilo oddělení modelu od prezentace.
+  \end{itemize}
 \end{itemize}

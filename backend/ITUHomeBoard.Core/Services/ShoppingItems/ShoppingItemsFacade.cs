@@ -118,6 +118,7 @@ public sealed class ShoppingItemsFacade(
 
         var payment = (items, request.Payment).Adapt<CreatePaymentRequest>();
 
-        return await financesFacade.CreatePayment(payment, cancellationToken);
+        var createdPayment = await financesFacade.CreatePayment(payment, cancellationToken: cancellationToken);
+        return createdPayment is not null;
     }
 }

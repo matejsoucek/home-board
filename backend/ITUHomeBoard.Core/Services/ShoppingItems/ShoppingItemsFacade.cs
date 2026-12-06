@@ -16,7 +16,7 @@ public sealed class ShoppingItemsFacade(
     IShoppingItemRepository shoppingItemRepository,
     IShoppingListRepository shoppingListRepository,
     IShoppingCategoryRepository shoppingCategoryRepository,
-    FinancesFacade financesFacade,
+    PaymentService paymentService,
     ItuHomeBoardDbContext dbContext)
 {
     public async Task<List<ShoppingItemResponse>?> GetShoppingItems(
@@ -110,15 +110,15 @@ public sealed class ShoppingItemsFacade(
 
         await shoppingItemRepository.DeleteRangeAsync(items, cancellationToken);
 
-        if (request.Payment is null)
+        if (request.Payment is not null)
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return true;
+            var payment = (items, request.Payment).Adapt<CreatePaymentRequest>();
+
+            var paymentId = await paymentService.AddPayment(payment, cancellationToken);
+            if (paymentId is null) return false;
         }
 
-        var payment = (items, request.Payment).Adapt<CreatePaymentRequest>();
-
-        var createdPayment = await financesFacade.CreatePayment(payment, cancellationToken: cancellationToken);
-        return createdPayment is not null;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

@@ -28,6 +28,7 @@ public static class CoreInstaller
         services.AddScoped<ShoppingCategoriesFacade>();
         services.AddScoped<ShoppingListsFacade>();
         services.AddScoped<ShoppingItemsFacade>();
+        services.AddScoped<PaymentService>();
         services.AddScoped<FinancesFacade>();
         services.AddScoped<KanbanBoardFacade>();
         services.AddScoped<KanbanColumnsFacade>();

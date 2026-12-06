@@ -4,117 +4,99 @@
     *hlmSheetPortal
     class="task-sheet"
     [showCloseButton]="false"
-    (keydown.escape)="onEscape($event)"
+    (keydown.escape)="close()"
   >
-    <div
-      class="task-sheet__inner"
-      [class.is-nudging]="nudging()"
-      (animationend)="onNudgeEnd($event)"
-    >
-      <hlm-sheet-header class="task-sheet__header">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 hlmSheetTitle class="text-2xl font-bold">
-              {{ isEdit() ? 'Upravit úkol' : 'Nový úkol' }}
-            </h2>
-            @if (task(); as current) {
-              <p class="mt-1 text-sm text-muted-foreground">
-                Vytvořil(a) {{ current.createdBy.displayName }} ·
-                {{ current.createdAt | date: 'd. M. yyyy' }}
-              </p>
-            }
-          </div>
+    <hlm-sheet-header class="task-sheet__header">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 hlmSheetTitle class="text-2xl font-bold">Úkol</h2>
+          @if (task(); as current) {
+            <p class="mt-1 text-sm text-muted-foreground">
+              Vytvořil(a) {{ current.createdBy.displayName }} ·
+              {{ current.createdAt | date: 'd. M. yyyy' }}
+            </p>
+          }
+        </div>
+        <div class="flex gap-1">
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            type="button"
+            title="Přesunout do archivu"
+            aria-label="Přesunout do archivu"
+            (click)="onDelete()"
+          >
+            <ng-icon name="lucideTrash2" />
+          </button>
           <button
             hlmBtn
             variant="ghost"
             size="icon"
             type="button"
             aria-label="Zavřít"
-            (click)="requestClose()"
+            (click)="close()"
           >
             <ng-icon name="lucideX" class="text-xl" />
           </button>
         </div>
-      </hlm-sheet-header>
+      </div>
+    </hlm-sheet-header>
 
-      <form class="task-sheet__form" [formRoot]="taskForm" (submit)="onSubmit($event)">
-        <div class="task-sheet__field" [class.is-changed]="isChanged('title')">
-          <label hlmLabel for="task-title" class="task-sheet__label">Název</label>
-          <input
-            hlmInput
-            id="task-title"
-            type="text"
-            placeholder="např. Vynést odpad, opravit kohoutek…"
-            class="h-11 text-base font-medium"
-            [formField]="taskForm.title"
-          />
-        </div>
+    <div class="task-sheet__fields">
+      <div class="task-sheet__field">
+        <label hlmLabel for="task-title" class="task-sheet__label">Název</label>
+        <input
+          #titleInput
+          hlmInput
+          id="task-title"
+          type="text"
+          maxlength="150"
+          class="h-11 text-base font-medium"
+          [value]="model().title"
+          (input)="setTitle(titleInput.value)"
+          (focus)="titleInput.select()"
+          (keydown.enter)="titleInput.blur()"
+          (blur)="saveTitle(titleInput)"
+        />
+      </div>
 
-        <div class="task-sheet__field" [class.is-changed]="isChanged('assigneeIds')">
-          <span class="task-sheet__label">Kdo to udělá</span>
-          <div class="task-sheet__people">
-            @for (member of members(); track member.id) {
-              <button
-                type="button"
-                class="person-chip"
-                [class.is-selected]="isAssigned(member.id)"
-                [attr.aria-pressed]="isAssigned(member.id)"
-                (click)="toggleAssignee(member.id)"
-              >
-                <app-kanban-avatar [user]="member" />
-                <span>{{ member.id === currentUserId() ? 'Já' : member.displayName }}</span>
-                @if (isAssigned(member.id)) {
-                  <ng-icon name="lucideCheck" />
-                }
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="task-sheet__field" [class.is-changed]="isChanged('description')">
-          <label hlmLabel for="task-description" class="task-sheet__label">Popis</label>
-          <textarea
-            hlmTextarea
-            id="task-description"
-            rows="6"
-            placeholder="Podrobnosti, postup, co koupit…"
-            class="task-sheet__textarea"
-            [formField]="taskForm.description"
-          ></textarea>
-        </div>
-
-        <hlm-sheet-footer class="task-sheet__footer">
-          @if (isEdit()) {
+      <div class="task-sheet__field">
+        <span class="task-sheet__label">Kdo to udělá</span>
+        <div class="task-sheet__people">
+          @for (member of members(); track member.id) {
             <button
-              hlmBtn
               type="button"
-              variant="ghost"
-              class="h-11 w-11 px-0"
-              title="Přesunout do archivu"
-              aria-label="Přesunout do archivu"
-              (click)="onDelete()"
+              class="person-chip"
+              [class.is-selected]="isAssigned(member.id)"
+              [attr.aria-pressed]="isAssigned(member.id)"
+              (click)="toggleAssignee(member.id)"
             >
-              <ng-icon name="lucideTrash2" />
+              <app-kanban-avatar [user]="member" />
+              <span>{{ member.id === currentUserId() ? 'Já' : member.displayName }}</span>
+              @if (isAssigned(member.id)) {
+                <ng-icon name="lucideCheck" />
+              }
             </button>
           }
-          <span
-            class="task-sheet__status"
-            [class.is-dirty]="isDirty()"
-            [class.is-warning]="showWarning()"
-            [attr.role]="showWarning() ? 'alert' : null"
-          >
-            {{ isDirty() ? 'Neuložené změny' : isEdit() ? 'Vše uloženo' : '' }}
-          </span>
-          @if (isDirty()) {
-            <button hlmBtn type="button" variant="outline" class="h-11" (click)="discard()">
-              Zrušit
-            </button>
-          }
-          <button hlmBtn type="submit" class="h-11" [disabled]="!canSave() || saving()">
-            {{ isEdit() ? 'Uložit změny' : 'Přidat úkol' }}
-          </button>
-        </hlm-sheet-footer>
-      </form>
+        </div>
+      </div>
+
+      <div class="task-sheet__field">
+        <label hlmLabel for="task-description" class="task-sheet__label">Popis</label>
+        <textarea
+          #descriptionInput
+          hlmTextarea
+          id="task-description"
+          rows="6"
+          maxlength="2000"
+          placeholder="Podrobnosti, postup, co koupit…"
+          class="task-sheet__textarea"
+          [value]="model().description"
+          (input)="setDescription(descriptionInput.value)"
+          (blur)="save()"
+        ></textarea>
+      </div>
     </div>
   </hlm-sheet-content>
 </hlm-sheet>

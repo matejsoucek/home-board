@@ -14,10 +14,4 @@ public interface ICalendarEventRepository : IRepository<CalendarEvent>
         Guid id,
         bool trackChanges = false,
         CancellationToken cancellationToken = default);
-
-    Task<List<CalendarEvent>> GetByDateRangeAsync(
-        DateTime startDate,
-        DateTime endDate,
-        bool trackChanges = false,
-        CancellationToken cancellationToken = default);
 }

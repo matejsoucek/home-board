@@ -1,6 +1,36 @@
 \subsection{Celková architektura software a správa stavu (Tým / Společné)}
 \textit{Autor: Tým / Společné}
 \begin{itemize}
-  \item \textbf{Finální architektonický diagram:} [Doplňte celkové schéma aplikace (Angular MVVM frontend + .NET MVC/vrstvený backend + PostgreSQL) prokazující striktní oddělení prezentace (View) od aplikační logiky a datového modelu.]
-  \item \textbf{Globální správa stavu:} [Doplňte zdokumentování přenosu dat a komunikace mezi jednotlivými komponentami a moduly (Angular Signals, Signal Forms, \texttt{httpResource}, sdílené služby a REST API).]
+  \item \textbf{Finální architektonický diagram:} Aplikace má tři části (obrázek~\ref{fig:architektura}). Frontend v Angularu dodržuje MVVM: stránky a komponenty (View) jen zobrazují data a předávají akce uživatele storům (ViewModel), které drží stav v signálech. Komunikaci se serverem zajišťují API služby. Backend v .NET je rozdělený do vrstev \texttt{Api} (controllery), \texttt{Core} (fasády s logikou, požadavky, odpovědi, mapování) a \texttt{Models} (entity, repozitáře, \texttt{DbContext}). Data jsou v PostgreSQL. Každá vrstva komunikuje jen se sousední: komponenta nevolá HTTP přímo, controller nepracuje s databází a entity opouštějí server jen jako odpovědi (DTO).
+  \item \textbf{Globální správa stavu:}
+  \begin{itemize}
+    \item \textbf{Přihlášený uživatel:} \texttt{AuthService} ho drží v signálu a při startu aplikace načte podle id v \texttt{localStorage}. \texttt{AuthGuard} pouští na stránky \texttt{/user/*} jen přihlášené a moduly z něj berou id uživatele.
+    \item \textbf{Data modulů:} každý modul má API službu a store (finance, nákupní seznam, kalendář, kanban). API služba vytváří \texttt{httpResource} pro načítání a posílá požadavky na změny, store drží data v signálech a \texttt{computed} a nabízí operace. Komponenty data jen čtou a volají metody storu.
+    \item \textbf{Formuláře:} Signal Forms (finance, nákupní seznam, kalendář, přihlášení).
+    \item \textbf{Komunikace komponent:} \texttt{input}, \texttt{output} a obousměrná vazba \texttt{model}.
+    \item \textbf{Komunikace modulů:} moduly se nevolají napřímo, sdílí jen přihlášeného uživatele a na serveru tabulku uživatelů. Adresa API je v tokenu \texttt{API\_URL}.
+  \end{itemize}
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \arrayrulecolor{bordercol}
+  \begin{tabularx}{0.9\textwidth}{|>{\columncolor{headbg}\bfseries}p{3.2cm}|X|}
+    \hline
+    \multicolumn{2}{|>{\columncolor{boxbg}}c|}{\bfseries\color{primary} Frontend – Angular (MVVM)} \\ \hline
+    View & stránky a komponenty (\texttt{FinancesPage}, \texttt{ListPage}, \texttt{CalendarPage}, \texttt{KanbanPage}, \texttt{Layout}) \\ \hline
+    ViewModel & story se signály (\texttt{FinancesStore}, \texttt{ShoppingListStore}, \texttt{CalendarStore}, \texttt{KanbanBoardStore}), \texttt{AuthService} \\ \hline
+    API služby & \texttt{httpResource} a \texttt{HttpClient} \\ \hline
+    \multicolumn{2}{|c|}{$\downarrow$ REST / JSON $\uparrow$} \\ \hline
+    \multicolumn{2}{|>{\columncolor{boxbg}}c|}{\bfseries\color{primary} Backend – .NET (vrstvená architektura)} \\ \hline
+    \texttt{Api} & controllery, endpointy, validace vstupů \\ \hline
+    \texttt{Core} & fasády (logika), požadavky a odpovědi (DTO), Mapster \\ \hline
+    \texttt{Models} & entity, repozitáře, \texttt{DbContext} (EF Core), migrace \\ \hline
+    \multicolumn{2}{|c|}{$\downarrow$ EF Core $\uparrow$} \\ \hline
+    \multicolumn{2}{|>{\columncolor{boxbg}}c|}{\bfseries\color{primary} Databáze – PostgreSQL (Docker)} \\ \hline
+  \end{tabularx}
+  \renewcommand{\arraystretch}{1.0}
+  \caption{Architektura aplikace HomeBoard}
+  \label{fig:architektura}
+\end{figure}

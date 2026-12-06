@@ -143,7 +143,6 @@
 
                   @if (isEditing(item, 'name')) {
                     <input
-                      appAutofocus
                       hlmInput
                       type="text"
                       class="mx-1 h-8 min-w-0 flex-1"
@@ -178,7 +177,6 @@
                   @if (isEditing(item, 'quantity')) {
                     <span class="flex min-w-14 items-center justify-center gap-1 text-sm">
                       <input
-                        appAutofocus
                         type="number"
                         step="any"
                         inputmode="decimal"
@@ -271,7 +269,6 @@
       @if (isCategoryFormOpen()) {
         <form class="mt-4 flex items-center gap-2" [formRoot]="categoryForm" (submit)="onCreateCategory($event)">
           <input
-            appAutofocus
             hlmInput
             type="text"
             class="h-9 min-w-0 flex-1"
@@ -286,7 +283,7 @@
           </button>
         </form>
       } @else {
-        <button hlmBtn variant="ghost" size="sm" type="button" class="mt-4" (click)="isCategoryFormOpen.set(true)">
+        <button hlmBtn variant="ghost" size="sm" type="button" class="mt-4" (click)="openCategoryForm()">
           <ng-icon name="lucidePlus" class="size-4" />
           Nová kategorie
         </button>

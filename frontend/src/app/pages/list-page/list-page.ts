@@ -2,7 +2,7 @@
 
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { form, FormField, FormRoot, min } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
@@ -16,7 +16,6 @@ import {
   ShoppingUnit,
   UpdateShoppingItemRequest,
 } from '../../models/shopping.model';
-import { AutofocusDirective } from '../../directives/autofocus.directive';
 import { AuthService } from '../../services/auth-service';
 import { ShoppingListStore } from '../../services/shopping-list-store';
 
@@ -76,7 +75,6 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
     CdkDrag,
     CdkDragHandle,
     NgTemplateOutlet,
-    AutofocusDirective,
   ],
   providers: [
     ShoppingListStore,
@@ -89,6 +87,7 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
 export class ListPage {
   protected readonly store = inject(ShoppingListStore);
   private readonly authService = inject(AuthService);
+  private readonly injector = inject(Injector);
 
   protected readonly DataState = DataState;
 
@@ -240,6 +239,7 @@ export class ListPage {
   protected startEdit(item: ShoppingItem, field: EditableField): void {
     this.editModel.set({ name: item.name, quantity: item.quantity });
     this.editing.set({ itemId: item.id, field });
+    afterNextRender(() => this.editForm[field]().focusBoundControl(), { injector: this.injector });
   }
 
   protected cancelEdit(): void {
@@ -362,6 +362,13 @@ export class ListPage {
             'Nákup se nepodařilo dokončit. Seznam byl aktualizován, zkontroluj vybrané položky.',
           ),
       });
+  }
+
+  protected openCategoryForm(): void {
+    this.isCategoryFormOpen.set(true);
+    afterNextRender(() => this.categoryForm.name().focusBoundControl(), {
+      injector: this.injector,
+    });
   }
 
   protected closeCategoryForm(): void {

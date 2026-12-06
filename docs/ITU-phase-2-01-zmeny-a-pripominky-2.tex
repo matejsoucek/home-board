@@ -1,4 +1,23 @@
 \textit{Autor společné části: Tým / Společné}
+\begingroup\sloppy
+
+Kontrolní prezentace neprobíhala jako samostatné hodnocení jednotlivých týmů. Vyučující principy vysvětloval na vybraných projektech a připomínky ze všech prezentací pak rozeslal jako souhrnný dokument. Tým jej společně prošel a body relevantní pro HomeBoard zapracoval každý člen do svého modulu. Konkrétní řešení v jednotlivých modulech popisují podkapitoly 1.2.1--1.2.4.
+
 \begin{itemize}
-  \item \textbf{Společné připomínky z kontrolní prezentace:} [Doplňte připomínky vyučujícího/hodnotitelů z 9.~týdne týkající se projektu jako celku a způsob jejich zapracování.]
+  \item \textbf{Společné připomínky z kontrolní prezentace a způsob jejich zapracování:}
+    \begin{enumerate}
+      \item \textbf{Rozsah a reálné používání:} aplikace nemá být zbytečně náročný a rozsáhlý systém. Je třeba myslet nejen jako vývojáři, ale i na to, jak ji lidé v domácnosti skutečně používají, protože nikdo nebude chtít řídit domácnost složitým systémem. Přednost má kvalita před rozsahem.\\
+        \textit{Zapracování:} moduly byly zjednodušeny na funkce, které odpovídají potřebám z výzkumu. Kanban nahradil více sloupců jednou nástěnkou a odstranil filtry, statistiky a správu sloupců. Kalendář se soustředí na rychlý zápis a úpravu společných událostí bez rozsáhlých rozšíření (rezervace, přetahování, připomínky).
+      \item \textbf{Oddělení Modelu od View a ViewModelu, jediný zdroj pravdy:} data mají být uložena na jednom místě a ViewModel nemá soustřeďovat veškerou aplikační logiku.\\
+        \textit{Zapracování:} každý modul má samostatný store, který drží data a operace nad nimi (\texttt{FinancesStore}, \texttt{KanbanBoardStore}, \texttt{ShoppingListStore}, \texttt{CalendarStore}). Komponenty stránek spravují jen stav UI. Stav načítání (\textit{loading}, \textit{error}, \textit{empty}) se odvozuje jednotně přes sdílený \texttt{DataState} a utilitu \texttt{toResourceView}.
+      \item \textbf{Reaktivní propojení komponent:} změna dat se musí automaticky projevit ve všech souvisejících částech GUI.\\
+        \textit{Zapracování:} zobrazované hodnoty jsou odvozené (\texttt{computed}) ze stavu ve store. Např. po přidání nebo úpravě platby se ve Financích automaticky přepočítají zůstatky a v Kalendáři se po změně události současně aktualizuje mřížka měsíce i seznam událostí.
+      \item \textbf{Inline editace a vytváření objektu nejprve v Modelu:} vzor „seznam $\rightarrow$ samostatný formulář $\rightarrow$ Uložit $\rightarrow$ návrat“ není v ITU žádoucí.\\
+        \textit{Zapracování:} každý člen posoudil svůj modul podle charakteru úlohy (viz podkapitoly jednotlivých modulů). Např. Kalendář přešel z bočního formuláře na úpravy přímo v kartě události a novou událost vytváří rovnou v Modelu.
+      \item \textbf{Dialogy a destruktivní akce:} nepřerušovat práci zbytečnými modálními dialogy a u mazání zvážit vratnou alternativu.\\
+        \textit{Zapracování:} Kanban místo mazání úkoly archivuje a umožňuje je obnovit. Kalendář nahradil modální potvrzení smazání potvrzením přímo v kartě události.
+      \item \textbf{Zdůvodnění návrhu místo popisu GUI:} v reportu vysvětlovat, \textit{proč} je rozhraní navrženo právě tak, s vazbou na zjištěné potřeby.\\
+        \textit{Zapracování:} kapitoly finálního UI každého modulu obsahují samostatnou část \textit{Zdůvodnění návrhu} s vazbou na potřeby z Fáze~I. Kapitola testování dokládá intuitivnost výsledky uživatelských testů, ne tvrzením autorů.
+    \end{enumerate}
 \end{itemize}
+\endgroup

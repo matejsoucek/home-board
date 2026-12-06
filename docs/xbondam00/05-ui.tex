@@ -1,8 +1,74 @@
 \subsubsection{Finální UI: Interaktivní kalendář a rezervace (Mykola Bondar)}
 \textit{Autor: Mykola Bondar, xbondam00}
+\begingroup\sloppy
 
 \begin{itemize}
-  \item \textbf{Snímky obrazovek (Screenshots):} [Vložte finální snímky reálné implementace kalendáře, bočního panelu pro přidání/úpravu události a modálního potvrzení smazání s popisky.]
-  \item \textbf{Detailní popis funkčních prvků:} [Popište měsíční mřížku, seznam událostí dle dnů, boční formulář, potvrzovací dialog, stavy (\textit{empty state}, \textit{loading}, \textit{error}) a reakce rozhraní na akce uživatele.]
-  \item \textbf{Zdůvodnění návrhu:} [Propojte finální podobu UI s potřebami z Fáze~I (přehlednost návštěv a společných plánů, jednoduchost oproti Google Kalendáři).]
+  \item \textbf{Snímky obrazovek (Screenshots):} snímky reálné implementace (obr.~\ref{fig:cal-overview}–\ref{fig:cal-empty}) s ukázkovými daty.
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{calendar-overview.png}
+  \caption{Výchozí obrazovka: měsíční mřížka (vlevo) a seznam všech událostí seskupený podle dnů (vpravo).}
+  \label{fig:cal-overview}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{calendar-day-filter.png}
+  \caption{Výběr dne v mřížce filtruje seznam událostí. Tlačítko \textit{Zobrazit vše} filtr ruší.}
+  \label{fig:cal-filter}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\linewidth]{calendar-hover-actions-panel.png}\hspace{0.06\linewidth}%
+  \includegraphics[width=0.42\linewidth]{calendar-delete-confirm-panel.png}
+  \caption{Seznam událostí. Vlevo: akce úpravy a smazání se zobrazí až po najetí myší na kartu. Vpravo: inline potvrzení smazání.}
+  \label{fig:cal-delete}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\linewidth]{calendar-inline-edit-time-panel.png}\hspace{0.06\linewidth}%
+  \includegraphics[width=0.42\linewidth]{calendar-inline-edit-all-panel.png}
+  \caption{Inline editace. Vlevo: úprava pouze času (klik na čas). Vpravo: úprava všech polí (ikona tužky).}
+  \label{fig:cal-edit}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\linewidth]{calendar-new-event-panel.png}\hspace{0.06\linewidth}%
+  \includegraphics[width=0.42\linewidth]{calendar-validation-error-panel.png}
+  \caption{Vlevo: nová událost vytvořená v Modelu a ihned otevřená k úpravě. Vpravo: validace, kdy je konec před začátkem.}
+  \label{fig:cal-new}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\linewidth]{calendar-empty-panel.png}
+  \caption{Prázdný stav (\textit{empty state}) seznamu událostí.}
+  \label{fig:cal-empty}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Detailní popis funkčních prvků:}
+    \begin{itemize}
+      \item \textbf{Měsíční mřížka:} 6 týdnů po 7 dnech (od pondělí), šipky pro předchozí a další měsíc. Dnešek je zvýrazněn tmavým kroužkem, dny mimo aktuální měsíc jsou ztlumené. Dny s událostmi mají odznak s tečkami (max.~3) a počtem událostí, vícedenní událost se počítá do každého svého dne. Klik na den jej vybere a filtruje seznam, druhý klik výběr zruší. Klik na den sousedního měsíce přepne zobrazení na tento měsíc.
+      \item \textbf{Seznam událostí:} skupiny podle data začátku, nebo jen události vybraného dne. Karta obsahuje autora (iniciála, jméno, „(Já)“ u vlastních), název, časový rozsah (u vícedenních i s datem konce) a popis. Prázdný popis nabízí po najetí myší „+ Přidat popis“.
+      \item \textbf{Inline editace:} klik na název, čas nebo popis přepne jen dané pole na vstup, tužka přepne všechna pole. Uložení fajfkou/Enterem, zrušení křížkem/Esc. Chybové hlášky validace se zobrazují pod formulářem v kartě a tlačítko s fajfkou je při nevalidním formuláři nebo během požadavku neaktivní.
+      \item \textbf{Nová událost:} \textit{+ Nová událost} vytvoří událost ve vybraném dni (jinak dnes) ve 12:00 a otevře ji k úpravě. Během požadavku je tlačítko neaktivní, aby nevznikaly duplicity. Zrušení novou událost odstraní.
+      \item \textbf{Smazání:} křížek na kartě přepne kartu do potvrzovacího stavu „Smazat?“ s~fajfkou (potvrdit) a~křížkem (zrušit) s červeným zvýrazněním. Po potvrzení událost zmizí ze seznamu i z mřížky.
+      \item \textbf{Stavy:} \textit{loading} („Načítám události…“), \textit{empty} („Zatím nebyly zaznamenány žádné události.“), \textit{error} („Nepodařilo se načíst seznam událostí.“ s tlačítkem \textit{Zkusit znovu}). Mřížka zůstává zobrazená ve všech stavech.
+    \end{itemize}
+  \item \textbf{Zdůvodnění návrhu:}
+    \begin{itemize}
+      \item \textbf{Mřížka a seznam vedle sebe:} respondent potřeboval \textit{vědět dopředu o návštěvách a plánech}, protože domluvy v chatu na Instagramu zapadají. Mřížka dává okamžitý přehled, \textit{kdy} je v bytě něco naplánováno, seznam ukazuje \textit{co} a \textit{kdo}. Obojí je vidět bez přepínání obrazovek.
+      \item \textbf{Autor u každé události:} uživatel potřebuje vědět, \textit{kdo} má návštěvu nebo kdo chce prát, aby se s ním mohl domluvit (např. na barvě prádla nebo uklizení společných prostor). Označení „(Já)“ odliší vlastní plány od cizích.
+      \item \textbf{Inline editace a vytvoření jedním klikem:} zápis domluvy musí být rychlejší než napsat zprávu do chatu, jinak jej uživatel nebude používat. Úprava v místě zobrazení zachovává kontext (uživatel stále vidí ostatní plány a může kolize řešit hned).
+      \item \textbf{Akce skryté do najetí myší:} většinu času si uživatel plány jen prohlíží. Ovládací prvky proto neruší přehled a objeví se až ve chvíli, kdy s konkrétní událostí pracuje.
+      \item \textbf{Potvrzení smazání v kartě:} chrání společné domluvy před nechtěným smazáním, ale nepřekrývá obrazovku modálním oknem.
+      \item \textbf{Popis události:} slouží k doplňujícím informacím, které respondent v chatu postrádal (např. barva prádla, „nenechávejte věci v obýváku“).
+    \end{itemize}
+\end{itemize}
+\endgroup

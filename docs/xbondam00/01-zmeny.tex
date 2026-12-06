@@ -1,7 +1,31 @@
 \subsubsection{Změny v interaktivním kalendáři a rezervacích (Mykola Bondar)}
 \textit{Autor: Mykola Bondar, xbondam00}
+\begingroup\sloppy
 
 \begin{itemize}
-  \item \textbf{Stručný přehled provedených změn:} [Doplňte úpravy, odchylky a posuny v UI nebo architektuře kalendáře oproti návrhu z Fáze~I.]
-  \item \textbf{Věcné zdůvodnění:} [Doplňte stručné a jasné odůvodnění jednotlivých změn.]
+  \item \textbf{Stručný přehled provedených změn:}
+    \begin{enumerate}
+      \item \textbf{Boční panel s formulářem nahrazen inline editací.} Název, čas i popis se upravují přímo v kartě události v seznamu. Kliknutím na konkrétní údaj se edituje jen ten, ikonou tužky všechna pole najednou. Uložení fajfkou nebo Enterem, zrušení křížkem nebo Esc.
+      \item \textbf{Vytvoření události „nejprve v Modelu“.} Tlačítko \textit{+ Nová událost} okamžitě vytvoří na serveru událost „Nová událost“ (vybraný den, jinak dnešek, 12:00). Karta se rovnou otevře v režimu úprav všech polí. Zrušení úprav nově vytvořené události ji smaže (rollback).
+      \item \textbf{Modální dialog pro smazání nahrazen inline potvrzením} „Smazat?“ s~fajfkou (potvrdit) a~křížkem (zrušit) přímo v kartě, která se zároveň zvýrazní červeně.
+      \item \textbf{Zobrazení autora události:} iniciála v kroužku, uživatelské jméno a označení „(Já)“ u vlastních událostí.
+      \item \textbf{Vícedenní události} se v mřížce započítají do všech dnů, kterých se týkají. Časový rozsah formátuje nová roura \texttt{EventTimeRangePipe} (např. „19:00 – 14.\,12. 11:00“).
+      \item \textbf{Mřížka měsíce} zobrazuje u dne odznak s tečkami a počtem událostí. Vybraný den je zvýrazněn a filtruje seznam.
+      \item \textbf{Formuláře přepsány z Reactive Forms na Signal Forms} (\texttt{form()} nad signálem \texttt{eventModel}). Validace (povinný název a začátek, název nesmí obsahovat jen mezery, konec nesmí být před začátkem) je deklarována ve schématu formuláře.
+      \item \textbf{Nový Model na frontendu \texttt{CalendarStore}:} data událostí, jejich stav načítání a operace vytvoření, úpravy a smazání se přesunuly z komponenty stránky do samostatné služby (stejný vzor jako \texttt{FinancesStore}, \texttt{KanbanBoardStore} a \texttt{ShoppingListStore} v ostatních modulech). Komponenta \texttt{CalendarPage} drží už jen stav obrazovky.
+      \item \textbf{Lokální aktualizace stavu:} po vytvoření, úpravě i smazání se změní přímo načtený seznam událostí ve store podle odpovědi serveru, bez opětovného načtení celého seznamu.
+      \item \textbf{Backend:} navigační vlastnost \texttt{CreatedBy} u entity \texttt{CalendarEvent}, nové pole \texttt{CreatedByName} v odpovědi API, nepovinný konec události i při úpravě a kontrola na serveru, že konec události není před začátkem. Nepoužívaný filtr událostí podle intervalu (\texttt{startDate}/\texttt{endDate}) byl odstraněn.
+      \item \textbf{Neimplementováno oproti Fázi~I:} exkluzivní rezervace sdíleného vybavení (pračka) s kontrolou kolizí, přesouvání událostí přetažením (\textit{drag \& drop}), připomínky a přiřazení více osob k jedné události.
+    \end{enumerate}
+  \item \textbf{Věcné zdůvodnění:}
+    \begin{itemize}
+      \item \textbf{Inline editace a inline potvrzení (body 1 a 3):} Uživatel zůstává v jednom prostředí. Mřížka měsíce i ostatní události zůstávají viditelné, nic je nepřekrývá a nemusí přeskakovat mezi panelem, dialogem a seznamem. Změnu vidí přesně v místě, kde ji provádí. Vychází to z připomínek na kontrolní prezentaci (viz \ref{sec:pripominky-xbondam00}).
+      \item \textbf{Vytvoření v Modelu (bod 2):} GUI má vždy odpovídat stavu Modelu. Rozpracovaný koncept (\textit{draft}), který by v Modelu neexistoval, by tento princip porušil. Rollback při zrušení byl doplněn na základě uživatelského testování (viz \ref{sec:testovani-xbondam00}).
+      \item \textbf{Autor události (bod 4):} přímo řeší potřebu z Fáze~I „vědět dopředu, kdo v bytě co plánuje“ (např. kdo má návštěvu).
+      \item \textbf{Signal Forms (bod 7):} sjednocení s architekturou popsanou ve Fázi~I. Stav formuláře je jeden signál, ze kterého se reaktivně odvozuje validita i chybové hlášky.
+      \item \textbf{Samostatný store (bod 8):} ViewModel nemá soustřeďovat veškerou aplikační logiku (připomínka z kontrolní prezentace). Store je jediný zdroj pravdy o událostech a jeho pravidla (např. které události patří ke dni) lze použít bez ohledu na podobu GUI.
+      \item \textbf{Kontrola na serveru (bod 10):} pravidlo „konec není před začátkem“ patří do aplikační logiky, ne jen do formuláře. Platí tak pro jakéhokoli klienta API.
+      \item \textbf{Nerealizované funkce (bod 11):} vynechány kvůli časové náročnosti. Zvolil jsem menší, ale dotažený systém, který pokrývá hlavní potřeby respondenta (přehled o plánech, kdo co plánuje, rychlý zápis a úprava). Rezervaci pračky lze zapsat jako běžnou událost s časem. Rozhodnutí odpovídá i doporučení z kontrolní prezentace upřednostnit kvalitu před rozsahem.
+    \end{itemize}
 \end{itemize}
+\endgroup

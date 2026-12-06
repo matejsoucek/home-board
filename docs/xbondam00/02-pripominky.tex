@@ -1,7 +1,27 @@
 \subsubsection{Připomínky k interaktivnímu kalendáři a rezervacím (Mykola Bondar)}
+\label{sec:pripominky-xbondam00}
 \textit{Autor: Mykola Bondar, xbondam00}
+\begingroup\sloppy
+
+Připomínky nevycházely jen z naší prezentace, ale ze společné zpětné vazby pro všechny týmy na kontrolní prezentaci. S týmem jsme ji prošli a pro kalendář jsem převzal následující body.
 
 \begin{itemize}
-  \item \textbf{Soupis obdržených připomínek:} [Doplňte připomínky, doporučení a dotazy z kontrolní prezentace v 9.~týdnu ke kalendáři.]
-  \item \textbf{Způsob reagování a řešení:} [Popište konkrétně, jak a kde v modulu nebo dokumentaci byly připomínky zapracovány.]
+  \item \textbf{Soupis obdržených připomínek a způsob řešení:}
+    \begin{enumerate}
+      \item \textbf{Vzor „seznam $\rightarrow$ samostatný formulář $\rightarrow$ Uložit $\rightarrow$ návrat“ není v ITU žádoucí, preferovat inline editaci.}\\
+        \textit{Řešení:} boční panel byl odstraněn. Každý údaj události se edituje přímo v její kartě v seznamu (\texttt{calendar-page.html}, signál \texttt{editingTarget} určuje, která karta a které pole je v režimu úprav).
+      \item \textbf{Nový objekt vytvářet nejprve v Modelu a teprve pak upravovat jeho vlastnosti, ne připravovat koncept a vložit jej až po potvrzení.}\\
+        \textit{Řešení:} \texttt{CalendarStore.createEvent()} pošle \texttt{POST /calendar-events} a vrácenou událost vloží do seznamu událostí. Stránka ji pak hned otevře v režimu úprav. Zrušení nové události ji ze serveru i ze stavu odstraní.
+      \item \textbf{Nepřerušovat práci zbytečnými modálními dialogy a nepřekrývat informace potřebné k rozhodnutí.}\\
+        \textit{Řešení:} modální potvrzení smazání bylo nahrazeno inline potvrzením v kartě. Kalendář i ostatní události zůstávají viditelné.
+      \item \textbf{Destruktivní akce potvrzovat jen tehdy, jsou-li nevratné, a potvrzení musí být jasné.}\\
+        \textit{Řešení:} smazání je nevratné, proto potvrzení zůstalo. Je ale lehké (jeden klik na fajfku) a karta se zvýrazní červeně, aby bylo zřejmé, čeho se týká. Běžné vratné úpravy potvrzení nevyžadují.
+      \item \textbf{Změna stavu se musí automaticky projevit ve všech souvisejících částech GUI.}\\
+        \textit{Řešení:} mřížka měsíce, odznaky s počty událostí i seznam jsou odvozené (\texttt{computed}) ze stejného zdroje, seznamu událostí v \texttt{CalendarStore}. Každá změna v Modelu se tak projeví všude současně.
+      \item \textbf{Controller/ViewModel nemá nahrazovat Model a soustřeďovat veškerou aplikační logiku.}\\
+        \textit{Řešení:} data a operace kalendáře byly přesunuty z komponenty \texttt{CalendarPage} do samostatného \texttt{CalendarStore}. Komponenta spravuje jen prezentační stav (zobrazený měsíc, vybraný den, rozpracovanou úpravu). Pravidlo „konec není před začátkem“ navíc kontroluje i server.
+      \item \textbf{Upřednostnit kvalitu před rozsahem.}\\
+        \textit{Řešení:} místo rozšiřování o rezervace, přetahování a připomínky jsem dotáhl základní práci s událostmi (viz změny výše).
+    \end{enumerate}
 \end{itemize}
+\endgroup

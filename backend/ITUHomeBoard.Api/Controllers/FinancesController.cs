@@ -76,4 +76,24 @@ public class FinancesController(FinancesFacade facade) : ControllerBase
         if (created is null) return NotFound("User not found or invalid user list.");
         return StatusCode(StatusCodes.Status201Created, created);
     }
+
+    [HttpPost("{id:guid}/cancel")]
+    [ProducesResponseType(statusCode: StatusCodes.Status202Accepted)]
+    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CancelPayment(Guid id, CancellationToken cancellationToken = default)
+    {
+        var updated = await facade.SetPaymentRemoved(id, removed: true, cancellationToken);
+        if (!updated) return NotFound($"Payment with id {id} not found.");
+        return Accepted();
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    [ProducesResponseType(statusCode: StatusCodes.Status202Accepted)]
+    [ProducesResponseType(statusCode: StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RestorePayment(Guid id, CancellationToken cancellationToken = default)
+    {
+        var updated = await facade.SetPaymentRemoved(id, removed: false, cancellationToken);
+        if (!updated) return NotFound($"Payment with id {id} not found.");
+        return Accepted();
+    }
 }

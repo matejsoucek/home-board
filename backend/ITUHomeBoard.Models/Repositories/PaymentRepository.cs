@@ -15,7 +15,6 @@ public sealed class PaymentRepository(ItuHomeBoardDbContext dbContext)
             .Include(paymentEntity => paymentEntity.Shares)
             .Include(paymentEntity => paymentEntity.PaidBy)
             .OrderByDescending(paymentEntity => paymentEntity.CreatedAt)
-            .Where(paymentEntity => paymentEntity.RemovedAtDate == null)
             .ToListAsync(cancellationToken);
 
     public async Task<PaymentEntity?> GetPaymentDetailAsync(Guid id, bool trackChanges = false, CancellationToken cancellationToken = default)
@@ -23,6 +22,5 @@ public sealed class PaymentRepository(ItuHomeBoardDbContext dbContext)
             .Include(paymentEntity => paymentEntity.PaidBy)
             .Include(paymentEntity => paymentEntity.Shares)
                 .ThenInclude(share => share.User)
-            .Where(paymentEntity => paymentEntity.RemovedAtDate == null)
             .FirstOrDefaultAsync(paymentEntity => paymentEntity.Id == id, cancellationToken);
 }

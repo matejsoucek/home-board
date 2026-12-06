@@ -13,18 +13,19 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { FieldTree, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
+import { disabled, FieldTree, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck, lucideLoaderCircle } from '@ng-icons/lucide';
+import { lucideBan, lucideCheck, lucideLoaderCircle, lucideRotateCcw } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
-import { catchError, debounceTime, EMPTY, filter, Observable, switchMap, tap, timer } from 'rxjs';
+import { catchError, debounceTime, EMPTY, filter, Observable, Subject, switchMap, tap, timer } from 'rxjs';
 import { DataState } from '../../enums/data-state.model';
 import {
   EditPaymentFormModel,
   PaymentDetailResponse,
+  PaymentResponse,
   PaymentShareResponse,
   UserBalanceResponse,
 } from '../../models/finances.model';
@@ -67,6 +68,8 @@ interface EditModelSource {
     provideIcons({
       lucideLoaderCircle,
       lucideCheck,
+      lucideBan,
+      lucideRotateCcw,
     }),
   ],
   templateUrl: './payment-detail.html',
@@ -98,9 +101,17 @@ export class PaymentDetail {
   private readonly detailResource: HttpResourceRef<PaymentDetailResponse | null> = this.financesService.createPaymentDetailResource(this.paymentId, this.store.currentUserId, this.hasOpened);
   protected readonly detail: ResourceView<PaymentDetailResponse | null> = toResourceView(this.detailResource, null);
   protected readonly isLoading: Signal<boolean> = computed<boolean>(() => this.detail.state() === DataState.Loading);
+  protected readonly isRemoved: Signal<boolean> = computed<boolean>(() => {
+    const listPayment: PaymentResponse | undefined = this.store.payments
+      .value()
+      .find((p: PaymentResponse): boolean => p.id === this.paymentId());
+    if (listPayment) return listPayment.removedAtDate !== null;
+    return this.detail.value()?.removedAtDate != null;
+  });
 
   /* Auto-save & form state */
   protected readonly saveStatus: WritableSignal<AutoSaveStatus> = signal<AutoSaveStatus>('idle');
+  private readonly toggleRemoved$: Subject<boolean> = new Subject<boolean>();
 
   private readonly initialModel: Signal<EditPaymentFormModel> = computed<EditPaymentFormModel>(() => {
     const d: PaymentDetailResponse | null = this.detail.value();
@@ -127,6 +138,7 @@ export class PaymentDetail {
   });
 
   protected readonly editForm: FieldTree<EditPaymentFormModel> = form(this.editModel, (schema) => {
+    disabled(schema, { when: () => this.isRemoved() });
     required(schema.amount);
     min(schema.amount, 0.01);
     required(schema.paidById);
@@ -176,8 +188,26 @@ export class PaymentDetail {
     toObservable(this.editModel)
       .pipe(
         debounceTime(600),
-        filter(() => this.editForm().valid() && this.hasChanges()),
+        filter(() => !this.isRemoved() && this.editForm().valid() && this.hasChanges()),
         switchMap((model: EditPaymentFormModel) => this.autoSave(model)),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+
+    this.toggleRemoved$
+      .pipe(
+        switchMap((removing: boolean) => {
+          const request$: Observable<void> = removing
+            ? this.store.cancelPayment(this.paymentId())
+            : this.store.restorePayment(this.paymentId());
+
+          return request$.pipe(
+            catchError((err: unknown) => {
+              console.error(`Failed to ${removing ? 'cancel' : 'restore'} payment:`, err);
+              return EMPTY;
+            }),
+          );
+        }),
         takeUntilDestroyed(),
       )
       .subscribe();
@@ -187,9 +217,13 @@ export class PaymentDetail {
     this.detailResource.reload();
   }
 
+  protected togglePaymentRemoved(): void {
+    this.toggleRemoved$.next(!this.isRemoved());
+  }
+
   /* --- helper methods --- */
   private autoSave(model: EditPaymentFormModel): Observable<unknown> {
-    if (model.amount === null) return EMPTY;
+    if (model.amount === null || this.isRemoved()) return EMPTY;
 
     this.saveStatus.set('saving');
 

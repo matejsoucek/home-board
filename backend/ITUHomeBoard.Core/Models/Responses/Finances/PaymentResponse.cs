@@ -20,4 +20,6 @@ public record PaymentResponse
     public required UserResponse PaidBy { get; init; }
 
     public DateTime CreatedAt { get; init; }
+
+    public DateTime? RemovedAtDate { get; init; }
 }

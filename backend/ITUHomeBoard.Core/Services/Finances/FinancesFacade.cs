@@ -46,7 +46,7 @@ public sealed class FinancesFacade(
         CancellationToken cancellationToken = default)
     {
         PaymentEntity? payment = await paymentRepository.GetPaymentDetailAsync(id, trackChanges: true, cancellationToken);
-        if (payment is null) return null;
+        if (payment is null || payment.RemovedAtDate.HasValue) return null;
 
         var paidByUser = await userRepository.GetByIdAsync(request.PaidById, cancellationToken: cancellationToken);
         if (paidByUser is null) return null;
@@ -111,5 +111,19 @@ public sealed class FinancesFacade(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return await GetPaymentDetail(paymentId.Value, requestUserId, cancellationToken);
+    }
+
+    public async Task<bool> SetPaymentRemoved(
+        Guid id,
+        bool removed,
+        CancellationToken cancellationToken = default)
+    {
+        PaymentEntity? payment = await paymentRepository.GetByIdAsync(id, trackChanges: true, cancellationToken);
+        if (payment is null) return false;
+
+        payment.RemovedAtDate = removed ? payment.RemovedAtDate ?? DateTime.UtcNow : null;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
     }
 }

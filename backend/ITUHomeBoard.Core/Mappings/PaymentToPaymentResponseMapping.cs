@@ -18,7 +18,8 @@ public static class PaymentToPaymentResponseMapping
             .Map(dest => dest.TotalAmount, src => src.TotalAmount)
             .Map(dest => dest.UserBalance, src => CalculateUserBalance(src))
             .Map(dest => dest.PaidBy, src => src.PaidBy)
-            .Map(dest => dest.CreatedAt, src => src.CreatedAt.Date);
+            .Map(dest => dest.CreatedAt, src => src.CreatedAt.Date)
+            .Map(dest => dest.RemovedAtDate, src => src.RemovedAtDate);
 
         TypeAdapterConfig<PaymentShareEntity, PaymentShareResponse>.NewConfig()
             .Map(dest => dest.Id, src => src.Id)
@@ -36,6 +37,7 @@ public static class PaymentToPaymentResponseMapping
             .Map(dest => dest.UserBalance, src => CalculateUserBalance(src))
             .Map(dest => dest.PaidBy, src => src.PaidBy)
             .Map(dest => dest.CreatedAt, src => src.CreatedAt.Date)
+            .Map(dest => dest.RemovedAtDate, src => src.RemovedAtDate)
             .Map(dest => dest.Shares, src => src.Shares);
     }
 

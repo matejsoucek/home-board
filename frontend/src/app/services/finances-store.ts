@@ -2,7 +2,7 @@
 
 import {HttpResourceRef} from '@angular/common/http';
 import {computed, inject, Service, Signal} from '@angular/core';
-import {Observable, tap} from 'rxjs';
+import {catchError, Observable, tap, throwError} from 'rxjs';
 import {PaymentDetailResponse, PaymentResponse, UserBalanceDetailResponse, UserBalanceResponse,} from '../models/finances.model';
 import {AuthService} from './auth-service';
 import {CreatePaymentRequest, FinancesService, UpdatePaymentRequest} from './finances-service';
@@ -57,7 +57,33 @@ export class FinancesStore {
     );
   }
 
+  public cancelPayment(paymentId: string): Observable<void> {
+    return this.setPaymentRemoved(paymentId, true);
+  }
+
+  public restorePayment(paymentId: string): Observable<void> {
+    return this.setPaymentRemoved(paymentId, false);
+  }
+
   /* --- helper methods --- */
+  private setPaymentRemoved(paymentId: string, removed: boolean): Observable<void> {
+    const previousRemovedAtDate: string | null = this.getPaymentRemovedAtDate(paymentId);
+    this.applyPaymentRemovedAtDate(paymentId, removed ? new Date().toISOString() : null);
+
+    const request$: Observable<void> = removed
+      ? this.financesService.cancelPayment(paymentId)
+      : this.financesService.restorePayment(paymentId);
+
+    return request$.pipe(
+      tap((): void => this.reloadBalances()),
+      catchError((err: unknown) => {
+        this.applyPaymentRemovedAtDate(paymentId, previousRemovedAtDate);
+        this.paymentsResource.reload();
+        return throwError(() => err);
+      }),
+    );
+  }
+
   private reloadBalances(): void {
     this.usersBalancesResource.reload();
     this.currentUserBalanceResource.reload();
@@ -72,6 +98,7 @@ export class FinancesStore {
       userBalance: detail.userBalance,
       paidBy: detail.paidBy,
       createdAt: detail.createdAt,
+      removedAtDate: detail.removedAtDate,
     };
   }
 
@@ -96,6 +123,23 @@ export class FinancesStore {
     const summary: PaymentResponse = this.toPaymentSummary(updatedDetail);
     this.paymentsResource.update((payments: PaymentResponse[]): PaymentResponse[] =>
       payments.map((p: PaymentResponse): PaymentResponse => (p.id === updatedDetail.id ? summary : p)),
+    );
+  }
+
+  private getPaymentRemovedAtDate(paymentId: string): string | null {
+    if (!this.paymentsResource.hasValue()) return null;
+    return (
+      this.paymentsResource
+        .value()
+        .find((p: PaymentResponse): boolean => p.id === paymentId)?.removedAtDate ?? null
+    );
+  }
+
+  private applyPaymentRemovedAtDate(paymentId: string, removedAtDate: string | null): void {
+    if (!this.paymentsResource.hasValue()) return;
+
+    this.paymentsResource.update((payments: PaymentResponse[]): PaymentResponse[] =>
+      payments.map((p: PaymentResponse): PaymentResponse => (p.id === paymentId ? { ...p, removedAtDate } : p)),
     );
   }
 }

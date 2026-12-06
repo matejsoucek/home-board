@@ -192,7 +192,11 @@
               <!-- Group of daily payments -->
               <hlm-accordion class="payments-group__accordion">
                 @for (payment of group.payments; track payment.id) {
-                  <hlm-accordion-item #item="brnAccordionItem">
+                  <hlm-accordion-item
+                    #item="brnAccordionItem"
+                    class="payment-accordion-item"
+                    [class.payment-accordion-item--removed]="payment.removedAtDate !== null"
+                  >
 
                     <!-- Payment item header-->
                     <hlm-accordion-trigger>

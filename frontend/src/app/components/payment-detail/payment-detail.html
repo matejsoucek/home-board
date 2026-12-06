@@ -28,6 +28,7 @@
                 variant="outline"
                 size="sm"
                 type="button"
+                [disabled]="isRemoved()"
                 class="mt-1 h-8 w-full justify-between rounded-md px-2 text-xs font-semibold"
               >
                 <div class="flex min-w-0 items-center gap-1.5">
@@ -187,23 +188,44 @@
         }
       </div>
 
+      <!-- Cancel / Restore action -->
+      @if (!isLoading()) {
+        <div class="payment-detail__actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            size="sm"
+            class="payment-detail__toggle-btn"
+            [class.payment-detail__toggle-btn--cancel]="!isRemoved()"
+            [class.payment-detail__toggle-btn--restore]="isRemoved()"
+            (click)="togglePaymentRemoved()"
+          >
+            <ng-icon [name]="isRemoved() ? 'lucideRotateCcw' : 'lucideBan'" class="size-3.5" />
+            <span>{{ isRemoved() ? 'Obnovit' : 'Zrušit' }}</span>
+          </button>
+        </div>
+      }
+
       <!-- Auto-save status indicator -->
       <div class="flex items-center justify-end min-h-[22px] px-1 text-xs text-muted-foreground">
         @if (!isLoading()) {
-          @if (saveStatus() === 'saving') {
-            <div class="flex items-center gap-1.5 text-primary">
-              <ng-icon name="lucideLoaderCircle" class="size-3.5 animate-spin" />
-              <span>Ukládám změny…</span>
-            </div>
-          } @else if (hasChanges() && !editForm().valid()) {
-            <span class="text-destructive text-[11px]">Částka musí být větší než 0 a musí být vybrán alespoň jeden uživatel.</span>
-          } @else if (saveStatus() === 'error') {
-            <span class="text-destructive text-[11px]">Nepodařilo se uložit změny.</span>
-          } @else if (saveStatus() === 'saved') {
-            <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-              <ng-icon name="lucideCheck" class="size-3.5" />
-              <span>Všechny změny uloženy</span>
-            </div>
+          @if (!isRemoved()) {
+            @if (saveStatus() === 'saving') {
+              <div class="flex items-center gap-1.5 text-primary">
+                <ng-icon name="lucideLoaderCircle" class="size-3.5 animate-spin" />
+                <span>Ukládám změny…</span>
+              </div>
+            } @else if (hasChanges() && !editForm().valid()) {
+              <span class="text-destructive text-[11px]">Částka musí být větší než 0 a musí být vybrán alespoň jeden uživatel.</span>
+            } @else if (saveStatus() === 'error') {
+              <span class="text-destructive text-[11px]">Nepodařilo se uložit změny.</span>
+            } @else if (saveStatus() === 'saved') {
+              <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                <ng-icon name="lucideCheck" class="size-3.5" />
+                <span>Všechny změny uloženy</span>
+              </div>
+            }
           }
         }
       </div>

@@ -11,6 +11,7 @@ export interface PaymentResponse {
   userBalance: number | null;
   paidBy: User;
   createdAt: string;
+  removedAtDate: string | null;
 }
 
 export interface PaymentShareResponse {

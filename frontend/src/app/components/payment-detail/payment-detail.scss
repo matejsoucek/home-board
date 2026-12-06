@@ -28,4 +28,20 @@
   &__category-sheet {
     @apply mx-auto max-w-lg rounded-t-3xl border-t border-border p-6 shadow-2xl max-h-[85vh] overflow-y-auto;
   }
+
+  &__actions {
+    @apply flex items-center justify-end;
+  }
+
+  &__toggle-btn {
+    @apply w-full border transition-[color,background-color,border-color] duration-200 ease-out sm:w-auto;
+
+    &--cancel {
+      @apply border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30;
+    }
+
+    &--restore {
+      @apply border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-400 dark:hover:bg-emerald-500/30;
+    }
+  }
 }

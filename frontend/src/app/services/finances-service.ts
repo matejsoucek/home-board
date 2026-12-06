@@ -82,6 +82,14 @@ export class FinancesService {
     });
   }
 
+  public cancelPayment(paymentId: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/finances/${paymentId}/cancel`, null);
+  }
+
+  public restorePayment(paymentId: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/finances/${paymentId}/restore`, null);
+  }
+
   public createUsersBalancesResource(): HttpResourceRef<UserBalanceResponse[]> {
     return httpResource<UserBalanceResponse[]>(
       () => `${this.apiUrl}/finances/users`,

@@ -1,5 +1,26 @@
 \subsection{Celková finální koncepce a architektura rozhraní (Tým / Společné)}
 \textit{Autor: Tým / Společné}
-\begin{itemize}
-  \item \textbf{Popis finálního layoutu a navigace:} [Doplňte celkové schéma propojení hlavních obrazovek a toku uživatele (User Flow) v aplikaci HomeBoard – přihlášení, úvodní rozcestník a přechody mezi čtyřmi moduly (Finance, Kanban, Nákupní seznam, Kalendář).]
-\end{itemize}
+
+
+V rámci celého rozhraní se používají pro udržení stejného stylu komponenty Spartan~UI. Z~úvodního rozcestníku vedou karty kliknutím do jednotlivých modulů. Moduly sdílí layout s~horní hlavičkou na desktopu a plovoucí spodní lištou na mobilu pro rychlé přepínání modulů a odhlášení.
+
+\begin{figure}[htbp]
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \arrayrulecolor{bordercol}
+  \begin{tabularx}{\textwidth}{|>{\columncolor{headbg}\bfseries\raggedright\arraybackslash}p{3.5cm}|>{\ttfamily\small}p{2.9cm}|X|}
+    \hline
+    \multicolumn{3}{|>{\columncolor{boxbg}}c|}{\bfseries\color{primary} Mapa obrazovek a tok uživatele (User Flow) -- HomeBoard} \\ \hline
+    Přihlášení & /login & Identifikace uživatele a automatické přesměrování. \\ \hline
+    Úvodní rozcestník & / & Hlavní rozcestník s prokliky na jednotlivé komponenty. \\ \hline
+    \multicolumn{3}{|c|}{Sdílený \texttt{Layout}} \\ \hline
+    Nákupní seznam & /user/list & Kategorie a položky nákupu. \\ \hline
+    Finance a platby & /user/finances & Správa financí a dluhů domácnosti. \\ \hline
+    Kalendář událostí & /user/calendar & Měsíční mřížka, denní seznam událostí. \\ \hline
+    Nástěnka \& Úkoly & /user/kanban & Seznam úkolů v rámci domácnosti, boční panel detailu úkolu a archiv splněných úkolů. \\ \hline
+    Stránka nenalezena & /** & Záchytná stránka pro neplatné URL. \\ \hline
+  \end{tabularx}
+  \renewcommand{\arraystretch}{1.0}
+  \caption{Propojení hlavních obrazovek a navigace v~aplikaci HomeBoard.}
+  \label{fig:ui-user-flow}
+\end{figure}

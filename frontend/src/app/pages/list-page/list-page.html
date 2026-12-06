@@ -1,6 +1,6 @@
 <!-- Author: Matěj Souček (xsoucem00) -->
 
-<section class="mx-auto flex min-h-dvh max-w-3xl flex-col p-6">
+<section class="mx-auto flex min-h-dvh max-w-3xl flex-col p-6 pb-24 md:pb-6">
   <h1 class="text-3xl font-bold">Nákupní seznam</h1>
   <p class="text-muted-foreground">Společné nákupy pro naši domácnost</p>
 
@@ -11,80 +11,18 @@
   } @else if (store.state() === DataState.Empty) {
     <p class="mt-6 text-muted-foreground">Zatím neexistuje žádný nákupní seznam.</p>
   } @else {
-    <ng-template #addRow>
-      <form class="flex flex-col gap-2" [formRoot]="itemForm" (submit)="onAddItem($event)">
-        <div class="flex flex-wrap items-center gap-1">
-          <input
-            hlmInput
-            type="text"
-            class="w-full min-w-0 sm:w-auto sm:flex-1"
-            placeholder="Co doma chybí?"
-            aria-label="Název nové položky"
-            [formField]="itemForm.name"
-            (keydown.escape)="closeAddRow()"
-          />
-          <button
-            hlmBtn
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            aria-label="Ubrat množství"
-            [disabled]="itemModel().quantity <= quantityStep(itemModel().unit)"
-            (click)="changeNewQuantity(-1)"
-          >
-            <ng-icon name="lucideMinus" class="size-4" />
-          </button>
-          <span class="flex items-center text-sm">
-            <input
-              type="number"
-              step="any"
-              inputmode="decimal"
-              class="w-12 rounded-md bg-transparent text-center tabular-nums"
-              aria-label="Množství nové položky"
-              [formField]="itemForm.quantity"
-            />
-            {{ unitLabels[itemModel().unit] }}
-          </span>
-          <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Přidat množství" (click)="changeNewQuantity(1)">
-            <ng-icon name="lucidePlus" class="size-4" />
-          </button>
-          <button hlmBtn type="submit" class="ml-auto sm:ml-0" [disabled]="!canAddItem()">Přidat</button>
-          @if (addingToCategoryId()) {
-            <button hlmBtn variant="ghost" size="icon-sm" type="button" aria-label="Zavřít" (click)="closeAddRow()">
-              <ng-icon name="lucideX" class="size-4" />
-            </button>
-          }
-        </div>
-
-        @if (itemModel().name.trim() !== '') {
-          <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Jednotka">
-            @for (unit of units; track unit) {
-              <button
-                type="button"
-                role="radio"
-                class="rounded-full border px-3 py-1 text-sm"
-                [class.bg-primary]="unit === itemModel().unit"
-                [class.text-primary-foreground]="unit === itemModel().unit"
-                [attr.aria-checked]="unit === itemModel().unit"
-                (click)="selectUnit(unit)"
-              >
-                {{ unitLabels[unit] }}
-              </button>
-            }
-          </div>
-        }
-      </form>
-    </ng-template>
-
     <div class="mt-6">
-      @if (addingToCategoryId()) {
-        <button hlmBtn variant="outline" type="button" class="w-full justify-start" (click)="closeAddRow()">
-          <ng-icon name="lucidePlus" class="size-4" />
-          Přidat položku
-        </button>
-      } @else {
-        <ng-container [ngTemplateOutlet]="addRow" />
-      }
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="w-full justify-start"
+        [disabled]="creatingItem()"
+        (click)="createItem()"
+      >
+        <ng-icon name="lucidePlus" class="size-4" />
+        Přidat položku
+      </button>
     </div>
 
     @if (actionError() && !isPurchaseConfirmOpen()) {
@@ -112,7 +50,8 @@
                 size="icon-xs"
                 type="button"
                 [attr.aria-label]="'Přidat do kategorie ' + group.category.name"
-                (click)="openAddRow(group.category.id)"
+                [disabled]="creatingItem()"
+                (click)="createItem(group.category.id)"
               >
                 <ng-icon name="lucidePlus" class="size-4" />
               </button>
@@ -127,7 +66,7 @@
                 <li
                   cdkDrag
                   cdkDragLockAxis="y"
-                  class="flex items-center gap-1 rounded-md bg-muted pr-1"
+                  class="flex flex-wrap items-center gap-1 rounded-md bg-muted pr-1"
                   [cdkDragData]="item"
                   (cdkDragEnded)="isDragging.set(false)"
                 >
@@ -146,10 +85,11 @@
                       hlmInput
                       type="text"
                       class="mx-1 h-8 min-w-0 flex-1"
+                      placeholder="Co doma chybí?"
                       aria-label="Název položky"
                       [formField]="editForm.name"
-                      (keydown.enter)="saveName(item)"
-                      (keydown.escape)="cancelEdit()"
+                      (keydown.enter)="saveName(item, true)"
+                      (keydown.escape)="cancelEdit(item)"
                       (blur)="saveName(item)"
                     />
                   } @else {
@@ -184,7 +124,7 @@
                         [attr.aria-label]="'Množství ' + item.name"
                         [formField]="editForm.quantity"
                         (keydown.enter)="saveQuantity(item)"
-                        (keydown.escape)="cancelEdit()"
+                        (keydown.escape)="cancelEdit(item)"
                         (blur)="saveQuantity(item)"
                       />
                       {{ unitLabels[item.unit] }}
@@ -230,15 +170,28 @@
                   >
                     <ng-icon name="lucideGripVertical" class="size-4" />
                   </span>
+
+                  @if (newItemId() === item.id && isEditing(item, 'name')) {
+                    <div class="flex basis-full flex-wrap gap-1 pb-2 pl-10" role="radiogroup" aria-label="Jednotka">
+                      @for (unit of units; track unit) {
+                        <button
+                          type="button"
+                          role="radio"
+                          class="rounded-full border px-3 py-1 text-sm"
+                          [class.bg-primary]="unit === item.unit"
+                          [class.text-primary-foreground]="unit === item.unit"
+                          [attr.aria-checked]="unit === item.unit"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="selectUnit(item, unit)"
+                        >
+                          {{ unitLabels[unit] }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </li>
               }
             </ul>
-
-            @if (addingToCategoryId() === group.category.id) {
-              <div class="mt-1">
-                <ng-container [ngTemplateOutlet]="addRow" />
-              </div>
-            }
           }
 
           @if (isDragging()) {
@@ -257,13 +210,6 @@
         </div>
       } @else {
         <p class="mt-4 text-muted-foreground">Seznam je prázdný.</p>
-      }
-
-      @if (newEmptyCategory(); as category) {
-        <h3 class="mt-4 text-sm text-muted-foreground">{{ category.name }}</h3>
-        <div class="mt-1">
-          <ng-container [ngTemplateOutlet]="addRow" />
-        </div>
       }
 
       @if (isCategoryFormOpen()) {
@@ -291,7 +237,9 @@
     </div>
 
     @if (store.selectedCount() > 0 || deletedItem()) {
-      <div class="sticky bottom-0 flex flex-col gap-3 border-t bg-background pt-3 pb-3">
+      <div
+        class="sticky bottom-[calc(env(safe-area-inset-bottom)+5rem)] flex flex-col gap-3 border-t bg-background pt-3 pb-3 md:bottom-0"
+      >
         @if (deletedItem(); as deleted) {
           <div class="flex items-center justify-between gap-4 text-sm">
             <span>Položka „{{ deleted.name }}“ smazána.</span>

@@ -1,9 +1,8 @@
 // Author: Matěj Souček (xsoucem00)
 
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
-import { form, FormField, FormRoot, min } from '@angular/forms/signals';
+import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideGripVertical, lucideMinus, lucidePlus, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -11,6 +10,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { finalize } from 'rxjs';
 import { DataState } from '../../enums/data-state.model';
 import {
+  CreateShoppingItemRequest,
   SHOPPING_UNIT_LABELS,
   ShoppingItem,
   ShoppingUnit,
@@ -21,22 +21,18 @@ import { ShoppingListStore } from '../../services/shopping-list-store';
 
 const DEFAULT_CATEGORY_NAME = 'Ostatní';
 
+const NEW_ITEM_NAME = 'Nová položka';
+
 const UNDO_TIMEOUT_MS = 5000;
 
 type EditableField = 'name' | 'quantity';
-
-interface NewItemModel {
-  name: string;
-  quantity: number;
-  unit: ShoppingUnit;
-}
 
 interface NewCategoryModel {
   name: string;
 }
 
-function createNewItemModel(): NewItemModel {
-  return { name: '', quantity: 1, unit: 'Piece' };
+function createNewItemRequest(categoryId: string): CreateShoppingItemRequest {
+  return { shoppingCategoryId: categoryId, name: NEW_ITEM_NAME, quantity: 1, unit: 'Piece' };
 }
 
 function createNewCategoryModel(): NewCategoryModel {
@@ -74,7 +70,6 @@ const DEFAULT_QUANTITIES: Record<ShoppingUnit, number> = {
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
-    NgTemplateOutlet,
   ],
   providers: [
     ShoppingListStore,
@@ -98,13 +93,9 @@ export class ListPage {
   protected readonly unitLabels = SHOPPING_UNIT_LABELS;
   protected readonly units = Object.keys(SHOPPING_UNIT_LABELS) as ShoppingUnit[];
 
-  protected readonly itemModel = signal(createNewItemModel());
+  protected readonly newItemId = signal<string | null>(null);
 
-  protected readonly itemForm = form(this.itemModel, (schema) => {
-    min(schema.quantity, 0.01);
-  });
-
-  protected readonly addingToCategoryId = signal<string | null>(null);
+  protected readonly creatingItem = signal(false);
 
   private readonly defaultCategoryId = computed(() => {
     const categories = this.store.categories();
@@ -112,13 +103,6 @@ export class ListPage {
       categories.find((category) => category.name === DEFAULT_CATEGORY_NAME) ?? categories[0];
     return defaultCategory?.id ?? null;
   });
-
-  protected readonly canAddItem = computed(
-    () =>
-      this.itemModel().name.trim() !== '' &&
-      this.itemForm().valid() &&
-      (this.addingToCategoryId() ?? this.defaultCategoryId()) !== null,
-  );
 
   protected readonly isCategoryFormOpen = signal(false);
 
@@ -167,53 +151,21 @@ export class ListPage {
     return this.store.categories().filter((category) => !usedIds.has(category.id));
   });
 
-  protected readonly newEmptyCategory = computed(() => {
-    const categoryId = this.addingToCategoryId();
-    return this.emptyCategories().find((category) => category.id === categoryId) ?? null;
-  });
-
-  protected onAddItem(event: Event): void {
-    event.preventDefault();
-    if (!this.canAddItem()) return;
-
-    const model = this.itemModel();
-    const categoryId = this.addingToCategoryId() ?? this.defaultCategoryId();
-    if (!categoryId) return;
-
-    const request = {
-      shoppingCategoryId: categoryId,
-      name: model.name.trim(),
-      quantity: model.quantity,
-      unit: model.unit,
-    };
+  protected createItem(categoryId = this.defaultCategoryId()): void {
+    if (!categoryId || this.creatingItem()) return;
 
     this.actionError.set(null);
-    this.store.addItem(request).subscribe({
-      next: () => this.resetNewItem(),
-      error: () => this.actionError.set('Položku se nepodařilo přidat.'),
-    });
-  }
-
-  protected openAddRow(categoryId: string): void {
-    this.resetNewItem();
-    this.addingToCategoryId.set(categoryId);
-  }
-
-  protected closeAddRow(): void {
-    this.resetNewItem();
-    this.addingToCategoryId.set(null);
-  }
-
-  protected changeNewQuantity(direction: 1 | -1): void {
-    this.itemModel.update((current) => {
-      const step = this.quantityStep(current.unit);
-      const quantity = Math.round((current.quantity + direction * step) * 100) / 100;
-      return quantity > 0 ? { ...current, quantity } : current;
-    });
-  }
-
-  protected selectUnit(unit: ShoppingUnit): void {
-    this.itemModel.update((current) => ({ ...current, unit, quantity: DEFAULT_QUANTITIES[unit] }));
+    this.creatingItem.set(true);
+    this.store
+      .addItem(createNewItemRequest(categoryId))
+      .pipe(finalize(() => this.creatingItem.set(false)))
+      .subscribe({
+        next: (item) => {
+          this.newItemId.set(item.id);
+          this.startEdit(item, 'name');
+        },
+        error: () => this.actionError.set('Položku se nepodařilo přidat.'),
+      });
   }
 
   protected onCreateCategory(event: Event): void {
@@ -225,7 +177,7 @@ export class ListPage {
     this.store.addCategory(name).subscribe({
       next: (category) => {
         this.closeCategoryForm();
-        this.openAddRow(category.id);
+        this.createItem(category.id);
       },
       error: () => this.actionError.set('Kategorii se nepodařilo vytvořit.'),
     });
@@ -237,13 +189,18 @@ export class ListPage {
   }
 
   protected startEdit(item: ShoppingItem, field: EditableField): void {
-    this.editModel.set({ name: item.name, quantity: item.quantity });
+    const name = item.id === this.newItemId() ? '' : item.name;
+    this.editModel.set({ name, quantity: item.quantity });
     this.editing.set({ itemId: item.id, field });
     afterNextRender(() => this.editForm[field]().focusBoundControl(), { injector: this.injector });
   }
 
-  protected cancelEdit(): void {
+  protected cancelEdit(item: ShoppingItem): void {
     this.editing.set(null);
+    if (item.id !== this.newItemId()) return;
+
+    this.newItemId.set(null);
+    this.discardItem(item);
   }
 
   protected saveQuantity(item: ShoppingItem): void {
@@ -268,14 +225,25 @@ export class ListPage {
     this.updateItem(item.id, { quantity });
   }
 
-  protected saveName(item: ShoppingItem): void {
+  protected saveName(item: ShoppingItem, addNext = false): void {
     if (!this.isEditing(item, 'name')) return;
     this.editing.set(null);
 
-    const name = this.editModel().name.trim();
-    if (name === '' || name === item.name) return;
+    const isNew = item.id === this.newItemId();
+    this.newItemId.set(null);
 
-    this.updateItem(item.id, { name });
+    const name = this.editModel().name.trim();
+    if (name === '') {
+      if (isNew) this.discardItem(item);
+      return;
+    }
+
+    if (name !== item.name) this.updateItem(item.id, { name });
+    if (isNew && addNext) this.createItem(item.shoppingCategoryId);
+  }
+
+  protected selectUnit(item: ShoppingItem, unit: ShoppingUnit): void {
+    this.updateItem(item.id, { unit, quantity: DEFAULT_QUANTITIES[unit] });
   }
 
   protected onDrop(event: CdkDragDrop<string, string, ShoppingItem>): void {
@@ -384,8 +352,9 @@ export class ListPage {
     });
   }
 
-  private resetNewItem(): void {
-    this.itemModel.set(createNewItemModel());
-    this.itemForm().reset();
+  private discardItem(item: ShoppingItem): void {
+    this.store.deleteItem(item.id).subscribe({
+      error: () => this.actionError.set('Prázdnou položku se nepodařilo odebrat.'),
+    });
   }
 }

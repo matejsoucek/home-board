@@ -1,6 +1,6 @@
 <!-- Author: Filip Vondrák (xvondr00) -->
 
-<div class="payment-detail">
+<div class="payment-detail" [class.payment-detail--removed]="isRemoved()">
   @if (detail.state() === DataState.Error) {
     <div class="payment-detail__error">
       <span>Nepodařilo se načíst detail platby.</span>
@@ -106,7 +106,7 @@
       </div>
 
       <!-- Targeted users scrollable selection -->
-      <div class="rounded-xl border border-border/60 bg-background/60 p-3 sm:p-4">
+      <div class="payment-detail__panel p-3 sm:p-4">
         @if (isLoading()) {
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
@@ -160,7 +160,7 @@
             Není vybrán žádný uživatel.
           </div>
         } @else {
-          <div class="divide-y border-border/40 rounded-xl border border-border/60 bg-background/40">
+          <div class="payment-detail__shares">
             @for (u of displayUsersDetails(); track u.id) {
               <div class="flex items-center justify-between px-3.5 py-2 text-xs sm:text-sm">
                 <div class="flex items-center gap-2.5 min-w-0">

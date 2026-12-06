@@ -135,7 +135,7 @@
   @apply transition-colors duration-200;
 
   &--removed {
-    @apply border border-destructive/60 bg-destructive/10 first:rounded-t-2xl last:rounded-b-2xl data-open:bg-destructive/10 dark:bg-destructive/15 dark:data-open:bg-destructive/15;
+    @apply bg-destructive/10 data-open:bg-destructive/10 dark:bg-destructive/15 dark:data-open:bg-destructive/15;
 
     .payment-item {
       @apply hover:bg-destructive/15 dark:hover:bg-destructive/20;

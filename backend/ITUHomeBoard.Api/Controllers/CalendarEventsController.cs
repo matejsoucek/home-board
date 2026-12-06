@@ -12,12 +12,9 @@ namespace ITUHomeBoard.Api.Controllers;
 public sealed class CalendarEventsController(CalendarEventsFacade facade) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetCalendarEvents(
-        [FromQuery] DateTime? startDate,
-        [FromQuery] DateTime? endDate,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCalendarEvents(CancellationToken cancellationToken)
     {
-        var events = await facade.GetCalendarEvents(startDate, endDate, cancellationToken);
+        var events = await facade.GetCalendarEvents(cancellationToken);
         return Ok(events);
     }
 

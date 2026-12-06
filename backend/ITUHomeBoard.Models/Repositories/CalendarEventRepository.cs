@@ -27,15 +27,4 @@ public sealed class CalendarEventRepository(ItuHomeBoardDbContext dbContext)
             .Include(ev => ev.CreatedBy)
             .Where(ev => ev.RemovedAtDate == null)
             .FirstOrDefaultAsync(ev => ev.Id == id, cancellationToken);
-
-    public Task<List<CalendarEvent>> GetByDateRangeAsync(
-        DateTime startDate,
-        DateTime endDate,
-        bool trackChanges = false,
-        CancellationToken cancellationToken = default)
-        => (trackChanges ? DbSet : DbSet.AsNoTracking())
-            .Include(ev => ev.CreatedBy)
-            .Where(ev => ev.RemovedAtDate == null && ev.StartTime < endDate && ev.EndTime > startDate)
-            .OrderBy(ev => ev.StartTime)
-            .ToListAsync(cancellationToken);
 }

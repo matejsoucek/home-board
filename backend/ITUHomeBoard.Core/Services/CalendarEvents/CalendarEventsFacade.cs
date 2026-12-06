@@ -16,15 +16,10 @@ public sealed class CalendarEventsFacade(
     ItuHomeBoardDbContext dbContext)
 {
     public async Task<List<CalendarEventResponse>> GetCalendarEvents(
-        DateTime? startDate = null,
-        DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
-        var events = startDate.HasValue && endDate.HasValue
-            ? await calendarEventRepository.GetByDateRangeAsync(
-                startDate.Value, endDate.Value, cancellationToken: cancellationToken)
-            : await calendarEventRepository.GetAllCalendarEventsAsync(
-                cancellationToken: cancellationToken);
+        var events = await calendarEventRepository.GetAllCalendarEventsAsync(
+            cancellationToken: cancellationToken);
 
         return events.Adapt<List<CalendarEventResponse>>();
     }

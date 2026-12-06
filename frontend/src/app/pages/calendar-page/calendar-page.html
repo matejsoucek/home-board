@@ -121,7 +121,7 @@
                         <form
                           class="flex flex-col gap-2"
                           [formRoot]="eventForm"
-                          (submit)="saveInlineEdit(event, $event)"
+                          (submit)="saveInlineEdit($event)"
                           (keydown.escape)="cancelInlineEdit($event)"
                         >
                           <div class="flex items-start justify-between gap-2">

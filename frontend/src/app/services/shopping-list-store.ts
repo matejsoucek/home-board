@@ -1,7 +1,7 @@
 // Author: Matěj Souček (xsoucem00)
 
 import { computed, inject, Service, signal } from '@angular/core';
-import { EMPTY, Observable, tap } from 'rxjs';
+import { EMPTY, finalize, Observable, tap } from 'rxjs';
 import { DataState } from '../enums/data-state.model';
 import {
   CreateShoppingItemRequest,
@@ -49,6 +49,8 @@ export class ShoppingListStore {
 
   private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
 
+  private readonly pendingUpdates = new Map<string, UpdateShoppingItemRequest>();
+
   readonly itemCount = computed(() => this.items().length);
 
   readonly selectedItems = computed(() =>
@@ -94,19 +96,27 @@ export class ShoppingListStore {
     const existing = this.items().find((item) => item.id === itemId);
     if (!list || !existing) return EMPTY;
 
-    const request: UpdateShoppingItemRequest = {
+    const base = this.pendingUpdates.get(itemId) ?? {
       shoppingCategoryId: existing.shoppingCategoryId,
       name: existing.name,
       quantity: existing.quantity,
       unit: existing.unit,
-      ...changes,
     };
+    const request: UpdateShoppingItemRequest = { ...base, ...changes };
+    this.pendingUpdates.set(itemId, request);
+
+    const isLatest = () => this.pendingUpdates.get(itemId) === request;
 
     return this.api.updateItem(list.id, itemId, request).pipe(
       tap({
-        next: (updated) =>
-          this.itemsResource.update((items) => items.map((item) => (item.id === itemId ? updated : item))),
+        next: (updated) => {
+          if (!isLatest()) return;
+          this.itemsResource.update((items) => items.map((item) => (item.id === itemId ? updated : item)));
+        },
         error: () => this.itemsResource.reload(),
+      }),
+      finalize(() => {
+        if (isLatest()) this.pendingUpdates.delete(itemId);
       }),
     );
   }

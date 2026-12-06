@@ -1,7 +1,9 @@
 // Author: Matěj Souček (xsoucem00)
 
+using ITUHomeBoard.Core.Models.Requests.Finances;
 using ITUHomeBoard.Core.Models.Requests.ShoppingItems;
 using ITUHomeBoard.Core.Models.Responses.Generic;
+using ITUHomeBoard.Core.Services.Finances;
 using ITUHomeBoard.Models;
 using ITUHomeBoard.Models.Models;
 using ITUHomeBoard.Models.Repositories.Interfaces;
@@ -14,6 +16,7 @@ public sealed class ShoppingItemsFacade(
     IShoppingItemRepository shoppingItemRepository,
     IShoppingListRepository shoppingListRepository,
     IShoppingCategoryRepository shoppingCategoryRepository,
+    PaymentService paymentService,
     ItuHomeBoardDbContext dbContext)
 {
     public async Task<List<ShoppingItemResponse>?> GetShoppingItems(
@@ -106,8 +109,16 @@ public sealed class ShoppingItemsFacade(
         if (items.Count != itemIds.Count) return false;
 
         await shoppingItemRepository.DeleteRangeAsync(items, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
+        if (request.Payment is not null)
+        {
+            var payment = (items, request.Payment).Adapt<CreatePaymentRequest>();
+
+            var paymentId = await paymentService.AddPayment(payment, cancellationToken);
+            if (paymentId is null) return false;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
 }

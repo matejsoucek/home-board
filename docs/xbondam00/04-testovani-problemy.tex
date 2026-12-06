@@ -1,12 +1,21 @@
 \subsubsection{Zjištěné problémy a závěry pro interaktivní kalendář (Mykola Bondar)}
 \textit{Autor: Mykola Bondar, xbondam00}
+\begingroup\sloppy
 
 \begin{itemize}
-  \item \textbf{Identifikované chyby použitelnosti:} [Doplňte konkrétní problémy, nejasnosti či zádrhely při orientaci v kalendáři, práci s bočním panelem nebo potvrzováním smazání.]
-  \item \textbf{Návrh úprav:} [Doplňte popis konkrétních změn v UI, které by bylo vhodné provést na základě testování. Změny již nerealizujte.]
-  \item \textbf{Konkrétní ponaučení a závěry (min.~2):}
+  \item \textbf{Identifikované chyby použitelnosti:}
     \begin{enumerate}
-      \item Ponaučení 1: [doplňte konkrétní závěr z testování.]
-      \item Ponaučení 2: [doplňte konkrétní závěr z testování.]
+      \item \textbf{Zrušení nově vytvořené události ji neodstranilo.} Po kliknutí na \textit{+ Nová událost} se událost vytvoří a rovnou otevře v režimu úprav. Uživatel ji pak chtěl hned zrušit (stejně jako při kliknutí omylem) a klikl na křížek. Tím se ale zavřel jen režim úprav a v kalendáři zůstala automaticky vytvořená událost „Nová událost“. Musel ji následně smazat dalším klikem na křížek a potvrzením. Sám to při testu okomentoval tak, že by bylo logické, aby se událost při zrušení rovnou odstranila, a ne až dalším krokem navíc.
+      \item Jiné problémy uživatel při plnění scénářů nezaznamenal. Všechny úlohy splnil sám bez nápovědy a žádné další dotazy se neobjevily. V závěrečném hodnocení práci s kalendářem označil za intuitivní a nenáročnou.
+    \end{enumerate}
+  \item \textbf{Návrh úprav:}
+    \begin{enumerate}
+      \item Zrušení (křížek/Esc) u nově vytvořené, dosud nepotvrzené události má událost odstranit z Modelu (rollback), u existující události pouze zahodit rozpracované změny. \textit{Tato úprava byla s ohledem na její dopad provedena ještě před odevzdáním} (\texttt{cancelInlineEdit()} u události s příznakem \texttt{isNew} zavolá \texttt{CalendarStore.deleteEvent()}).
+    \end{enumerate}
+  \item \textbf{Konkrétní ponaučení a závěry:}
+    \begin{enumerate}
+      \item \textbf{Vytvoření v Modelu vyžaduje symetrické zrušení.} Pokud se objekt vytváří okamžitě (\textit{model-first}), musí mít uživatel jasnou cestu, jak celou akci vrátit, jinak v datech vznikají nechtěné prázdné záznamy. Uživatel vnímá „zrušit“ jako „jako by se nic nestalo“, ne jako „zavřít editor“.
+      \item \textbf{Jednoduchost rozhraní se potvrdila jako správné rozhodnutí.} Uživatel bez nápovědy zvládl všechny scénáře a inline úpravy pochopil napoprvé. Omezení rozsahu na základní práci s událostmi (místo rozsáhlého systému s rezervacemi a připomínkami) jeho potřebám z Fáze~I vyhovuje.
     \end{enumerate}
 \end{itemize}
+\endgroup

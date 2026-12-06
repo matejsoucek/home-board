@@ -1,9 +1,113 @@
 \subsubsection{SW Architektura a implementace: Interaktivní kalendář a rezervace (Mykola Bondar)}
 \textit{Autor: Mykola Bondar, xbondam00}
+\begingroup\sloppy
 
 \begin{itemize}
-  \item \textbf{Popis autorských tříd a modulů:} [Popište frontendovou stránku \texttt{CalendarPage}, službu \texttt{CalendarService}, validátor \texttt{dateRangeValidator}, model \texttt{calendar.model.ts} a backendové \texttt{CalendarEventsController}, \texttt{CalendarEventsFacade}, \texttt{CalendarEventRepository}.]
-  \item \textbf{Specifikace API / Rozhraní datového modelu:} [Uveďte entitu \texttt{CalendarEvent}, koncové body \texttt{/calendar-events} a požadavky/odpovědi (\texttt{CreateCalendarEventRequest}, \texttt{UpdateCalendarRequest}, \texttt{CalendarEventResponse}).]
-  \item \textbf{Propojení GUI s logikou:} [Popište načítání přes \texttt{httpResource}, reaktivní výpočet měsíční mřížky a seznamu událostí i aktualizaci po CRUD operacích.]
-  \item \textbf{Seznam autorských souborů:} [Uveďte aktuální finální výčet zdrojových souborů odevzdaných v archivu.]
+  \item \textbf{Popis autorských tříd a modulů:}
+    \begin{itemize}
+      \item \textbf{Frontend (Angular):}
+        \begin{itemize}
+          \item \texttt{CalendarStore} -- Model kalendáře na frontendu a jediný zdroj pravdy o událostech. Drží načtené události (\texttt{httpResource}) a jejich stav načítání (\texttt{events}, sdílená utilita týmu \texttt{toResourceView}). Poskytuje odvozené dotazy (\texttt{eventsByStartDay}, \texttt{eventsOnDate()}, \texttt{isOwnEvent()}) a operace měnící stav (\texttt{createEvent()}, \texttt{updateEvent()}, \texttt{deleteEvent()}, \texttt{reload()}). Je poskytován na úrovni stránky (\texttt{providers}), stejně jako store ostatních modulů.
+          \item \texttt{CalendarPage} -- komponenta stránky v roli ViewModelu. Drží jen prezentační stav jako signály: \texttt{currentMonth}, \texttt{selectedDateKey}, \texttt{editingTarget} (id události, editované pole, příznak \texttt{isNew}), \texttt{eventToDeleteId} a \texttt{isActionLoading}, a formulář rozpracované úpravy. Z dat store odvozuje (\texttt{computed}) mřížku \texttt{calendarDays} a seznam \texttt{groupedEvents}. Uživatelské akce předává store. Šablona (\texttt{calendar-page.html}) pouze zobrazuje stav a předává události.
+          \item \texttt{CalendarService} -- jediné místo komunikace s REST API. Poskytuje \texttt{httpResource} pro seznam událostí a metody pro CRUD operace.
+          \item \texttt{calendar-date.util.ts} -- pomocné funkce \texttt{toDateKey()} (klíč dne \texttt{YYYY-MM-DD}) a \texttt{toLocalDatetime()} (hodnota pro \texttt{datetime-local} vstup).
+          \item \texttt{EventTimeRangePipe} -- čistá roura formátující časový rozsah události vzhledem ke dni, ve kterém je zobrazena („16:00 – 20:00“, „19:00 – 14.\,12. 11:00“).
+          \item \texttt{calendar.model.ts} -- typy \texttt{CalendarEventResponse}, \texttt{CreateCalendarEventRequest}, \texttt{UpdateCalendarEventRequest}.
+        \end{itemize}
+      \item \textbf{Backend (.NET):}
+        \begin{itemize}
+          \item \texttt{CalendarEventsController} -- REST koncové body, převod výsledků na HTTP odpovědi (200/201/204/404).
+          \item \texttt{CalendarEventsFacade} -- aplikační logika: ověření existence autora, ořezání textů, prázdný popis jako \texttt{null}, uložení změn a mapování entity na DTO (Mapster).
+          \item \texttt{CalendarEventRepository} (\texttt{ICalendarEventRepository}) -- dotazy nad tabulkou událostí (všechny seřazené podle začátku, jedna podle id) včetně načtení autora (\texttt{Include(CreatedBy)}).
+          \item \texttt{CreateCalendarEventRequest}, \texttt{UpdateCalendarRequest} -- vstupní DTO s validací (povinná pole, délky textů a pravidlo, že konec není před začátkem, přes \texttt{IValidatableObject}). Při porušení vrací API automaticky \texttt{400}.
+          \item \texttt{CalendarEvent} -- entita, \texttt{CalendarEventToCalendarEventResponseMapping} -- mapování na odpověď včetně jména autora.
+        \end{itemize}
+    \end{itemize}
+
+  \item \textbf{Specifikace API / Rozhraní datového modelu:}
+    \begin{itemize}
+      \item \textbf{Entita \texttt{CalendarEvent}:} \texttt{Id} (GUID), \texttt{Title} (povinný, max.~100 znaků), \texttt{Description} (nepovinný, max.~500 znaků), \texttt{StartTime} (povinný), \texttt{EndTime} (nepovinný), \texttt{CreatedById} a navigace \texttt{CreatedBy} na \texttt{UserEntity} (vazba 1:N, uživatel má kolekci \texttt{CalendarEvents}), \texttt{CreatedAt}, \texttt{RemovedAtDate}.
+      \item \textbf{REST API} (JSON):
+
+      \vspace{4pt}
+      \renewcommand{\arraystretch}{1.3}
+      \noindent\begin{tabularx}{\linewidth}{|l|l|X|}
+        \hline
+        \rowcolor{headbg}\textbf{Metoda} & \textbf{Cesta} & \textbf{Popis / odpověď} \\
+        \hline
+        GET & \texttt{/calendar-events} & Všechny události seřazené podle začátku. \texttt{200} + \texttt{CalendarEventResponse[]} \\
+        \hline
+        GET & \texttt{/calendar-events/\{id\}} & Detail události. \texttt{200} / \texttt{404} \\
+        \hline
+        POST & \texttt{/calendar-events} & Vytvoření z \texttt{CreateCalendarEventRequest}. \texttt{201} + vytvořená událost / \texttt{400} (nevalidní data) / \texttt{404} (neexistující autor) \\
+        \hline
+        PUT & \texttt{/calendar-events/\{id\}} & Úprava z \texttt{UpdateCalendarRequest}. \texttt{200} + upravená událost / \texttt{400} / \texttt{404} \\
+        \hline
+        DELETE & \texttt{/calendar-events/\{id\}} & Smazání. \texttt{204} / \texttt{404} \\
+        \hline
+      \end{tabularx}
+      \renewcommand{\arraystretch}{1.0}
+      \vspace{4pt}
+
+      \item \textbf{DTO:}
+        \begin{itemize}
+          \item \texttt{CreateCalendarEventRequest}: \texttt{CreateById}, \texttt{Title}, \texttt{Description}, \texttt{StartTime}, \texttt{EndTime}
+          \item \texttt{UpdateCalendarRequest}: \texttt{Title}, \texttt{Description}, \texttt{StartTime}, \texttt{EndTime}
+          \item \texttt{CalendarEventResponse}: \texttt{ID}, \texttt{CreatedById}, \texttt{CreatedByName}, \texttt{Title}, \texttt{Description}, \texttt{StartTime}, \texttt{EndTime}
+        \end{itemize}
+      \item \textbf{Metody \texttt{CalendarService}:}
+        \begin{itemize}
+          \item \texttt{getCalendarEvents()} $\rightarrow$ \texttt{HttpResourceRef<CalendarEventResponse[]>}
+          \item \texttt{getCalendarEventById(id)} $\rightarrow$ \texttt{Observable<CalendarEventResponse>}
+          \item \texttt{createCalendarEvent(request)} $\rightarrow$ \texttt{Observable<CalendarEventResponse>}
+          \item \texttt{updateCalendarEvent(id, request)} $\rightarrow$ \texttt{Observable<CalendarEventResponse>}
+          \item \texttt{deleteCalendarEvent(id)} $\rightarrow$ \texttt{Observable<void>}
+        \end{itemize}
+      \item \textbf{Operace \texttt{CalendarStore}:} \texttt{createEvent(dateKey)} a \texttt{updateEvent(id, request)} $\rightarrow$ \texttt{Observable<CalendarEventResponse>}, \texttt{deleteEvent(id)} $\rightarrow$ \texttt{Observable<void>}. Změnu stavu provádí store v operátoru \texttt{tap()} až po úspěšné odpovědi serveru.
+      \item \textbf{Události (akce) ViewModelu:} \texttt{previousMonth()}, \texttt{nextMonth()}, \texttt{selectDay()}, \texttt{clearDayFilter()}, \texttt{createInlineEvent()}, \texttt{startEdit(event, field)}, \texttt{saveInlineEdit()}, \texttt{cancelInlineEdit()}, \texttt{openDeleteConfirm()}, \texttt{confirmDelete()}, \texttt{cancelDelete()}, \texttt{reloadEvents()}.
+    \end{itemize}
+
+  \item \textbf{Propojení GUI s logikou:}
+    \begin{itemize}
+      \item \textbf{Jediný zdroj pravdy:} seznam událostí je uložen pouze v \texttt{CalendarStore}. Mřížka, odznaky, filtrovaný i nefiltrovaný seznam jsou \texttt{computed} signály odvozené z dat store a prezentačního stavu stránky (měsíc, vybraný den). Angular při změně překreslí jen závislé části šablony.
+      \item \textbf{Tok dat při změně:} akce v šabloně $\rightarrow$ metoda \texttt{CalendarPage} $\rightarrow$ \texttt{CalendarStore} $\rightarrow$ \texttt{CalendarService} (HTTP) $\rightarrow$ \texttt{Controller} $\rightarrow$ \texttt{Facade} $\rightarrow$ \texttt{Repository} $\rightarrow$ PostgreSQL. Po úspěšné odpovědi store upraví seznam událostí podle dat vrácených serverem (vložení, nahrazení nebo odebrání položky a seřazení). Komponenta se k operaci přihlásí přes \texttt{subscribe(\{ next, error \})}: v \texttt{next} aktualizuje stav obrazovky (např. zavře úpravu), v \texttt{error} chybu zaloguje a stav zůstane beze změny. Indikátor probíhající akce vypíná \texttt{finalize()}. Všechny pohledy se aktualizují automaticky.
+      \item \textbf{Formulář:} rozpracovaná úprava je model \texttt{eventModel} (\texttt{signal}) a nad ním \texttt{form()} ze Signal Forms s validačním schématem. Vstupy jsou na pole vázány direktivou \texttt{[formField]}. Z formuláře se odvozuje \texttt{canSaveEdit} (validita a neprobíhající požadavek) a seznam chybových hlášek \texttt{formErrors}. Data tedy nejsou uložena ve vizuálních prvcích.
+      \item \textbf{Stav načítání:} \texttt{CalendarStore.events.state} mapuje stav resource na \texttt{DataState} (\texttt{Loading}/\texttt{Error}/\texttt{Empty}/\texttt{Success}), podle kterého šablona přepíná přes \texttt{@switch}.
+      \item \textbf{Autor:} store doplní nové události \texttt{createById} přihlášeného uživatele z \texttt{AuthService}. Backend vrací \texttt{CreatedByName}, porovnáním \texttt{createdById} s přihlášeným uživatelem vzniká označení „(Já)“.
+    \end{itemize}
+
+  \item \textbf{Seznam autorských souborů:}
+    \def\UrlBreaks{\do\/\do\.\do\-\do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\M\do\N\do\R\do\S\do\T\do\U}%
+    \footnotesize
+    \begin{itemize}
+      \item \textit{Frontend:}
+        \begin{itemize}
+          \item \nolinkurl{frontend/src/app/pages/calendar-page/calendar-page.ts} (+ \texttt{.html}, \texttt{.scss})
+          \item \nolinkurl{frontend/src/app/services/calendar-store.ts}
+          \item \nolinkurl{frontend/src/app/services/calendar-service.ts}
+          \item \nolinkurl{frontend/src/app/models/calendar.model.ts}
+          \item \nolinkurl{frontend/src/app/pipes/event-time-range.pipe.ts}
+          \item \nolinkurl{frontend/src/app/utils/calendar-date.util.ts}
+        \end{itemize}
+      \item \textit{Backend:}
+        \begin{itemize}
+          \item \nolinkurl{backend/ITUHomeBoard.Api/Controllers/CalendarEventsController.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Core/Services/CalendarEvents/CalendarEventsFacade.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Core/Mappings/CalendarEventToCalendarEventResponseMapping.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Core/Models/Requests/CalendarEvents/CreateCalendarEventRequest.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Core/Models/Requests/CalendarEvents/UpdateCalendarRequest.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Core/Models/Responses/Generic/CalendarEventResponse.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Models/Models/CalendarEvent.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Models/Repositories/CalendarEventRepository.cs}
+          \item \nolinkurl{backend/ITUHomeBoard.Models/Repositories/Interfaces/ICalendarEventRepository.cs}
+          \item migrace v \nolinkurl{backend/ITUHomeBoard.Models/Migrations/}: \texttt{AddCalendarEvents}, \texttt{UpdateCalendarEventEntity}, \texttt{AddCalendarEventCreatedByNavigation} (generované nástrojem EF Core)
+        \end{itemize}
+      \item \textit{Úpravy ve společných souborech (Tým / Společné):}
+        \begin{itemize}
+          \item \texttt{CoreInstaller.cs} (registrace fasády), \texttt{ModelsInstaller.cs} (registrace repozitáře), \texttt{MappingsConfig.cs} (registrace mapování)
+          \item \texttt{ItuHomeBoardDbContext.cs} (vazba na uživatele), \texttt{UserEntity.cs} (kolekce \texttt{CalendarEvents})
+          \item \texttt{app.routes.ts} (cesta \texttt{/user/calendar})
+        \end{itemize}
+    \end{itemize}
 \end{itemize}
+\endgroup

@@ -2,11 +2,20 @@
 \textit{Autor: Filip Vondrák, xvondrf00}
 
 \begin{itemize}
-  \item \textbf{Identifikované chyby použitelnosti:} [Doplňte konkrétní problémy, nejasnosti či zádrhely při práci s přehledem bilance, zadáváním plateb a vyrovnáním.]
-  \item \textbf{Návrh úprav:} [Doplňte popis konkrétních změn v UI, které by bylo vhodné provést na základě testování. Změny již nerealizujte.]
-  \item \textbf{Konkrétní ponaučení a závěry (min.~2):}
+  \item \textbf{Identifikované chyby použitelnosti:} Oba uživatelé bez potíží pochopili úvodní obrazovku s~bilancí i barevným rozlišením dluhů, kladně hodnotili zápis běžného nákupu a většinu scénářů dokončili samostatně. Během testování se však objevily následující konkrétní zádrhely:
     \begin{enumerate}
-      \item Ponaučení 1: [doplňte konkrétní závěr z testování.]
-      \item Ponaučení 2: [doplňte konkrétní závěr z testování.]
+      \item \textbf{Chybějící přímá akce pro vyrovnání dluhu (scénář~6):} Po rozbalení přehledu \textit{Váš balanc} oba účastníci instinktivně klepali na řádek konkrétního spolubydlícího v~očekávání přímé možnosti dluh vyrovnat. Protože tlačítko chybí, museli vyrovnání obejít ručním přidáním nové platby jen pro danou osobu a nebyli si jistí, zda jde o~zamýšlený postup.
+      \item \textbf{Hledání tlačítka pro uložení při auto-save (scénář~4):} Po úpravě částky a změně vybraných uživatelů v~detailu oba respondenti krátce hledali potvrzovací tlačítko „Uložit“. Stavový text \textit{Všechny změny uloženy} je umístěn až úplně dole pod tlačítkem \textit{Zrušit}, takže na mobilní obrazovce snadno zůstal mimo bezprostřední pozornost.
+      \item \textbf{Omezení úprav plátce a názvu platby:} V~závěrečné diskuzi respondenti upozornili, že při vytváření nové platby nelze rovnou vybrat jiného plátce než přihlášeného uživatele (je nutné jej změnit až dodatečně v~detailu) a v~detailu naopak chybí možnost opravit překlep v~názvu platby.
+    \end{enumerate}
+  \item \textbf{Návrh úprav:} \textit{(Na základě zjištění z~testování jsou navrženy následující úpravy UI; změny se již v~kódu nerealizují.)}
+    \begin{enumerate}
+      \item Do rozbaleného přehledu vzájemných dluhů doplnit ke každému řádku tlačítko \textit{Vyrovnat}, které otevře formulář nové platby s~předvyplněnou částkou, názvem a konkrétním spolubydlícím.
+      \item Ve formuláři nové platby zvýraznit chybějící povinné pole při nevalidním stavu a doplnit výběr plátce; v~rozbaleném detailu zpřístupnit také inline úpravu názvu platby.
+    \end{enumerate}
+  \item \textbf{Konkrétní ponaučení a závěry:}
+    \begin{enumerate}
+      \item Umístění celkového zůstatku přímo na vrchol stránky a předvybrání všech spolubydlících s~výchozí kategorií odstranilo zbytečné prokliky, které uživatelům vadily u jiných aplikací. Klasický nákup dokázali zapsat během několika sekund.
+      \item Jakmile uživatel v~osobním přehledu vidí konkrétní částku, kterou někomu dluží, očekává možnost dluh vyrovnat rovnou z~tohoto místa, nikoli přes samostatný formulář pro přidání platby.
     \end{enumerate}
 \end{itemize}

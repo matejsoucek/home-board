@@ -16,7 +16,6 @@ import { PaymentResponse } from '../../models/finances.model';
 import { CzkPipe } from '../../pipes/czk.pipe';
 import { AuthService } from '../../services/auth-service';
 import {getPaymentCategoryMeta, PAYMENT_CATEGORY_ICONS, PaymentCategoryMeta} from '../../models/payment-category.model';
-import { CreatePaymentRequest } from '../../services/finances-service';
 import { FinancesStore } from '../../services/finances-store';
 
 export interface PaymentDayGroup {
@@ -84,13 +83,5 @@ export class FinancesPage implements OnInit {
 
   public getPaymentCategoryMeta(category: string): PaymentCategoryMeta {
     return getPaymentCategoryMeta(category);
-  }
-
-  protected onPaymentAdded(request: CreatePaymentRequest): void {
-    this.store.createPayment(request).subscribe({
-      error: (err: unknown): void => {
-        console.error('Failed to create payment:', err);
-      },
-    });
   }
 }

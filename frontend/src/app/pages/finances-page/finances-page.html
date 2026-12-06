@@ -152,7 +152,7 @@
   </hlm-card>
 
   <!-- Button for adding payment with bottom sheet component -->
-  <app-add-payment-sheet [usersBalances]="store.usersBalances.value()" (paymentAdded)="onPaymentAdded($event)" />
+  <app-add-payment-sheet [usersBalances]="store.usersBalances.value()" />
 
   <!-- Separator between top summary and payments list -->
   <hlm-separator class="my-6 shrink-0" />

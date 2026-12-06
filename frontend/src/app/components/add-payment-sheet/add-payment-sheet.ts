@@ -3,12 +3,11 @@
 import {
   Component,
   computed,
+  effect,
   inject,
   input,
   InputSignal,
   linkedSignal,
-  output,
-  OutputEmitterRef,
   signal,
   Signal,
   WritableSignal,
@@ -25,15 +24,19 @@ import { AddPaymentFormModel, UserBalanceResponse } from '../../models/finances.
 import {
   getPaymentCategoryMeta,
   PAYMENT_CATEGORY_ICONS,
+  PAYMENT_CATEGORY_MAP,
   PaymentCategoryValue,
   PaymentCategoryMeta,
 } from '../../models/payment-category.model';
 import { AuthService } from '../../services/auth-service';
 import { CreatePaymentRequest } from '../../services/finances-service';
+import { FinancesStore } from '../../services/finances-store';
 import { PaymentCategoryPicker } from '../payment-category-picker/payment-category-picker';
 import { UserSelectionList } from '../user-selection-list/user-selection-list';
 
 type AddPaymentSheetStep = 'form' | 'category';
+
+const ADD_PAYMENT_DRAFT_STORAGE_KEY = 'ITU-AddPaymentDraft';
 
 @Component({
   imports: [
@@ -62,17 +65,34 @@ export class AddPaymentSheet {
 
   /* Inputs & Outputs */
   readonly usersBalances: InputSignal<UserBalanceResponse[]> = input.required<UserBalanceResponse[]>();
-  readonly paymentAdded: OutputEmitterRef<CreatePaymentRequest> = output<CreatePaymentRequest>();
 
   /* DI imports */
   protected readonly authService: AuthService = inject(AuthService);
+  private readonly store: FinancesStore = inject(FinancesStore);
 
   /* Form & state */
   protected readonly activeStep: WritableSignal<AddPaymentSheetStep> = signal<AddPaymentSheetStep>('form');
+  protected readonly isSubmitting: WritableSignal<boolean> = signal<boolean>(false);
 
-  protected readonly paymentModel: WritableSignal<AddPaymentFormModel> = linkedSignal<AddPaymentFormModel>(
-    () => this.createDefaultState()
-  );
+  private readonly initialDraft: AddPaymentFormModel | null = this.loadDraftFromStorage();
+  private hasSavedDraft = this.initialDraft !== null;
+
+  protected readonly paymentModel: WritableSignal<AddPaymentFormModel> = linkedSignal<
+    UserBalanceResponse[],
+    AddPaymentFormModel
+  >({
+    source: this.usersBalances,
+    computation: (users: UserBalanceResponse[], previous): AddPaymentFormModel => {
+      if (previous) {
+        if (this.hasSavedDraft) return previous.value;
+        return {
+          ...previous.value,
+          userIds: users.map((u: UserBalanceResponse): string => u.id),
+        };
+      }
+      return this.initialDraft ?? this.createDefaultState(users);
+    },
+  });
 
   protected readonly paymentForm: FieldTree<AddPaymentFormModel> = form(this.paymentModel, (schema) => {
     required(schema.name);
@@ -87,8 +107,18 @@ export class AddPaymentSheet {
   );
 
   protected readonly canSubmitPayment: Signal<boolean> = computed<boolean>(() => {
-    return this.paymentForm().valid();
+    return this.paymentForm().valid() && !this.isSubmitting();
   });
+
+  constructor() {
+    effect(() => {
+      const model: AddPaymentFormModel = this.paymentModel();
+      if (!this.hasSavedDraft && !this.paymentForm().dirty()) return;
+
+      this.hasSavedDraft = true;
+      this.saveDraftToStorage(model);
+    });
+  }
 
   protected openCategoryPicker(): void {
     this.activeStep.set('category');
@@ -102,11 +132,11 @@ export class AddPaymentSheet {
     this.activeStep.set('form');
   }
 
-  private createDefaultState(): AddPaymentFormModel {
+  private createDefaultState(users: UserBalanceResponse[] = this.usersBalances()): AddPaymentFormModel {
     return {
       name: '',
       amount: null,
-      userIds: this.usersBalances().map((u: UserBalanceResponse): string => u.id),
+      userIds: users.map((u: UserBalanceResponse): string => u.id),
       category: PaymentCategoryValue.Food,
     };
   }
@@ -129,15 +159,71 @@ export class AddPaymentSheet {
       category: model.category,
     };
 
-    this.paymentAdded.emit(request);
+    this.isSubmitting.set(true);
 
-    // Reset form and sheet fields
-    this.paymentForm().reset(this.createDefaultState());
-    this.activeStep.set('form');
+    this.store.createPayment(request).subscribe({
+      next: (): void => {
+        this.clearDraftFromStorage();
+        this.paymentForm().reset(this.createDefaultState());
+        this.activeStep.set('form');
+        this.isSubmitting.set(false);
 
-    // Close the sheet
-    if (ctx && typeof ctx.close === 'function') {
-      ctx.close();
+        if (ctx && typeof ctx.close === 'function') {
+          ctx.close();
+        }
+      },
+      error: (err: unknown): void => {
+        console.error('Failed to create payment:', err);
+        this.isSubmitting.set(false);
+      },
+    });
+  }
+
+  private loadDraftFromStorage(): AddPaymentFormModel | null {
+    try {
+      const raw: string | null = localStorage.getItem(ADD_PAYMENT_DRAFT_STORAGE_KEY);
+      if (!raw) return null;
+
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        localStorage.removeItem(ADD_PAYMENT_DRAFT_STORAGE_KEY);
+        return null;
+      }
+
+      const candidate = parsed as Partial<Record<keyof AddPaymentFormModel, unknown>>;
+      const category: PaymentCategoryValue =
+        typeof candidate.category === 'string' && candidate.category in PAYMENT_CATEGORY_MAP
+          ? (candidate.category as PaymentCategoryValue)
+          : PaymentCategoryValue.Food;
+
+      return {
+        name: typeof candidate.name === 'string' ? candidate.name : '',
+        amount: typeof candidate.amount === 'number' && Number.isFinite(candidate.amount) ? candidate.amount : null,
+        userIds: Array.isArray(candidate.userIds)
+          ? candidate.userIds.filter((id: unknown): id is string => typeof id === 'string')
+          : [],
+        category,
+      };
+    } catch {
+      localStorage.removeItem(ADD_PAYMENT_DRAFT_STORAGE_KEY);
+      return null;
+    }
+  }
+
+  private saveDraftToStorage(model: AddPaymentFormModel): void {
+    try {
+      localStorage.setItem(ADD_PAYMENT_DRAFT_STORAGE_KEY, JSON.stringify(model));
+    } catch (err: unknown) {
+      console.error('Failed to save payment draft to localStorage:', err);
+    }
+  }
+
+  private clearDraftFromStorage(): void {
+    this.hasSavedDraft = false;
+    try {
+      localStorage.removeItem(ADD_PAYMENT_DRAFT_STORAGE_KEY);
+    } catch (err: unknown) {
+      console.error('Failed to clear payment draft from localStorage:', err);
     }
   }
 }

@@ -158,8 +158,16 @@
     @apply ml-3.5 flex min-w-0 flex-1 flex-col;
   }
 
+  &__title-row {
+    @apply flex min-w-0 items-center gap-2;
+  }
+
   &__name {
     @apply truncate text-base font-medium text-foreground;
+  }
+
+  &__removed-badge {
+    @apply border-destructive/30;
   }
 
   &__meta {

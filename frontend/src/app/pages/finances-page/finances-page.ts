@@ -5,6 +5,7 @@ import { Component, computed, inject, OnInit, Signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideReceipt } from '@ng-icons/lucide';
 import { HlmAccordionImports } from '@spartan-ng/helm/accordion';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
@@ -26,6 +27,7 @@ export interface PaymentDayGroup {
 @Component({
   imports: [
     HlmButtonImports,
+    HlmBadgeImports,
     HlmCardImports,
     CzkPipe,
     DatePipe,

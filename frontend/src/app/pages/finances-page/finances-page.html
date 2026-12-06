@@ -208,7 +208,12 @@
 
                         <!-- Details -->
                         <div class="payment-item__details">
-                          <span class="payment-item__name">{{ payment.name }}</span>
+                          <div class="payment-item__title-row">
+                            <span class="payment-item__name">{{ payment.name }}</span>
+                            @if (payment.removedAtDate !== null) {
+                              <span hlmBadge variant="destructive" class="payment-item__removed-badge">Zrušeno</span>
+                            }
+                          </div>
                           <span class="payment-item__meta">{{ payment.paidBy.username }} zaplatil(a) {{ payment.totalAmount | czk }}</span>
                         </div>
 

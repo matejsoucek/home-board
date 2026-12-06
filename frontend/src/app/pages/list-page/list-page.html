@@ -1,6 +1,6 @@
 <!-- Author: Matěj Souček (xsoucem00) -->
 
-<section class="mx-auto flex min-h-dvh max-w-3xl flex-col p-6">
+<section class="mx-auto flex min-h-dvh max-w-3xl flex-col p-6 pb-24 md:pb-6">
   <h1 class="text-3xl font-bold">Nákupní seznam</h1>
   <p class="text-muted-foreground">Společné nákupy pro naši domácnost</p>
 
@@ -237,7 +237,9 @@
     </div>
 
     @if (store.selectedCount() > 0 || deletedItem()) {
-      <div class="sticky bottom-0 flex flex-col gap-3 border-t bg-background pt-3 pb-3">
+      <div
+        class="sticky bottom-[calc(env(safe-area-inset-bottom)+5rem)] flex flex-col gap-3 border-t bg-background pt-3 pb-3 md:bottom-0"
+      >
         @if (deletedItem(); as deleted) {
           <div class="flex items-center justify-between gap-4 text-sm">
             <span>Položka „{{ deleted.name }}“ smazána.</span>

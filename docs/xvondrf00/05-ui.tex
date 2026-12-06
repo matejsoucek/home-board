@@ -2,9 +2,6 @@
 \textit{Autor: Filip Vondrák, xvondrf00}
 
 \begin{itemize}
-  % screenshoty
-  \item \textbf{Snímky obrazovek (Screenshots):} % TODO
-  
   \item Jelikož uživatelé často zapisují platby rovnou při nákupech, tak je celé UI optimalizované hlavně na mobilní obrazovky. 
   
   % popis
@@ -30,4 +27,66 @@
   Rozhraní tomu odpovídá umístěním celkové bilance a dluhů přímo na vrchol obrazovky bez nutnosti další navigace. 
   Přidání platby v jediném panelu s předvybranými hodnotami minimalizuje počet kliknutí. 
   Rozbalovací detail s automatickým ukládáním se vyhýbá nutnosti přecházet na samostatnou editační stránku a potvrzovat dílčí úpravy.
+
+  % screenshoty
+  \item \textbf{Snímky obrazovek (Screenshots):}
 \end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\fboxsep}{0pt}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance.png}}
+    \par\smallskip
+    \small\textit{a) Hlavní přehled bilancí a seznamu plateb}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance-dluhy.png}}
+    \par\smallskip
+    \small\textit{b) Rozbalený osobní přehled vzájemných dluhů}
+  \end{minipage}
+  \caption{Hlavní obrazovka modulu financí a rozbalený přehled osobní bilance.}
+  \label{fig:finance-prehled}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\fboxsep}{0pt}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance-pridani.png}}
+    \par\smallskip
+    \small\textit{a) Formulář nové platby (1.~krok)}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance-pridani-kategorie.png}}
+    \par\smallskip
+    \small\textit{b) Výběr kategorie platby (2.~krok)}
+  \end{minipage}
+  \caption{Dvoukrokový spodní panel pro rychlé přidání nové platby a volbu kategorie.}
+  \label{fig:finance-pridani}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \setlength{\fboxsep}{0pt}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance-detail.png}}
+    \par\smallskip
+    \small\textit{a) Detail aktivní platby s inline editací}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[t]{0.38\textwidth}
+    \centering
+    \fcolorbox{bordercol}{white}{\includegraphics[width=\linewidth, height=9.5cm, keepaspectratio]{xvondrf00/finance-detail-zruseny.png}}
+    \par\smallskip
+    \small\textit{b) Zrušená platba s možností obnovení}
+  \end{minipage}
+  \caption{Rozbalovací detail platby v aktivním a zrušeném stavu.}
+  \label{fig:finance-detail}
+\end{figure}
+
+\clearpage

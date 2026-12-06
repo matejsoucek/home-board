@@ -2,7 +2,7 @@
 
 import { HttpResourceRef } from '@angular/common/http';
 import { computed, inject, Service, Signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, tap, throwError } from 'rxjs';
 import { CalendarEventResponse, UpdateCalendarEventRequest } from '../models/calendar.model';
 import { toDateKey } from '../utils/calendar-date.util';
 import { ResourceView, toResourceView } from '../utils/data-state.util';
@@ -52,48 +52,35 @@ export class CalendarStore {
     this.eventsResource.reload();
   }
 
-  public async createEvent(dateKey: string): Promise<CalendarEventResponse | null> {
+  public createEvent(dateKey: string): Observable<CalendarEventResponse> {
     const createById = this.currentUserId();
-    if (!createById) return null;
+    if (!createById) return throwError(() => new Error('User is not logged in.'));
 
-    try {
-      const created = await firstValueFrom(
-        this.calendarService.createCalendarEvent({
-          createById,
-          title: NEW_EVENT_TITLE,
-          description: null,
-          startTime: new Date(`${dateKey}T${NEW_EVENT_TIME}`).toISOString(),
-          endTime: null,
-        })
+    return this.calendarService
+      .createCalendarEvent({
+        createById,
+        title: NEW_EVENT_TITLE,
+        description: null,
+        startTime: new Date(`${dateKey}T${NEW_EVENT_TIME}`).toISOString(),
+        endTime: null,
+      })
+      .pipe(tap((created) => this.applyChange((events) => [...events, created])));
+  }
+
+  public updateEvent(eventId: string, request: UpdateCalendarEventRequest): Observable<CalendarEventResponse> {
+    return this.calendarService
+      .updateCalendarEvent(eventId, request)
+      .pipe(
+        tap((updated) =>
+          this.applyChange((events) => events.map((e) => (e.id === updated.id ? updated : e)))
+        )
       );
-      this.applyChange((events) => [...events, created]);
-      return created;
-    } catch (err: unknown) {
-      console.error('Failed to create event:', err);
-      return null;
-    }
   }
 
-  public async updateEvent(eventId: string, request: UpdateCalendarEventRequest): Promise<boolean> {
-    try {
-      const updated = await firstValueFrom(this.calendarService.updateCalendarEvent(eventId, request));
-      this.applyChange((events) => events.map((e) => (e.id === updated.id ? updated : e)));
-      return true;
-    } catch (err: unknown) {
-      console.error('Failed to update event:', err);
-      return false;
-    }
-  }
-
-  public async deleteEvent(eventId: string): Promise<boolean> {
-    try {
-      await firstValueFrom(this.calendarService.deleteCalendarEvent(eventId));
-      this.applyChange((events) => events.filter((e) => e.id !== eventId));
-      return true;
-    } catch (err: unknown) {
-      console.error('Failed to delete event:', err);
-      return false;
-    }
+  public deleteEvent(eventId: string): Observable<void> {
+    return this.calendarService
+      .deleteCalendarEvent(eventId)
+      .pipe(tap(() => this.applyChange((events) => events.filter((e) => e.id !== eventId))));
   }
 
   private applyChange(change: (events: CalendarEventResponse[]) => CalendarEventResponse[]): void {

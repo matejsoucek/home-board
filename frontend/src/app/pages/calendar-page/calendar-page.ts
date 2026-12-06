@@ -1,7 +1,6 @@
 // Author: Mykola Bondar (xbondam00)
 
 import { DatePipe } from '@angular/common';
-import { HttpResourceRef } from '@angular/common/http';
 import { Component, computed, inject, signal, Signal, WritableSignal } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -9,10 +8,10 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmSeparatorImports } from '@spartan-ng/helm/separator';
 import { DataState } from '../../enums/data-state.model';
-import { CalendarEventResponse, CreateCalendarEventRequest, UpdateCalendarEventRequest} from '../../models/calendar.model';
+import { CalendarEventResponse, UpdateCalendarEventRequest } from '../../models/calendar.model';
 import { EventTimeRangePipe } from '../../pipes/event-time-range.pipe';
-import { AuthService } from '../../services/auth-service';
-import { CalendarService } from '../../services/calendar-service';
+import { CalendarStore } from '../../services/calendar-store';
+import { toDateKey, toLocalDatetime } from '../../utils/calendar-date.util';
 
 export interface CalendarDayGroup {
   dateLabel: string;
@@ -58,15 +57,15 @@ const EMPTY_EVENT_FORM: CalendarEventFormModel = {
     FormField,
     FormRoot,
     DatePipe,
-    EventTimeRangePipe
+    EventTimeRangePipe,
   ],
+  providers: [CalendarStore],
   selector: 'app-calendar-page',
   styleUrl: './calendar-page.scss',
   templateUrl: './calendar-page.html',
 })
 export class CalendarPage {
-  private readonly calendarService: CalendarService = inject(CalendarService);
-  private readonly authService: AuthService = inject(AuthService);
+  private readonly store: CalendarStore = inject(CalendarStore);
 
   protected readonly DataState: typeof DataState = DataState;
   protected readonly weekDays: readonly string[] = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -126,21 +125,7 @@ export class CalendarPage {
       .filter((msg): msg is string => Boolean(msg))
   );
 
-  protected readonly eventsResource: HttpResourceRef<CalendarEventResponse[]> =
-    this.calendarService.getCalendarEvents();
-
-  protected readonly events: Signal<CalendarEventResponse[]> = computed(
-    () => this.eventsResource.value() ?? []
-  );
-
-  protected readonly eventsState: Signal<DataState> = computed(() => {
-    if (this.events().length > 0) return DataState.Success;
-    if (this.eventsResource.status() === 'idle' || this.eventsResource.isLoading()) {
-      return DataState.Loading;
-    }
-    if (this.eventsResource.error()) return DataState.Error;
-    return DataState.Empty;
-  });
+  protected readonly eventsState: Signal<DataState> = this.store.events.state;
 
   protected readonly calendarDays: Signal<CalendarGridDay[]> = computed(() => {
     const viewDate = this.currentMonth();
@@ -151,8 +136,7 @@ export class CalendarPage {
     const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
     const gridStartDate = new Date(year, month, 1 - startOffset);
 
-    const todayKey = this.toDateKey(new Date());
-    const allEvents = this.events();
+    const todayKey = toDateKey(new Date());
     const days: CalendarGridDay[] = [];
 
     for (let i = 0; i < 42; i++) {
@@ -161,14 +145,14 @@ export class CalendarPage {
         gridStartDate.getMonth(),
         gridStartDate.getDate() + i
       );
-      const dateKey = this.toDateKey(cellDate);
+      const dateKey = toDateKey(cellDate);
       days.push({
         date: cellDate,
         dateKey,
         dayNumber: cellDate.getDate(),
         isCurrentMonth: cellDate.getMonth() === month,
         isToday: dateKey === todayKey,
-        events: allEvents.filter((e) => this.occursOnDate(e, dateKey)),
+        events: this.store.eventsOnDate(dateKey),
       });
     }
     return days;
@@ -178,25 +162,11 @@ export class CalendarPage {
     const selectedKey = this.selectedDateKey();
 
     if (selectedKey) {
-      const dayEvents = this.events().filter((e) => this.occursOnDate(e, selectedKey));
-      if (dayEvents.length === 0) return [];
-      return [{ dateLabel: selectedKey, events: dayEvents }];
+      const dayEvents = this.store.eventsOnDate(selectedKey);
+      return dayEvents.length > 0 ? [{ dateLabel: selectedKey, events: dayEvents }] : [];
     }
 
-    const startDayMap = new Map<string, CalendarEventResponse[]>();
-    for (const event of this.events()) {
-      const dateKey = this.toDateKey(new Date(event.startTime));
-      const existing = startDayMap.get(dateKey);
-      if (existing) {
-        existing.push(event);
-      } else {
-        startDayMap.set(dateKey, [event]);
-      }
-    }
-
-    const entries = Array.from(startDayMap.entries());
-    entries.sort((a, b) => a[0].localeCompare(b[0]));
-    return entries.map(([dateLabel, events]) => ({ dateLabel, events }));
+    return this.store.eventsByStartDay().map(([dateLabel, events]) => ({ dateLabel, events }));
   });
 
   previousMonth(): void {
@@ -218,44 +188,29 @@ export class CalendarPage {
     this.selectedDateKey.set(this.selectedDateKey() === day.dateKey ? null : day.dateKey);
   }
 
-  createInlineEvent(): void {
-    const currentUser = this.authService.user();
-    if (!currentUser || this.isActionLoading()) return;
+  clearDayFilter(): void {
+    this.selectedDateKey.set(null);
+  }
+
+  async createInlineEvent(): Promise<void> {
+    if (this.isActionLoading()) return;
 
     this.eventToDeleteId.set(null);
     this.resetInlineEditState();
 
-    const targetDateKey = this.selectedDateKey() ?? this.toDateKey(new Date());
-    const startDate = new Date(`${targetDateKey}T12:00`);
-
-    const request: CreateCalendarEventRequest = {
-      createById: currentUser.id,
-      title: 'Nová událost',
-      description: null,
-      startTime: startDate.toISOString(),
-      endTime: null,
-    };
+    const targetDateKey = this.selectedDateKey() ?? toDateKey(new Date());
 
     this.isActionLoading.set(true);
+    const created = await this.store.createEvent(targetDateKey);
+    this.isActionLoading.set(false);
+    if (!created) return;
 
-    this.calendarService.createCalendarEvent(request).subscribe({
-      next: (createdEvent) => {
-        this.eventsResource.update((events) =>
-          [...events, createdEvent].sort((a, b) => a.startTime.localeCompare(b.startTime))
-        );
+    if (!this.selectedDateKey()) {
+      const start = new Date(created.startTime);
+      this.currentMonth.set(new Date(start.getFullYear(), start.getMonth(), 1));
+    }
 
-        if (!this.selectedDateKey()) {
-          this.currentMonth.set(new Date(startDate.getFullYear(), startDate.getMonth(), 1));
-        }
-
-        this.isActionLoading.set(false);
-        this.startEdit(createdEvent, 'all', undefined, true);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to create event:', err);
-        this.isActionLoading.set(false);
-      },
-    });
+    this.startEdit(created, 'all', undefined, true);
   }
 
   protected isFieldEditing(eventId: string, field: 'title' | 'time' | 'description'): boolean {
@@ -279,8 +234,8 @@ export class CalendarPage {
       this.eventForm().reset({
         title: event.title,
         description: event.description ?? '',
-        startTime: this.toLocalDatetime(event.startTime),
-        endTime: event.endTime ? this.toLocalDatetime(event.endTime) : '',
+        startTime: toLocalDatetime(event.startTime),
+        endTime: event.endTime ? toLocalDatetime(event.endTime) : '',
       });
     }
 
@@ -291,36 +246,22 @@ export class CalendarPage {
     });
   }
 
-  private resetInlineEditState(): void {
-    this.editingTarget.set(null);
-    this.eventForm().reset(EMPTY_EVENT_FORM);
-  }
-
-  cancelInlineEdit(eventObj?: Event): void {
+  async cancelInlineEdit(eventObj?: Event): Promise<void> {
     eventObj?.stopPropagation();
     const target = this.editingTarget();
     if (!target || this.isActionLoading()) return;
 
     if (target.isNew) {
       this.isActionLoading.set(true);
-      this.calendarService.deleteCalendarEvent(target.eventId).subscribe({
-        next: () => {
-          this.eventsResource.update((events) => events.filter((e) => e.id !== target.eventId));
-          this.isActionLoading.set(false);
-          this.resetInlineEditState();
-        },
-        error: (err: unknown) => {
-          console.error('Failed to discard new event:', err);
-          this.isActionLoading.set(false);
-        },
-      });
-      return;
+      const deleted = await this.store.deleteEvent(target.eventId);
+      this.isActionLoading.set(false);
+      if (!deleted) return;
     }
 
     this.resetInlineEditState();
   }
 
-  saveInlineEdit(event: CalendarEventResponse, eventObj?: Event): void {
+  async saveInlineEdit(eventObj?: Event): Promise<void> {
     eventObj?.preventDefault();
     eventObj?.stopPropagation();
 
@@ -328,44 +269,23 @@ export class CalendarPage {
     if (!target || !this.canSaveEdit()) return;
 
     const model = this.eventModel();
-    const startDate = new Date(model.startTime);
-    const endDate = model.endTime ? new Date(model.endTime) : null;
-
     const request: UpdateCalendarEventRequest = {
-      createById: event.createdById,
       title: model.title.trim(),
       description: model.description.trim() || null,
-      startTime: startDate.toISOString(),
-      endTime: endDate ? endDate.toISOString() : null,
+      startTime: new Date(model.startTime).toISOString(),
+      endTime: model.endTime ? new Date(model.endTime).toISOString() : null,
     };
 
     this.isActionLoading.set(true);
+    const saved = await this.store.updateEvent(target.eventId, request);
+    this.isActionLoading.set(false);
 
-    this.calendarService.updateCalendarEvent(target.eventId, request).subscribe({
-      next: () => {
-        this.eventsResource.update((events) =>
-          events
-            .map((e) =>
-              e.id === target.eventId
-                ? {
-                  ...e,
-                  title: request.title,
-                  description: request.description,
-                  startTime: request.startTime,
-                  endTime: request.endTime,
-                }
-                : e
-            )
-            .sort((a, b) => a.startTime.localeCompare(b.startTime))
-        );
-        this.isActionLoading.set(false);
-        this.resetInlineEditState();
-      },
-      error: (err: unknown) => {
-        console.error('Failed to update event:', err);
-        this.isActionLoading.set(false);
-      },
-    });
+    if (saved) this.resetInlineEditState();
+  }
+
+  private resetInlineEditState(): void {
+    this.editingTarget.set(null);
+    this.eventForm().reset(EMPTY_EVENT_FORM);
   }
 
   openDeleteConfirm(eventObj: Event, id: string): void {
@@ -376,58 +296,28 @@ export class CalendarPage {
     this.eventToDeleteId.set(id);
   }
 
-  clearDayFilter(): void {
-    this.selectedDateKey.set(null);
-  }
-
   cancelDelete(eventObj?: Event): void {
     eventObj?.stopPropagation();
     this.eventToDeleteId.set(null);
   }
 
-  confirmDelete(eventObj?: Event): void {
+  async confirmDelete(eventObj?: Event): Promise<void> {
     eventObj?.stopPropagation();
     const id = this.eventToDeleteId();
     if (!id || this.isActionLoading()) return;
 
     this.isActionLoading.set(true);
+    const deleted = await this.store.deleteEvent(id);
+    this.isActionLoading.set(false);
 
-    this.calendarService.deleteCalendarEvent(id).subscribe({
-      next: () => {
-        this.reloadEvents();
-        this.eventToDeleteId.set(null);
-        this.isActionLoading.set(false);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to delete event:', err);
-        this.isActionLoading.set(false);
-      },
-    });
+    if (deleted) this.eventToDeleteId.set(null);
   }
 
   reloadEvents(): void {
-    this.eventsResource.reload();
+    this.store.reload();
   }
 
   protected isOwnEvent(event: CalendarEventResponse): boolean {
-    return event.createdById === this.authService.user()?.id;
-  }
-
-  private occursOnDate(event: CalendarEventResponse, dateKey: string): boolean {
-    const startKey = this.toDateKey(new Date(event.startTime));
-    const endKey = event.endTime ? this.toDateKey(new Date(event.endTime)) : startKey;
-    return dateKey >= startKey && dateKey <= (endKey >= startKey ? endKey : startKey);
-  }
-
-  private toDateKey(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  private toLocalDatetime(dateString: string): string {
-    const d = new Date(dateString);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    return this.store.isOwnEvent(event);
   }
 }

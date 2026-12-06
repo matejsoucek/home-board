@@ -2,6 +2,7 @@
 
 import { Pipe, PipeTransform } from '@angular/core';
 import { CalendarEventResponse } from '../models/calendar.model';
+import { toDateKey } from '../utils/calendar-date.util';
 
 @Pipe({
   name: 'eventTimeRange',
@@ -15,7 +16,7 @@ export class EventTimeRangePipe implements PipeTransform {
 
   transform(event: CalendarEventResponse, groupDateKey: string): string {
     const start = new Date(event.startTime);
-    const startKey = this.toDateKey(start);
+    const startKey = toDateKey(start);
     const startTime = this.timeFormatter.format(start);
 
     if (!event.endTime) {
@@ -23,7 +24,7 @@ export class EventTimeRangePipe implements PipeTransform {
     }
 
     const end = new Date(event.endTime);
-    const endKey = this.toDateKey(end);
+    const endKey = toDateKey(end);
     const endTime = this.timeFormatter.format(end);
 
     if (startKey === endKey) {
@@ -47,12 +48,5 @@ export class EventTimeRangePipe implements PipeTransform {
       month: 'numeric',
       ...(includeYear ? { year: 'numeric' } : {}),
     }).format(date);
-  }
-
-  private toDateKey(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 }

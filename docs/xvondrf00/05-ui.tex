@@ -2,7 +2,32 @@
 \textit{Autor: Filip Vondrák, xvondrf00}
 
 \begin{itemize}
-  \item \textbf{Snímky obrazovek (Screenshots):} [Vložte finální snímky reálné implementace modulu financí a vyrovnání s popisky.]
-  \item \textbf{Detailní popis funkčních prvků:} [Popište osobní přehled bilance, seznam uživatelů, seznam plateb, formulář přidání platby, detail platby, stavy (\textit{empty state}, \textit{loading}, \textit{error}) a reakce rozhraní na akce uživatele.]
-  \item \textbf{Zdůvodnění návrhu:} [Propojte finální podobu UI s potřebami z Fáze~I (okamžitý přehled dluhů, co nejrychlejší zápis platby s minimem prokliků).]
+  % screenshoty
+  \item \textbf{Snímky obrazovek (Screenshots):} % TODO
+  
+  \item Jelikož uživatelé často zapisují platby rovnou při nákupech, tak je celé UI optimalizované hlavně na mobilní obrazovky. 
+  
+  % popis
+  \item \textbf{Detailní popis funkčních prvků:}
+    \begin{itemize}
+      \item \textbf{Osobní přehled bilance:} V horní části obrazovky je rozbalovací akordeon s avatarem (případně iniciálami), jménem přihlášeného uživatele a barevně odlišenou celkovou bilancí (zelená - má dostat peníze, červeně dluží, neutrálně nulová). 
+      Po rozbalení zobrazuje konkrétní vzájemné dluhy vůči jednotlivým uživatelům.
+      \item \textbf{Přehled ostatních uživatelů:} Pod osobním přehledem je karta se seznamem ostatních členů domácnosti a jejich aktuální celkovou bilancí, lze tak mít rychle přehled o stavu všech uživatelů.
+      \item \textbf{Přidání nové platby:} Tlačítko, které otevře spodní vysouvací panel pro přidání platby. 
+      První krok obsahuje vstup pro částku v~Kč, horizontální výběr zúčastněných spolubydlících (s předvybranými všemi uživateli a volbou), název platby a tlačítko pro změnu kategorie. 
+      Při kliknutí na kategorii se panel posune na druhý krok s mřížkou. 
+      Tlačítko \textit{Přidat a potvrdit} je aktivní až při validním formuláři (částka $> 0$, vyplněný název, alespoň jeden uživatel a kategorie). 
+      Po odeslání se platba ihned propíše do seznamu a bilance se přepočítají.
+      \item \textbf{Seznam plateb a rozbalovací detaily:} Platby jsou seskupeny podle data vytvoření a zobrazeny jako položky akordeonu. 
+      Hlavička každé platby obsahuje ikonu kategorie, název, plátce s celkovou částkou a přímý dopad na přihlášeného uživatele. 
+      Po rozbalení se načte detail platby umožňující okamžitou úpravu kategorie, celkové částky, plátce i cílových uživatelů. 
+      Současně se živě přepočítává podíl na osobu a rozpis jednotlivých podílů. 
+      Změny se po prodlevě 600~ms automaticky ukládají s vizuální indikací stavu.
+    \end{itemize}
+  
+  % důvod
+  \item \textbf{Zdůvodnění návrhu:} Uživatelé mají potřebu zapisovat společné výdaje pro rozlození poplatků, ale protože se jedná časově zatěžující rutinu, a vyžadují především okamžitý přehled o dluzích a co nejrychlejší zápis nové platby. 
+  Rozhraní tomu odpovídá umístěním celkové bilance a dluhů přímo na vrchol obrazovky bez nutnosti další navigace. 
+  Přidání platby v jediném panelu s předvybranými hodnotami minimalizuje počet kliknutí. 
+  Rozbalovací detail s automatickým ukládáním se vyhýbá nutnosti přecházet na samostatnou editační stránku a potvrzovat dílčí úpravy.
 \end{itemize}

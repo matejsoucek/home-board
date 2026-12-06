@@ -2,6 +2,16 @@
 \textit{Autor: Filip Vondrák, xvondrf00}
 
 \begin{itemize}
-  \item \textbf{Stručný přehled provedených změn:} [Doplňte úpravy, odchylky a posuny v UI nebo architektuře modulu financí a vyrovnání oproti návrhu z Fáze~I.]
-  \item \textbf{Věcné zdůvodnění:} [Doplňte stručné a jasné odůvodnění jednotlivých změn.]
+  \item \textbf{Stručný přehled provedených změn:}
+    \begin{itemize}
+      \item \textbf{Kategorie plateb a jejich vizuální odlišení:} Seznam plateb nově u každé položky zobrazuje ikonu odpovídající kategorii platby namísto jednotné ikony účtenky. Přibyla komponenta pro výběr kategorie.
+      \item \textbf{Líné načítání detailu platby a skeleton zástupný stav:} Detail platby se již nenačítá hromadně pro všechny položky při vykreslení stránky, ale až při prvním rozbalení konkrétní platby v akordeonu. Během načítání se místo textového spinneru zobrazuje skeleton rozvržení.
+      \item \textbf{Zavedení centralizovaného \texttt{FinancesStore} a sjednocení formulářových prvků:} Správa reaktivních zdrojů dat a mutací byla přesunuta ze stránky do dedikované služby \texttt{FinancesStore}, což umožňuje cachovat data.
+    \end{itemize}
+  \item \textbf{Věcné zdůvodnění:}
+    \begin{itemize}
+      \item \textbf{Rychlejší orientace v seznamu plateb:} Vizuální ikony kategorií usnadňují okamžité rozlišení typu výdaje bez nutnosti číst celý název, čímž lépe naplňují potřebu rychlého přehledu z Fáze~I.
+      \item \textbf{Zachování rychlosti zápisu při přidání nové volby:} Předvyplněná výchozí kategorie a přepnutí do výběru kategorie uvnitř jednoho spodního panelu znamenají, že běžnou platbu lze stále zapsat s minimem prokliků, ale uživatel má zároveň možnost ji přesně zařadit nebo dodatečně upravit v detailu.
+      \item \textbf{Výkon a plynulost rozhraní:} Líné načítání detailu plateb eliminuje zbytečné požadavky při otevření stránky, skeleton zabraňuje poskakování obsahu a návrat kompletního DTO z backendu dovoluje \texttt{FinancesStore} okamžitě lokálně aktualizovat seznam plateb bez opakovaného stahování celé historie.
+    \end{itemize}
 \end{itemize}

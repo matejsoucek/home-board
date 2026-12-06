@@ -2,11 +2,19 @@
 \textit{Autor: Matěj Souček, xsoucem00}
 
 \begin{itemize}
-  \item \textbf{Identifikované chyby použitelnosti:} [Doplňte konkrétní problémy, nejasnosti či zádrhely při přidávání položek, práci s kategoriemi a dokončování nákupu.]
-  \item \textbf{Návrh úprav:} [Doplňte popis konkrétních změn v UI, které by bylo vhodné provést na základě testování. Změny již nerealizujte.]
+  \item \textbf{Identifikované chyby použitelnosti:} Uživatel splnil všechny úkoly. Bez potíží pochopil účel aplikace, přidal položku s jednotkou i ručně zadaným množstvím, sám objevil přetažení položky do jiné kategorie, vytvořil novou kategorii (nápad hodnotil kladně), smazal položku a vrátil ji a zapsal nákup do financí. Mobilní zobrazení pro něj bylo stejně srozumitelné jako na počítači. Zaváhal u těchto míst:
+  \begin{enumerate}
+    \item \textbf{Význam zaškrtnutí (závažnost 2):} Očekával, že zaškrtnutá položka hned zmizí jako hotová. Že následuje ještě potvrzení nákupu a možnost zápisu do financí, z rozhraní předem nevyčetl.
+    \item \textbf{Kategorie nové položky (závažnost 2):} Po přidání z horního pole nevěděl, proč položka skončila v kategorii Ostatní, a při přidávání postrádal volbu kategorie. Položku pak sám přetáhl do Potravin.
+    \item \textbf{Přehlédnutelná volba „Zapsat do financí“ (závažnost 2):} Na otázku, jak dokončit nákup bez zápisu do financí, několik sekund nevěděl, protože zaškrtávací pole přehlédl.
+    \item \textbf{Skrytá úprava názvu (závažnost 1):} V úkolu 5 zapomněl, že se název mění kliknutím, a znovu ho to překvapilo. Samotné řešení ale hodnotil kladně.
+    \item \textbf{Tlačítko + u kategorie (závažnost 1):} Chvíli mu trvalo, než ho našel.
+  \end{enumerate}
+  \item \textbf{Návrh úprav:} Zaškrtnutou položku přeškrtnout a ztlumit a výrazněji zvýraznit tlačítko „Dokončit nákup“, aby bylo jasné, že označení je první krok nákupu. Při přidávání z horního pole umožnit volbu kategorie, případně novou položku krátce zvýraznit v kategorii, kam spadla. Volbu „Zapsat do financí“ nahradit výraznějším přepínačem nebo dvěma tlačítky (uložit se zápisem / bez zápisu). Upravitelné texty naznačit (podtržení nebo ikona tužky při najetí). Tlačítko + u kategorie zvětšit nebo doplnit textem „Přidat“.
   \item \textbf{Konkrétní ponaučení a závěry (min.~2):}
     \begin{enumerate}
-      \item Ponaučení 1: [doplňte konkrétní závěr z testování.]
-      \item Ponaučení 2: [doplňte konkrétní závěr z testování.]
+      \item \textbf{Uživatelé si přinášejí návyky z aplikací, které znají.} Postupy známé odjinud (zápis útraty jako ve Splitwise, smazání s možností vrácení, přetahování) zvládl uživatel okamžitě. Kde se aplikace chová jinak než jeho poznámky v telefonu (zaškrtnutí neznamená hotovo), narazil. Tam, kde se chování od zvyku liší, je potřeba to v rozhraní vizuálně ukázat.
+      \item \textbf{Skrytá interakce se najde, ale nezapamatuje.} Úprava názvu kliknutím a malé tlačítko + byly objevitelné a uživatel je hodnotil kladně, přesto je hledal opakovaně. Minimalistický vzhled bez formulářů potřebuje alespoň nenápadný vizuální náznak, že prvek jde upravit.
+      \item \textbf{Výchozí hodnoty musí být vidět.} Automatické zařazení do kategorie Ostatní a předem zaškrtnutý zápis do financí zrychlují běžný postup, ale když si jich uživatel nevšimne, nerozumí výsledku. Výchozí volba by měla být viditelná už před akcí.
     \end{enumerate}
 \end{itemize}

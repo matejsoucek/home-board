@@ -2,6 +2,16 @@
 \textit{Autor: Matěj Souček, xsoucem00}
 
 \begin{itemize}
-  \item \textbf{Soupis obdržených připomínek:} [Doplňte připomínky, doporučení a dotazy z kontrolní prezentace v 9.~týdnu k nákupnímu seznamu.]
-  \item \textbf{Způsob reagování a řešení:} [Popište konkrétně, jak a kde v modulu nebo dokumentaci byly připomínky zapracovány.]
+  \item \textbf{Soupis obdržených připomínek:}
+  \begin{itemize}
+    \item Rozhraní by nemělo stavět na dialozích a vyskakovacích panelech.
+    \item Místo formulářů je vhodnější upravovat data přímo v seznamu (inline editace) a posílit interaktivní manipulaci s položkami.
+  \end{itemize}
+  \item \textbf{Způsob reagování a řešení:}
+  \begin{itemize}
+    \item Postranní panel pro dokončení nákupu byl nahrazen lištou, která se rozbalí přímo na stránce u spodního okraje (komponenta \texttt{ListPage}).
+    \item Formulář úpravy položky byl odstraněn. Název, množství a kategorie se mění přímo v řádku položky kliknutím, tlačítky −/+ a přetažením mezi kategoriemi.
+    \item Formulář pro přidání byl zjednodušen na jeden řádek s čipy jednotek a tlačítkem + u každé kategorie.
+    \item Smazání nevyžaduje potvrzovací dialog, místo něj se zobrazí hláška s možností akci vrátit.
+  \end{itemize}
 \end{itemize}

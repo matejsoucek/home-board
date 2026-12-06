@@ -1,6 +1,6 @@
 // Author: xbondao00
 
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArchive, lucideArrowLeft, lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -17,7 +17,6 @@ import { KanbanBoardStore } from '../../services/kanban-board-store';
 })
 export class KanbanPage {
   protected readonly store = inject(KanbanBoardStore);
-  private readonly sheet = viewChild(KanbanTaskSheet);
 
   protected readonly isSheetOpen = signal(false);
   protected readonly editingTaskId = signal<string | null>(null);
@@ -32,20 +31,21 @@ export class KanbanPage {
   );
 
   protected toggleArchive(): void {
-    if (this.blockedByUnsavedChanges()) return;
     this.isSheetOpen.set(false);
     this.store.archiveOpen.update((open) => !open);
   }
 
-  protected openNewTask(): void {
-    if (this.blockedByUnsavedChanges()) return;
+  protected async openNewTask(): Promise<void> {
     this.store.archiveOpen.set(false);
-    this.editingTaskId.set(null);
-    this.isSheetOpen.set(true);
+    const task = await this.store.createTask({
+      title: 'Nový úkol',
+      description: null,
+      assigneeIds: [],
+    });
+    if (task) this.openTask(task.id);
   }
 
   protected openTask(taskId: string): void {
-    if (this.blockedByUnsavedChanges()) return;
     this.editingTaskId.set(taskId);
     this.isSheetOpen.set(true);
   }
@@ -57,13 +57,5 @@ export class KanbanPage {
 
   protected onTaskRestored(taskId: string): void {
     void this.store.restoreTask(taskId);
-  }
-
-  private blockedByUnsavedChanges(): boolean {
-    const sheet = this.sheet();
-    if (!this.isSheetOpen() || !sheet?.isDirty()) return false;
-
-    sheet.nudge();
-    return true;
   }
 }

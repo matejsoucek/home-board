@@ -1,8 +1,7 @@
 // Author: xbondao00
 
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal, model, signal } from '@angular/core';
-import { form, FormField, FormRoot, maxLength, required } from '@angular/forms/signals';
+import { Component, inject, input, linkedSignal, model } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideTrash2, lucideX } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -14,19 +13,9 @@ import { KanbanTask } from '../../models/kanban.model';
 import { KanbanBoardStore } from '../../services/kanban-board-store';
 import { KanbanAvatar } from '../kanban-avatar/kanban-avatar';
 
-interface KanbanTaskFormModel {
-  title: string;
-  description: string;
-  assigneeIds: string[];
-}
-
-type FormKey = keyof KanbanTaskFormModel;
-
 @Component({
   imports: [
     DatePipe,
-    FormField,
-    FormRoot,
     NgIcon,
     HlmButtonImports,
     HlmInputImports,
@@ -48,49 +37,22 @@ export class KanbanTaskSheet {
 
   protected readonly members = this.store.members;
   protected readonly currentUserId = this.store.currentUserId;
-  protected readonly saving = signal(false);
 
-  protected readonly isEdit = computed(() => this.task() !== null);
-
-  private readonly initialModel = computed<KanbanTaskFormModel>(() => {
-    const task = this.task();
-    this.open();
-
-    return {
-      title: task?.title ?? '',
-      description: task?.description ?? '',
-      assigneeIds: task?.assignees.map((user) => user.id) ?? [],
-    };
+  protected readonly model = linkedSignal({
+    source: () => this.task()?.id,
+    computation: () => ({
+      title: this.task()?.title ?? '',
+      description: this.task()?.description ?? '',
+      assigneeIds: this.task()?.assignees.map((user) => user.id) ?? [],
+    }),
   });
 
-  protected readonly model = linkedSignal(() => this.initialModel());
+  protected setTitle(title: string): void {
+    this.model.update((model) => ({ ...model, title }));
+  }
 
-  protected readonly taskForm = form(this.model, (schema) => {
-    required(schema.title);
-    maxLength(schema.title, 150);
-    maxLength(schema.description, 2000);
-  });
-
-  readonly isDirty = computed(() =>
-    (Object.keys(this.model()) as FormKey[]).some((key) => this.isChanged(key)),
-  );
-
-  protected readonly canSave = computed(
-    () => this.isDirty() && this.model().title.trim() !== '' && this.taskForm().valid(),
-  );
-
-  protected readonly warning = linkedSignal(() => {
-    this.open();
-    this.task();
-    return false;
-  });
-
-  protected readonly showWarning = computed(() => this.warning() && this.isDirty());
-
-  protected readonly nudging = signal(false);
-
-  protected isChanged(key: FormKey): boolean {
-    return normalize(this.model(), key) !== normalize(this.initialModel(), key);
+  protected setDescription(description: string): void {
+    this.model.update((model) => ({ ...model, description }));
   }
 
   protected isAssigned(userId: string): boolean {
@@ -104,57 +66,34 @@ export class KanbanTaskSheet {
         ? model.assigneeIds.filter((id) => id !== userId)
         : [...model.assigneeIds, userId],
     }));
+    this.save();
   }
 
-  requestClose(): void {
-    if (this.isDirty()) {
-      this.nudge();
-      return;
+  protected saveTitle(input: HTMLInputElement): void {
+    const task = this.task();
+    if (task && !input.value.trim()) {
+      input.value = task.title;
+      this.setTitle(task.title);
     }
-    this.open.set(false);
+    this.save();
   }
 
-  nudge(): void {
-    this.warning.set(true);
-    this.nudging.set(false);
-    requestAnimationFrame(() => this.nudging.set(true));
-  }
-
-  protected discard(): void {
-    this.model.set(this.initialModel());
-    this.open.set(false);
-  }
-
-  protected onNudgeEnd(event: AnimationEvent): void {
-    if (event.target === event.currentTarget) this.nudging.set(false);
-  }
-
-  protected onEscape(event: Event): void {
-    event.preventDefault();
-    this.requestClose();
-  }
-
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault();
-    if (!this.canSave() || this.saving()) return;
-
+  protected save(): void {
+    const task = this.task();
     const model = this.model();
-    const draft = {
-      title: model.title.trim(),
+    const title = model.title.trim();
+    if (!task || !title) return;
+
+    void this.store.updateTask(task.id, {
+      title,
       description: model.description.trim() || null,
       assigneeIds: model.assigneeIds,
-    };
-    const task = this.task();
+    });
+  }
 
-    this.saving.set(true);
-    try {
-      const saved = task
-        ? await this.store.updateTask(task.id, draft)
-        : await this.store.createTask(draft);
-      if (saved) this.open.set(false);
-    } finally {
-      this.saving.set(false);
-    }
+  protected close(): void {
+    this.save();
+    this.open.set(false);
   }
 
   protected async onDelete(): Promise<void> {
@@ -164,9 +103,4 @@ export class KanbanTaskSheet {
     this.open.set(false);
     await this.store.archiveTask(task.id);
   }
-}
-
-function normalize(model: KanbanTaskFormModel, key: FormKey): string {
-  const value = model[key];
-  return Array.isArray(value) ? [...value].sort().join(',') : value.trim();
 }

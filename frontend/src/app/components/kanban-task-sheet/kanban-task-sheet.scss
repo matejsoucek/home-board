@@ -2,37 +2,14 @@
 
 @reference "../../../styles.scss";
 
-@keyframes sheet-nudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  15%,
-  55% {
-    transform: translateX(-10px);
-  }
-  35%,
-  75% {
-    transform: translateX(10px);
-  }
-}
-
 .task-sheet {
   @apply w-full overflow-x-hidden overflow-y-auto p-6 text-base sm:max-w-md;
-
-  &__inner {
-    @apply flex min-h-full flex-col;
-
-    &.is-nudging {
-      animation: sheet-nudge 420ms ease-in-out;
-    }
-  }
 
   &__header {
     @apply p-0 pb-6;
   }
 
-  &__form {
+  &__fields {
     @apply flex flex-col gap-6;
   }
 
@@ -41,11 +18,7 @@
   }
 
   &__label {
-    @apply flex items-center gap-2 text-sm font-semibold text-foreground;
-  }
-
-  &__field.is-changed &__label::after {
-    @apply rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 content-['změněno'];
+    @apply text-sm font-semibold text-foreground;
   }
 
   &__people {
@@ -54,22 +27,6 @@
 
   &__textarea {
     @apply min-h-28 resize-y py-2 text-base;
-  }
-
-  &__footer {
-    @apply mt-2 flex-row items-center gap-2 border-t pt-4;
-  }
-
-  &__status {
-    @apply ml-auto text-sm whitespace-nowrap text-muted-foreground;
-
-    &.is-dirty {
-      @apply font-medium text-amber-700;
-    }
-
-    &.is-warning {
-      @apply font-semibold text-rose-700;
-    }
   }
 }
 

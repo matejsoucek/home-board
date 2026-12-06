@@ -49,19 +49,19 @@ export class KanbanBoardStore {
     this.membersResource.reload();
   }
 
-  async createTask(draft: KanbanTaskDraft): Promise<boolean> {
+  async createTask(draft: KanbanTaskDraft): Promise<KanbanTask | null> {
     const createdById = this.currentUserId();
-    if (!createdById) return false;
+    if (!createdById) return null;
 
     this.actionError.set(null);
 
     try {
       const task = await firstValueFrom(this.api.createTask({ ...draft, createdById }));
       this.tasksResource.value.update((tasks) => [...tasks, task]);
-      return true;
+      return task;
     } catch {
       this.actionError.set('Úkol se nepodařilo vytvořit.');
-      return false;
+      return null;
     }
   }
 

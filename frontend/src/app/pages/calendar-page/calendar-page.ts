@@ -3,6 +3,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, Signal, WritableSignal } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { finalize } from 'rxjs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -192,7 +193,7 @@ export class CalendarPage {
     this.selectedDateKey.set(null);
   }
 
-  async createInlineEvent(): Promise<void> {
+  createInlineEvent(): void {
     if (this.isActionLoading()) return;
 
     this.eventToDeleteId.set(null);
@@ -201,16 +202,19 @@ export class CalendarPage {
     const targetDateKey = this.selectedDateKey() ?? toDateKey(new Date());
 
     this.isActionLoading.set(true);
-    const created = await this.store.createEvent(targetDateKey);
-    this.isActionLoading.set(false);
-    if (!created) return;
-
-    if (!this.selectedDateKey()) {
-      const start = new Date(created.startTime);
-      this.currentMonth.set(new Date(start.getFullYear(), start.getMonth(), 1));
-    }
-
-    this.startEdit(created, 'all', undefined, true);
+    this.store
+      .createEvent(targetDateKey)
+      .pipe(finalize(() => this.isActionLoading.set(false)))
+      .subscribe({
+        next: (created) => {
+          if (!this.selectedDateKey()) {
+            const start = new Date(created.startTime);
+            this.currentMonth.set(new Date(start.getFullYear(), start.getMonth(), 1));
+          }
+          this.startEdit(created, 'all', undefined, true);
+        },
+        error: (err: unknown) => console.error('Failed to create event:', err),
+      });
   }
 
   protected isFieldEditing(eventId: string, field: 'title' | 'time' | 'description'): boolean {
@@ -246,22 +250,27 @@ export class CalendarPage {
     });
   }
 
-  async cancelInlineEdit(eventObj?: Event): Promise<void> {
+  cancelInlineEdit(eventObj?: Event): void {
     eventObj?.stopPropagation();
     const target = this.editingTarget();
     if (!target || this.isActionLoading()) return;
 
-    if (target.isNew) {
-      this.isActionLoading.set(true);
-      const deleted = await this.store.deleteEvent(target.eventId);
-      this.isActionLoading.set(false);
-      if (!deleted) return;
+    if (!target.isNew) {
+      this.resetInlineEditState();
+      return;
     }
 
-    this.resetInlineEditState();
+    this.isActionLoading.set(true);
+    this.store
+      .deleteEvent(target.eventId)
+      .pipe(finalize(() => this.isActionLoading.set(false)))
+      .subscribe({
+        next: () => this.resetInlineEditState(),
+        error: (err: unknown) => console.error('Failed to discard new event:', err),
+      });
   }
 
-  async saveInlineEdit(eventObj?: Event): Promise<void> {
+  saveInlineEdit(eventObj?: Event): void {
     eventObj?.preventDefault();
     eventObj?.stopPropagation();
 
@@ -277,10 +286,13 @@ export class CalendarPage {
     };
 
     this.isActionLoading.set(true);
-    const saved = await this.store.updateEvent(target.eventId, request);
-    this.isActionLoading.set(false);
-
-    if (saved) this.resetInlineEditState();
+    this.store
+      .updateEvent(target.eventId, request)
+      .pipe(finalize(() => this.isActionLoading.set(false)))
+      .subscribe({
+        next: () => this.resetInlineEditState(),
+        error: (err: unknown) => console.error('Failed to update event:', err),
+      });
   }
 
   private resetInlineEditState(): void {
@@ -301,16 +313,19 @@ export class CalendarPage {
     this.eventToDeleteId.set(null);
   }
 
-  async confirmDelete(eventObj?: Event): Promise<void> {
+  confirmDelete(eventObj?: Event): void {
     eventObj?.stopPropagation();
     const id = this.eventToDeleteId();
     if (!id || this.isActionLoading()) return;
 
     this.isActionLoading.set(true);
-    const deleted = await this.store.deleteEvent(id);
-    this.isActionLoading.set(false);
-
-    if (deleted) this.eventToDeleteId.set(null);
+    this.store
+      .deleteEvent(id)
+      .pipe(finalize(() => this.isActionLoading.set(false)))
+      .subscribe({
+        next: () => this.eventToDeleteId.set(null),
+        error: (err: unknown) => console.error('Failed to delete event:', err),
+      });
   }
 
   reloadEvents(): void {

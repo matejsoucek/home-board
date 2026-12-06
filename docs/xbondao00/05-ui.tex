@@ -7,8 +7,8 @@
   \begin{itemize}
     \item \textbf{Nástěnka:} nehotové úkoly jako čtvercové karty (název, začátek popisu, avatary řešitelů, tlačítko „Hotovo“), nové na konci.
     \item \textbf{Odškrtnutí:} kliknutí na kolečko přesune úkol do archivu, hned bez čekání na server.
-    \item \textbf{Vytvoření a úprava:} tlačítko „Nový úkol“ nebo klik na kartu otevře boční panel s poli Název, Kdo to udělá (čipy členů, „Já“) a Popis. Koš přesune úkol do archivu.
-    \item \textbf{Neuložené změny:} změněná pole mají štítek „změněno“. Při pokusu panel zavřít nebo otevřít jiný úkol panel zatřese a text „Neuložené změny“ zčervená, tlačítko „Zrušit“ změny zahodí.
+    \item \textbf{Vytvoření:} tlačítko „Nový úkol“ hned vytvoří úkol s názvem „Nový úkol“ na konci nástěnky a otevře ho v bočním panelu.
+    \item \textbf{Úprava:} klik na kartu otevře panel s poli Název, Kdo to udělá (čipy členů, „Já“) a Popis. Název a popis se uloží po opuštění pole, řešitelé hned po kliknutí. Prázdný název se neuloží a vrátí se původní. Koš přesune úkol do archivu.
     \item \textbf{Archiv:} tlačítko „Archiv“ ukáže odškrtnuté a smazané úkoly, „Obnovit“ je vrátí na nástěnku.
     \item \textbf{Stavy:} načítání, chyba načtení s „Zkusit znovu“, prázdná nástěnka a chybová hláška při neúspěšné akci. Na telefonu má panel celou šířku obrazovky.
   \end{itemize}
@@ -17,7 +17,7 @@
     \item Respondenti ve Fázi~I chtěli nástěnku s lístečky „úkol + kdo ho udělá“ – karty to přenáší přímo.
     \item Rychlé označení splnění je jedno kliknutí na kartě.
     \item Historii splněných úkolů pokrývá archiv.
-    \item Místo dialogu o neuložených změnách upozorní přímo panel, takže uživatele nic nepřeruší.
+    \item Zadání požaduje nejprve vytvořit objekt v modelu a pak upravovat jeho vlastnosti. Úkol proto vzniká hned a změny se ukládají průběžně, takže není co ztratit a odpadá potvrzování i varování.
   \end{itemize}
 \end{itemize}
 
@@ -31,21 +31,14 @@
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{kanban-uprava}
-  \caption{Úprava úkolu se štítky „změněno“}
+  \caption{Úprava úkolu, změny se ukládají průběžně}
   \label{fig:kanban-uprava}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{kanban-varovani}
-  \caption{Varování po pokusu zavřít panel s neuloženými změnami}
-  \label{fig:kanban-varovani}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
   \includegraphics[width=\textwidth]{kanban-novy}
-  \caption{Vytvoření nového úkolu}
+  \caption{Nový úkol je hned na nástěnce a otevřený v panelu}
   \label{fig:kanban-novy}
 \end{figure}
 

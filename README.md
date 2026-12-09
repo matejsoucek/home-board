@@ -38,8 +38,8 @@ Vývojové nástroje (.NET, Node.js, pnpm) lze získat dvěma způsoby:
 2. Restartuj terminál.
 3. Naklonuj repozitář a nainstaluj závislosti:
    ```bash
-   git clone git@github.com:FilipVondrak/ITU-home-board.git
-   cd ITU-home-board
+   git clone https://github.com/matejsoucek/home-board.git
+   cd home-board
    direnv allow
    make install
    ```
@@ -65,8 +65,8 @@ Na Windows je nejjednodušší pracovat ve WSL (testováno na Ubuntu).
 3. Restartuj WSL (v PowerShellu `wsl --shutdown` a pak WSL znovu otevři).
 4. Naklonuj repozitář **do souborového systému WSL** (např. do `~`, ne do `/mnt/c/...`) a nainstaluj závislosti:
    ```bash
-   git clone git@github.com:FilipVondrak/ITU-home-board.git
-   cd ITU-home-board
+   git clone https://github.com/matejsoucek/home-board.git
+   cd home-board
    direnv allow
    make install
    ```
@@ -77,8 +77,8 @@ Pokud Nix používat nechceš, nainstaluj ručně Docker, make a přesné verze 
 (pnpm nejsnáze přes `corepack enable && corepack prepare pnpm@12.3.4 --activate`). Pak:
 
 ```bash
-git clone git@github.com:FilipVondrak/ITU-home-board.git
-cd ITU-home-board
+git clone https://github.com/matejsoucek/home-board.git
+cd home-board
 make install
 ```
 

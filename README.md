@@ -1,9 +1,33 @@
-# ITU-HomeBoard
+# HomeBoard
 
-Webová aplikace pro správu domácnosti (finance, nákupní seznam, úkoly, kalendář).
-Frontend je v Angularu, backend v .NET a data jsou v PostgreSQL, která běží v Dockeru.
+A web app for managing a shared household: **finances** (shared expenses and balances), **shopping list**, **task board (kanban)** and **calendar**. Responsive UI for desktop and mobile. Team project for the User Interface Programming course (ITU) at FIT BUT.
 
-## Požadavky
+**Tech stack:** Angular (TypeScript, spartan/ui, Tailwind), ASP.NET Core Web API (.NET 10), Entity Framework Core, PostgreSQL, Docker, Nix, GitHub Actions CI
+
+## My contribution
+
+I built the **interactive shopping list** on both the frontend and the backend:
+
+- items grouped by category, inline editing of name and quantity, units, drag & drop between categories, undo after delete
+- completing a purchase: entering the price, the payer and the people to split with, which creates a payment in the finance module
+- loading, empty and error states, plus a mobile layout
+- backend API, facades and repositories for shopping lists, categories and items
+
+## Architecture
+
+- `frontend/` – Angular SPA (pages, components, services and stores)
+- `backend/ITUHomeBoard.Api` – REST controllers
+- `backend/ITUHomeBoard.Core` – business logic (facades, services, request and response models, mappings)
+- `backend/ITUHomeBoard.Models` – EF Core entities, repositories, migrations and the seeder
+- `docker/` – PostgreSQL in Docker Compose
+
+---
+
+*The setup instructions below are in Czech.*
+
+## Návod ke spuštění
+
+### Požadavky
 
 Vždy je potřeba:
 
@@ -19,9 +43,9 @@ Vývojové nástroje (.NET, Node.js, pnpm) lze získat dvěma způsoby:
   - Node.js v24.20.0
   - pnpm 12.3.4
 
-## Instalace
+### Instalace
 
-### Linux / macOS
+#### Linux / macOS
 
 1. Nainstaluj:
    - [Nix](https://nixos.org/download/) a povol flakes:
@@ -44,7 +68,7 @@ Vývojové nástroje (.NET, Node.js, pnpm) lze získat dvěma způsoby:
    make install
    ```
 
-### Windows (WSL)
+#### Windows (WSL)
 
 Na Windows je nejjednodušší pracovat ve WSL (testováno na Ubuntu).
 
@@ -71,7 +95,7 @@ Na Windows je nejjednodušší pracovat ve WSL (testováno na Ubuntu).
    make install
    ```
 
-### Bez Nixu
+#### Bez Nixu
 
 Pokud Nix používat nechceš, nainstaluj ručně Docker, make a přesné verze .NET, Node.js a pnpm ze sekce [Požadavky](#požadavky)
 (pnpm nejsnáze přes `corepack enable && corepack prepare pnpm@12.3.4 --activate`). Pak:
@@ -82,7 +106,7 @@ cd home-board
 make install
 ```
 
-## Konfigurace
+### Konfigurace
 
 `make install` vytvoří soubor `.env` podle `.env.example` (pokud ještě neexistuje). Obsahuje přístupové údaje k databázi:
 
@@ -96,7 +120,7 @@ POSTGRES_HOST=localhost
 
 Pro lokální vývoj stačí výchozí hodnoty. Soubor `.env` se necommituje.
 
-## Spuštění
+### Spuštění
 
 Celá aplikace (databáze, migrace, backend i frontend) najednou:
 
@@ -117,7 +141,7 @@ make run-backend    # databáze + migrace + backend
 make run-frontend   # frontend
 ```
 
-### Testovací data
+#### Testovací data
 
 Prázdnou databázi naplníš testovacími daty příkazem:
 
@@ -129,7 +153,7 @@ make run
 `make seed-db` **smaže celou databázi**, znovu ji vytvoří a naplní ukázkovými daty. Na konci databázi zastaví, proto je potřeba aplikaci znovu spustit.
 Přihlášení funguje jen přes uživatelské jméno, testovací uživatelé jsou `johnd`, `janes`, `bobj` a `alicew`.
 
-## Otevření v IDE (Rider)
+### Otevření v IDE (Rider)
 
 1. Ve WSL (Windows) nebo v terminálu (Linux/macOS) přejdi do složky s projektem.
 2. (Jen Windows) Otevři ve Windows Rider.
@@ -138,7 +162,7 @@ Přihlášení funguje jen přes uživatelské jméno, testovací uživatelé js
 
 Rider spuštěný ze složky projektu díky direnv převezme nástroje z Nixu.
 
-## Užitečné příkazy
+### Užitečné příkazy
 
 | Příkaz | Co dělá |
 |---|---|
@@ -152,7 +176,7 @@ Rider spuštěný ze složky projektu díky direnv převezme nástroje z Nixu.
 | `make create-migration NAME=Nazev` | vytvoří novou migraci |
 | `make add-spartan-component` | přidá komponentu UI knihovny spartan |
 
-## Řešení problémů
+### Řešení problémů
 
 - **`docker: permission denied` (Linux/WSL):** uživatel ještě není ve skupině `docker`. Odhlas se a přihlas (ve WSL `wsl --shutdown`).
 - **direnv nenačte prostředí:** ve složce projektu spusť `direnv allow` a zkontroluj, že máš v `~/.bashrc` / `~/.zshrc` hook pro direnv.
